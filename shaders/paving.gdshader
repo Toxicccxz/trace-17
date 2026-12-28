@@ -60,11 +60,17 @@ void fragment(){
 		seam*=1.-smoothstep(.022,.095,aa);
 		float edge=sidewalk?abs(abs(from_axis-5.75)-.75):abs(abs(p.x+1.)-.60);
 		float stain=1.-smoothstep(.002,.17,edge-.086*soil);
-		if(!sidewalk&&!entry)stain=0.;
+		if(!sidewalk&&!entry){
+			// Dust lodges against the lawn at the sides of the drive.
+			float marked=abs(abs(p.x)-25.5);
+			float edge_line=min(abs(marked-2.50),abs(abs(p.x-9.)-1.50));
+			stain=(1.-smoothstep(.015,.225,edge_line-.12*soil))*smoothstep(8.,9.,p.y)*(1.-smoothstep(15.5,18.5,p.y));
+		}
 		a=mix(a,vec3(dot(a,vec3(.25,.66,.09))),.71)*vec3(1.09,1.08,1.05);
 		// The scans average 0.12 reflectance. Weathered concrete sits near 0.26.
 		a*=2.05;
-		a*=(.85+soil*.3)*mix(.93,1.06,bay);
+		a*=(.67+soil*.64)*mix(.91,1.06,bay);
+		a*=mix(vec3(1.),vec3(.69,.61,.54),smoothstep(.6,.76,patch));
 		a*=mix(vec3(1.),vec3(.64,.55,.42),stain*.83);
 		a*=1.-.71*seam;
 		occl*=1.-.43*seam;

@@ -1,7 +1,7 @@
 class_name Suburb
 extends RefCounted
 ## 郊区：街道网格、路缘、人行道、邻居房屋、车道与停放车辆、秋季树木、路灯、后院围栏。
-## 案发住宅位于 Birchwood Ln（z=22 的东西向街道）北侧、x=0 的地块。
+## Helen Avenue 的街区在场景装配时整体向南平移 6 米。
 
 const STREETS_Z := [-178.0, -78.0, 22.0, 122.0, 222.0]
 const CROSS_X := [-150.0, 150.0]
@@ -91,9 +91,15 @@ func build(root: Node3D, kit_: HouseKit) -> void:
 	# 地面碰撞
 	var body := StaticBody3D.new()
 	body.name = "GroundCollision"
-	var cs := CollisionShape3D.new()
-	cs.shape = WorldBoundaryShape3D.new()
-	body.add_child(cs)
+	# 实体地表与地坪都给地下室留出空间。
+	for rect in _lands(-EX_X,EX_Z0,EX_X,EX_Z1):
+		var mid := rect.get_center()
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(rect.size.x,.32,rect.size.y)
+		cs.position = Vector3(mid.x,-.16,mid.y)
+		cs.shape = shape
+		body.add_child(cs)
 	root.add_child(body)
 
 
@@ -104,14 +110,33 @@ const EX_Z0 := -228.0
 const EX_Z1 := 272.0
 
 
+func _lands(xa:float, za:float, xb:float, zb:float) -> Array[Rect2]:
+	var tiles: Array[Rect2] = []
+	if xa >= .72 or xb <= 6.84 or za >= -7.85 or zb <= 7.87:
+		tiles.append(Rect2(xa,za,xb-xa,zb-za))
+	else:
+		tiles.append(Rect2(xa,za,.72-xa,zb-za))
+		tiles.append(Rect2(6.84,za,xb-6.84,zb-za))
+		tiles.append(Rect2(.72,za,6.12,-7.85-za))
+		tiles.append(Rect2(.72,7.87,6.12,zb-7.87))
+	return tiles
+
+
+func _terrain(mat:Material, y:float,xa:float,za:float,xb:float,zb:float) -> void:
+	for tile in _lands(xa,za,xb,zb):
+		var a := tile.position
+		var d := tile.end
+		gb.quad(mat, Vector3(a.x,y,a.y),Vector3(d.x,y,a.y),Vector3(d.x,y,d.y),Vector3(a.x,y,d.y),Vector3.UP)
+
+
 func _ground() -> void:
 	var y_road := -0.13
-	gb.quad(asphalt, Vector3(-EX_X, y_road, EX_Z0), Vector3(EX_X, y_road, EX_Z0), Vector3(EX_X, y_road, EX_Z1), Vector3(-EX_X, y_road, EX_Z1), Vector3.UP)
+	_terrain(asphalt,y_road,-EX_X,EX_Z0,EX_X,EX_Z1)
 	# 建模区域之外：程序化远景郊区（同一街道网格）
 	var far_m := Mats.shader_mat("res://shaders/far_ground.gdshader", {
 		"grass_alb": Mats.tex("res://assets/textures/leafy_grass/leafy_grass_diff_2k.jpg")})
 	var F := 14000.0
-	gb.quad(far_m, Vector3(-F, -0.6, -F), Vector3(F, -0.6, -F), Vector3(F, -0.6, F), Vector3(-F, -0.6, F), Vector3.UP)
+	_terrain(far_m,-.6,-F,-F,F,F)
 	var zs: Array = STREETS_Z.duplicate()
 	var z_iv := [[EX_Z0, zs[0] - ROAD_HALF, false, true]]
 	for i in zs.size() - 1:
@@ -124,7 +149,7 @@ func _ground() -> void:
 			var xb: float = xi[1]
 			var za: float = zi[0]
 			var zb: float = zi[1]
-			gb.quad(lawn, Vector3(xa, 0, za), Vector3(xb, 0, za), Vector3(xb, 0, zb), Vector3(xa, 0, zb), Vector3.UP)
+			_terrain(lawn,0.,xa,za,xb,zb)
 			# 路缘立面 + 顶面 + 人行道
 			if zi[2]:
 				_curb_edge(Vector3(xa, 0, za), Vector3(xb, 0, za), Vector3.FORWARD, xi)
@@ -203,6 +228,7 @@ func _one_house(zs: float, side: int, lot_x: float) -> void:
 	p.w = w
 	p.d = d
 	p.stories = 1 if rng.randf() < 0.55 else 2
+	if zs == HERO_Z and absf(lot_x)<60.: p.stories = 2
 	p.pitch = rng.randf_range(0.4, 0.6)
 	p.siding = SIDING[rng.randi() % SIDING.size()]
 	p.roof = ROOFS[rng.randi() % ROOFS.size()]
@@ -298,14 +324,11 @@ func _local_quad(xf: Transform3D, m: Material, a: Vector2, bb: Vector2, y: float
 # ------------------------------------------------------------------ 案发地块
 
 func _hero_lot() -> void:
-	# 车道（右侧）+ 门前步道
-	gb.quad(concrete, Vector3(7.5, 0.012, -1.0), Vector3(10.5, 0.012, -1.0), Vector3(10.5, 0.012, 18.5), Vector3(7.5, 0.012, 18.5), Vector3.UP)
-	gb.quad(concrete, Vector3(-1.6, 0.01, 10.5), Vector3(-0.4, 0.01, 10.5), Vector3(-0.4, 0.01, 15.5), Vector3(-1.6, 0.01, 15.5), Vector3.UP)
-	# 花坛（房前）用落叶覆盖物
-	var mulch := Mats.pbr("wood_chips", 1.5, Color(0.8, 0.72, 0.65))
-	for seg in [[-6.9, -2.7], [0.7, 6.9]]:
-		gb.quad(mulch, Vector3(seg[0], 0.015, 8.02), Vector3(seg[1], 0.015, 8.02), Vector3(seg[1], 0.015, 9.3), Vector3(seg[0], 0.015, 9.3), Vector3.UP)
-	# 门廊前的九棵灌木由 season.gd 生成。
+	# 与左侧双车库相接的沥青车道，右侧浅色步道。
+	gb.quad(asphalt,Vector3(-6.66,.012,8.),Vector3(.43,.012,8.),Vector3(.80,.012,18.5),Vector3(-6.90,.012,18.5),Vector3.UP)
+	_terrain(concrete,.016,.35,9.80,3.67,11.89)
+	_terrain(concrete,.013,1.25,11.89,2.67,15.5)
+	_terrain(Mats.pbr("wood_chips",1.5,Color(.8,.72,.65)),.015,4.,9.8,6.9,10.89)
 	bush_spots.append([Vector3(-7.75, 0.0, 6.4), 1.1])
 	bush_spots.append([Vector3(-7.7, 0.0, 4.9), 0.9])
 	# 街对面的树不要太靠近玩家活动区

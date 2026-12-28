@@ -1,5 +1,5 @@
 extends RefCounted
-## 卧室由 tools/bedroom.mjs 离线缝制。以米为单位的 UV 让图案沿被褥、衣袖和拉开的抽屉转折。
+## tools/bedroom.mjs 和 tools/bedding.mjs 离线装配卧室。保留床品原作的褶皱法线。
 
 const ROOM := preload("res://assets/bedroom/bedroom.glb")
 const CLOTH := preload("res://shaders/bedroom_cloth.gdshader")
@@ -16,6 +16,20 @@ func _fabric(dye: Color, pattern: int, metres: float) -> ShaderMaterial:
 	mat.set_shader_parameter("pattern", pattern)
 	mat.set_shader_parameter("metres", metres)
 	return mat
+
+
+func _linen(scan: String, tint: Color, repeats: float, yarn_mean: float, swatch: float, nap: float) -> ShaderMaterial:
+	var path := "res://assets/bedroom/cloth/" + scan + "_"
+	return Mats.shader_mat("res://shaders/bedroom_linen.gdshader", {
+		"folds": preload("res://assets/bedroom/cloth/bedding_normal.png"),
+		"stitched": preload("res://assets/bedroom/cloth/bedding_dye.png"),
+		"pockets": preload("res://assets/bedroom/cloth/bedding_arm.png"),
+		"yarn": Mats.tex(path + "diff_1k.jpg"),
+		"thread_normals": Mats.tex(path + "nor_gl_1k.jpg"),
+		"fibre_response": Mats.tex(path + "arm_1k.jpg"),
+		"tint": tint, "repeat_count": repeats,
+		"yarn_mean": yarn_mean, "swatch_mean": swatch, "nap": nap
+	})
 
 
 func _veneer(stain: Color) -> ShaderMaterial:
@@ -42,19 +56,20 @@ func build(root: Node3D) -> void:
 	var room := ROOM.instantiate() as Node3D
 	room.name = "BedroomFurnishings"
 	root.add_child(room)
-	var shade := StandardMaterial3D.new()
-	shade.albedo_color = Color("ead8bd")
-	shade.roughness = 0.88
-	shade.emission_enabled = true
-	shade.emission = Color("ffda9b")
-	shade.emission_energy_multiplier = 0.98
+	var shade := Mats.shader_mat("res://shaders/bedroom_shade.gdshader", {
+		"linen": preload("res://assets/bedroom/cloth/rough_linen_diff_1k.jpg"),
+		"relief": preload("res://assets/bedroom/cloth/rough_linen_nor_gl_1k.jpg")
+	})
 	var finishes := {
+		"cases": _linen("rough_linen",Color("d5cfc2"),19.8,.423,.081,.065),
+		"fitted": _linen("rough_linen",Color("c1bcb3"),19.2,.423,.043,.064),
+		"comforter": _linen("waffle_pique_cotton",Color("697b79"),15.4,.376,.101,.075),
+		"coverlet": _linen("poly_wool_herringbone",Color("74685e"),15.8,.184,.058,.126),
 		"ash": _veneer(Color("976749")),
 		"walnut": _veneer(Color("694331")),
 		"cotton": _fabric(Color("e4ded0"), 0, 0.42),
 		"ticking": _fabric(Color("a5aaa2"), 1, 0.52),
 		"quilt": _fabric(Color("657774"), 2, 0.58),
-		"wool": _fabric(Color("cbb998"), 3, 0.84),
 		"flannel": _fabric(Color("8c3d2c"), 4, 0.45),
 		"denim": _fabric(Color("414e5f"), 0, 0.59),
 		"ivory": shade,
@@ -64,6 +79,8 @@ func build(root: Node3D) -> void:
 		var id := String(surface.name).trim_prefix("bedroom_")
 		if finishes.has(id):
 			surface.material_override = finishes[id]
+		if id in ["cases", "fitted", "comforter", "coverlet"]:
+			surface.lod_bias = 4.0
 		if id == "ivory" or id == "filament":
 			surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var lamp := OmniLight3D.new()
@@ -71,7 +88,8 @@ func build(root: Node3D) -> void:
 	lamp.position = Vector3(6.542, 1.394, -1.292)
 	lamp.light_color = Color("ffce8a")
 	lamp.light_energy = 0.29
-	lamp.light_size = 0.075
+	lamp.light_size = 0.09
+	lamp.light_specular = .27
 	lamp.omni_range = 1.16
 	lamp.omni_attenuation = 1.24
 	room.add_child(lamp)

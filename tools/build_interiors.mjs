@@ -137,8 +137,8 @@ local([-.56,.5,3.385],[0,0,0],()=>{
     box(i===1?'ivory':'paper',[0,0,0],[.236,.0016,.104]);
     if(i===3){
       box('oxblood',[.093,.001,-.03],[.031,.00025,.025]);
-      txt('paper','USA',[.093,.00125,-.03],.006,true);
-      txt('ink','1427 BIRCHWOOD LN',[0,.0012,.008],.005,true);
+      txt('paper','CAN',[.093,.00125,-.03],.006,true);
+      txt('ink','238 HELEN AVE',[0,.0012,.008],.005,true);
       for(let k=0;k<45;k++)box('ink',[-.032+.0015*k,.001,.034],[.00061,.0002,.004+rand()*.005]);
     }
   });
@@ -203,9 +203,9 @@ function curtains(width,drop){
     }
   }
 }
-local([-4.5,2.807,7.638],[0,pi,0],()=>curtains(2.2,2.266));
+local([-6.642,2.807,6.41],[0,pi/2,0],()=>curtains(1.42,2.266));
 local([4.7,2.807,-1.638],[0,0,0],()=>curtains(1.8,2.266));
-local([4.4,2.807,7.638],[0,pi,0],()=>curtains(1.6,2.266));
+
 // Kitchen venetian blinds. The bottom rail rests at a slight angle.
 function blind(width,height){
   box('ivory',[0,0,0],[width,.056,.065],.006);

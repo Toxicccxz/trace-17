@@ -4,6 +4,7 @@ import { writeFile, mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
+import {bedding} from './bedding.mjs';
 
 const pkg=pathToFileURL(resolve(process.argv[2] || 'node_modules/three')+'/');
 const mod=path=>import(new URL(path,pkg).href);
@@ -15,14 +16,16 @@ const {RoundedBoxGeometry}=await addon('geometries/RoundedBoxGeometry');
 const out=new URL('../assets/bedroom/',import.meta.url);
 await mkdir(out,{recursive:true});
 globalThis.FileReader=class { async readAsArrayBuffer(b){ this.result=await b.arrayBuffer(); this.onloadend() } };
+const linen=await bedding(T,out,process.argv[3]);
 const finishes={
-  cotton:[0xe6e4dc,.89],ticking:[0x858c87,.96],quilt:[0x6d807d,.95],flannel:[0x6c4a3b,.98],wool:[0xd4c9b0,.96],denim:[0x394363,.98],piping:[0xaeafa2,.88],tan:[0x715043,.91],
+  cases:[0xe9e2d6,.88],fitted:[0xe0ded7,.92],comforter:[0x879290,.91],coverlet:[0x746e65,.96],
+  cotton:[0xe6e4dc,.89],ticking:[0x858c87,.96],quilt:[0x6d807d,.95],flannel:[0x6c4a3b,.98],denim:[0x394363,.98],piping:[0xaeafa2,.88],tan:[0x715043,.91],
   ash:[0x745037,.48],walnut:[0x452d22,.44],ebony:[0x221919,.6],brass:[0xb29258,.33,.87],
   ivory:[0xddd9c9,.5],paper:[0xefe6d3,.91],ink:[0x19222c,.71],
   sage:[0x3c5d58,.38],oxblood:[0x84342d,.56],filament:[0xffdaad,.75,0,0xffbe74],
 };
 const V=a=>new T.Vector3(...a),Y=[0,1,0],X=[1,0,0],Z=[0,0,1],pi=Math.PI,S=[-1,1];
-const textile=new Set(['cotton','ticking','quilt','flannel','wool','denim']);
+const textile=new Set(['cotton','ticking','quilt','flannel','denim']);
 const Q=(a,b)=>new T.Quaternion().setFromUnitVectors(V(a),V(b).normalize());
 const rot=r=>r.isQuaternion?r:new T.Quaternion().setFromEuler(new T.Euler(...r));
 let xf=new T.Matrix4(), bins=new Map(),seed=1472;
@@ -158,28 +161,26 @@ function edges(m,f,r=.003,n=52){
     seam(m,f,s,0,0,1,r,n);seam(m,f,0,s,1,0,r,n);
   }
 }
-function pillow(p,r,m,w,d,h,flat=false){
+// Folded clothing visible inside the two open drawers.
+function foldedShirt(p,r,m,w,d,h){
   const creases=bunch(28,w,d,.019,.009,.103);
-  const orient=(p[2]<0?-1:1);
   local(p,r,()=>{
-    for (let s of S){
-      const f=(u,v)=>{
+    for(const side of S){
+      const cloth=(u,v)=>{
         const x=u*2-1,z=v*2-1;
-        const b=(1-x*x)*(1-z*z), puff=Math.pow(b,.36);
-        const pinch=creases(x*w*.5,z*d*.5)*Math.min(1,5*puff)*(flat?.35:1);
-        // The cotton case is gathered into the side seams. The centre sags under
-        // the weight of the sleeper, while the four corners have very little fill.
-        const dip=gauss((x-.122)/.59)*gauss((z+.18*orient)/.46);
+        const puff=Math.pow((1-x*x)*(1-z*z),.36);
+        const pinch=creases(x*w*.5,z*d*.5)*Math.min(1,5*puff)*.35;
+        const dip=gauss((x-.122)/.59)*gauss((z+.18)/.46);
         const edge=gauss((Math.abs(x)-.81)/.27)*gauss((z-.26*x)/.084);
         const lobe=gauss((Math.abs(z)-.73)/.39)*gauss((x+.18*z)/.115);
-        const face=h*(puff*(1.03-.27*dip-.105*edge-.14*lobe));
-        const curl=.109*x*z+.134*z*z-.071*gauss((z+.28*orient)/.21);
+        const face=h*puff*(1.03-.27*dip-.105*edge-.14*lobe);
+        const curl=.109*x*z+.134*z*z-.071*gauss((z+.28)/.21);
         const shapeX=x*(.50-.026*z*z-.018*gauss((z-.032)/.32))+.013*z+.008*gauss((z-.42)/.13);
         const shapeZ=z*(.50-.017*x*x-.016*gauss((x+.41)/.17));
-        return [shapeX*w,s*(face+pinch)+h*curl,shapeZ*d];
+        return [shapeX*w,side*(face+pinch)+h*curl,shapeZ*d];
       };
-      skin(m,f,52,56,w,d,s<0);
-      if(s>0){ edges(m,f,.0023); seam(m,f,0,.90,1,0,.00145); }
+      skin(m,cloth,40,46,w,d,side<0);
+      if(side>0){edges(m,cloth,.0023);seam(m,cloth,0,.9,1,0,.00145)}
     }
   });
 }
@@ -187,7 +188,7 @@ function pillow(p,r,m,w,d,h,flat=false){
 local([5.72,0,-.25],[0,0,0],()=>{
   for(const x of S)for(const z of S)spin('walnut',[.95*x,.503,.73*z],[[0,.027],[.112,.037],[.155,.042]],12);
   box('ticking',[0,.717,0],[2.026,.216,1.572],.046);
-  box('cotton',[0,.925,0],[1.997,.253,1.523],.08);
+  box('cotton',[0,.915,0],[1.949,.233,1.482],.045);
   for(const s of S){
     box('walnut',[.009,.746,.79*s],[2.053,.206,.033],.007);
     box('walnut',[1.016,1.066,.795*s],[.063,1.124,.065],.009);
@@ -196,59 +197,7 @@ local([5.72,0,-.25],[0,0,0],()=>{
   box('walnut',[-1.004,.73,0],[.034,.192,1.563],.007);
   for (let h of [.974,1.554])box('ash',[1.016,h,0],[.052,.094,1.546],.009);
   for (let i=-5;i<=5;i++)box('ash',[1.018,1.268,i*.139],[.032,.495,.079],.011);
-  pillow([.767,1.239,-.356],[-.058,-.13,1.07],'ticking',.527,.744,.142);
-  pillow([.547,1.131,-.378],[-.042,-.135,.251],'cotton',.468,.684,.103);
-  pillow([.777,1.222,.378],[-.068,.081,.981],'ticking',.519,.73,.134);
-  pillow([.517,1.163,.333],[.024,.19,.435],'cotton',.492,.717,.112);
-  const rumple=bunch(53,1.92,2.025,.072,.043,.299), fine=bunch(114,1.9,2,.021,.009,.132);
-  const foot=bunch(16,1.86,.74,.035,.03,.266,pi/2,.68);
-  function roll(t,r){
-    const angle=Math.min(t/r,pi/2),tail=t-r*angle;
-    return [angle,r*Math.sin(angle),r*(1-Math.cos(angle))+tail];
-  }
-  function drop(x,z,lift=0){
-    const tx=Math.max(0,-x-.921),tz=Math.max(0,Math.abs(z)-.68);
-    const [a,dx,dy]=roll(tx,.153), [b,dz,ey]=roll(tz,.148);
-    const shadow=.079*gauss((x-.35+z*.11)/.28)*gauss((z+.334)/.43);
-    const h=.068*Math.tanh((rumple(x,z)+fine(x,z))/.073)+shadow+.032*gauss((x+.71+z*.4)/.167)+lift;
-    // At the free corners the excess length fans out past the two hems.
-    const corner=Math.sqrt(tx*tz)*.34;
-    return [x+tx-dx-(h+.119*tx+corner)*Math.sin(a),
-      1.128-Math.hypot(dy,ey)+h*Math.cos(a)*Math.cos(b),
-      z+Math.sign(z)*(dz-tz+(h+.13*tz+corner)*Math.sin(b))];
-  }
-  function duvet(u,v){
-    const z=(v-.49)*2.196+.032*(u-.5),x=-1.474+u*(1.848+.136*z-.168*gauss((z+.45)/.22));
-    return drop(x,z,.016*gauss((u-.984)*37));
-  }
-  skin('quilt',duvet,142,155,1.85,2.20);
-  edges('quilt',duvet,.009,142);
-  seam('ticking',duvet,.978,0,0,1,.003,140);
-  function turnback(u,v){
-    const z=(v-.49)*2.18+.016,x=.366+.136*z-.168*gauss((z+.45)/.22)-.24*(1-u)+.035*gauss(z/.29);
-    return drop(x,z,.012+.033*Math.sin(pi*u)+.011*gauss((u-.03)*14));
-  }
-  skin('cotton',turnback,24,134,.24,2.18);
-  edges('cotton',turnback,.005,96);
-  seam('piping',turnback,.056,0,0,1,.0028,126);
-  function throwFn(u,v){
-    const z=(v-.483)*2.388,x=-1.387+u*.641+.078*z+.066*gauss((z+.3)/.25)-.036*gauss((z-.13)/.16);
-    const tail=gauss((z-.487-.26*u)/.073)*.019-.014*gauss((z-.348-.27*u)/.082);
-    return drop(x,z,.04+.71*foot(z,x+1.037)+.023*gauss((u-.87+.04*z)/.083)+tail);
-  }
-  skin('wool',throwFn,52,168,.64,2.39);
-  edges('wool',throwFn,.004,126);
-  for(let i=0;i<68;i++){
-    const v=(i+.3)/68,p=throwFn(0,v);
-    const curl=.03*(rand()-.5),hang=.023+.032*rand(),bend=.013*rand();
-    const knot=[p[0]-bend,p[1]-.011,p[2]+curl*.31];
-    for(let j=-1;j<=1;j++){
-      const root=throwFn(0,v+j*.003);
-      rod('wool',root,knot,.0022,5);
-      const tip=[p[0]-bend*1.26,p[1]-hang+j*.003,p[2]+curl+j*.0041];
-      line('wool',[knot,[p[0]-bend*2,p[1]-.017,p[2]+curl*.73],tip],.00167,4);
-    }
-  }
+  for(const {name,geom} of linen)part(name,geom);
 });
 
 // Finger-jointed drawer boxes. Keep shadow gaps, runners and inside walls visible.
@@ -302,7 +251,7 @@ local([4,.503,1.22],[0,0,0],()=>{
             line(m,[[-.114,-.006,-.14],[-.081,-.006,-.15],[.098,-.006,-.15],[.104,-.006,-.14]],.0025,16);
           });
         }
-        if(j>0)pillow([.117,.046,.193],[.05,-.17,.11],cloths[j+1],.216,.33,.057,true);
+        if(j>0)foldedShirt([.117,.046,.193],[.05,-.17,.11],cloths[j+1],.216,.33,.057);
         const ruffle=bunch(21,.219,.299,.025,.013,.098);
         const bundle=(u,v)=>{
           const x=(u-.5)*.223,z=(v-.5)*.287;
@@ -419,7 +368,7 @@ function shirt(x,z,a,m,sleeveLength,placket){
   });
 }
 shirt(3.922,-.13,.215,'flannel',.197,true);
-shirt(4.195,.472,1.90,'cotton',.113,false);
+shirt(4.094,.631,1.73,'cotton',.113,false);
 local([3.982,.507,-.839],[0,-.308,0],()=>{
   const folds=bunch(45,.84,.367,.022,.018,.142,pi/2,1.57);
   for(let s of S){

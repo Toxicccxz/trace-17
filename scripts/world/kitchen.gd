@@ -2,6 +2,53 @@ extends RefCounted
 ## 餐桌与橱柜在 tools/kitchen.mjs 中按米建模，按表面材质离线合批。
 ## 餐布及台面标高为 1.310 m、1.400 m，分别承接 9、10 号证物牌。
 
+const SOURCE := "res://assets/kitchen/sources/"
+const OAK := "res://assets/kitchen/red_oak_veneer_"
+const PATINA := "res://assets/kitchen/wood_cabinet_worn_long_"
+
+
+func _joinery(value: float, inset := false, bead := false) -> ShaderMaterial:
+	return Mats.shader_mat("res://shaders/kitchen_joinery.gdshader", {
+		"veneer": Mats.tex(OAK + "diff_2k.jpg"),
+		"pores": Mats.tex(OAK + "nor_gl_2k.jpg"),
+		"oak_arm": Mats.tex(OAK + "arm_2k.jpg"),
+		"worn": Mats.tex(PATINA + "diff_2k.jpg"),
+		"scuff": Mats.tex(PATINA + "nor_gl_2k.jpg"),
+		"worn_arm": Mats.tex(PATINA + "arm_2k.jpg"),
+		"value":value, "recessed":inset, "relief":bead
+	})
+
+
+func _metal(tint: String, rough: float) -> ShaderMaterial:
+	return Mats.shader_mat("res://shaders/kitchen_steel.gdshader",{
+		"residue": Mats.tex("res://assets/autos/surface_dust.jpg"),
+		"scuff": Mats.tex(PATINA + "nor_gl_2k.jpg"),
+		"alloy":Color(tint), "finish":rough
+	})
+
+
+func _fixture(root: Node3D, asset: String, at: Vector3, yaw: float, size := Vector3.ONE) -> void:
+	var scene := load(SOURCE + asset + "/" + asset + ".gltf") as PackedScene
+	var fixture := scene.instantiate() as Node3D
+	fixture.position = at
+	fixture.rotation_degrees.y = yaw
+	fixture.scale = size
+	root.add_child(fixture)
+	for mesh in fixture.find_children("*","MeshInstance3D",true,false):
+		for surface in mesh.mesh.get_surface_count():
+			var original := mesh.get_active_material(surface) as StandardMaterial3D
+			if not original: continue
+			var mat := original.duplicate() as StandardMaterial3D
+			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			if mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				# Poly Haven's JPEG export has no alpha channel in the glazing.
+				mat.albedo_texture = null
+				mat.albedo_color = Color(0.18,0.21,0.20,0.52 if asset == "electric_stove" else .23)
+				mat.roughness = .15
+				mat.metallic = .24
+			mesh.set_surface_override_material(surface,mat)
+
+
 func build(root: Node3D) -> void:
 	var linen := ShaderMaterial.new()
 	linen.shader = preload("res://shaders/kitchen_linen.gdshader")
@@ -29,8 +76,20 @@ func build(root: Node3D) -> void:
 		"oak": oak,
 		"white": glaze,
 		"walnut": _wood("wood_table_001", 1.21, Color(1.29, 1.49, 1.84), 0.77, 0.42),
-		"panel": _wood("romantic_veneer", 1.96, Color(0.80, 0.927, 0.946), 0.96, 0.13),
-		"paint": _wood("romantic_veneer", 1.62, Color(0.84, 0.994, 1.015), 0.92, 0.16),
+		"frame": _joinery(1.0),
+		"centre": _joinery(.95,true),
+		"carcass": _joinery(.76),
+		"moulding": _joinery(.85,false,true),
+		"steel": _metal("b8b7b0",.29),
+		"basin": _metal("a2a9a4",.27),
+		"splash": Mats.shader_mat("res://shaders/kitchen_glaze.gdshader",{
+			"porcelain": Mats.tex("res://assets/kitchen/long_white_tiles_diff_2k.jpg"),
+			"contour": Mats.tex("res://assets/kitchen/long_white_tiles_nor_gl_2k.jpg"),
+			"response": Mats.tex("res://assets/kitchen/long_white_tiles_arm_2k.jpg"),
+		}),
+		"chrome": _metal("dedfdf",.115),
+		"trim": _metal("73593b",.36),
+		"satin": _metal("c4a26a",.29),
 		"linen": linen, "towel": towel, "glass": glass, "stone": counter,
 		"wine": Mats.solid(Color(0.293, 0.012, 0.046), 0.095, 0.0, {"clearcoat": 0.91}),
 		"bottle": Mats.solid(Color(0.067, 0.103, 0.064), 0.123, 0.08, {"clearcoat": 0.81})
@@ -48,6 +107,13 @@ func build(root: Node3D) -> void:
 			if finish in ["glass", "velvet", "screen"]:
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+	# Range body is fitted to a 570 mm opening. Access to the oven is
+	# visual only. The original counter's collision still bounds the aisle.
+	_fixture(root,"electric_stove",Vector3(-5.62,.502,-1.47),0.,Vector3(1.116,1.052,1.07))
+	_fixture(root,"pot_enamel_01",Vector3(-5.755,1.405,-1.588),-14.)
+	_fixture(root,"vintage_electric_kettle",Vector3(-6.56,1.40,-1.569),-16.,Vector3.ONE*.96)
+	_fixture(root,"wooden_cutting_board",Vector3(-4.672,1.40,-1.346),-6.,Vector3.ONE*.93)
+	_fixture(root,"wooden_spoon",Vector3(-4.632,1.453,-1.346),76.)
 	var body := StaticBody3D.new()
 	body.name = "KitchenColliders"
 	root.add_child(body)

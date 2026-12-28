@@ -9,8 +9,17 @@ float edge_distance(vec2 p) {
 	return min(d, max(bed.x, bed.y));
 }
 
-// Low-frequency variation in moisture. Shared by the close blades and turf.
+// Moisture bands are bent by the underlying drainage pattern. They agree
+// across geometry and ground so the colour survives when blades fade out.
 float meadow_tone(vec2 p) {
-	float k = sin(p.y * 1.43 + p.x * 0.79) + sin(dot(p, vec2(2.21, -0.78)));
-	return 0.5 + k * 0.14 + 0.22 * sin(p.x * 0.72 + sin(p.y * 0.6) + k);
+	float k = sin(p.y * 1.43 + p.x * .79) + sin(dot(p, vec2(2.21, -.78)));
+	float bend = sin(p.x*.72+sin(p.y*.6)+k);
+	return clamp(.50+k*.127+bend*.205+.081*sin(5.65*p.y+3.23*p.x+2.6*bend),.02,.98);
+}
+
+// Soil exposed between the pine-root scans at the four hero tree positions.
+float exposed_root(vec2 p) {
+	float d1=min(distance(p,vec2(-6.2,12.6)), distance(p,vec2(-15.6,12.5))*.77);
+	float d2=min(distance(p,vec2(15.25,17.72)), distance(p,vec2(6.42,-11.3))*.86);
+	return 1.-smoothstep(.22,.88,min(d1,d2));
 }

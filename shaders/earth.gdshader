@@ -1,11 +1,16 @@
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
-// 地表：NASA Blue Marble 日面 + Black Marble 夜光，海洋高光、晨昏线暖色、云影、近距离细节噪声。
+// NASA Blue Marble、Black Marble、EOxCloudless 2016 与安大略省 SCOOP 正射影像。
 // 约定：经纬度 (lat, lon) -> (cos(lat)sin(lon), sin(lat), cos(lat)cos(lon))
 
 uniform sampler2D day_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D night_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cloud_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D markham_8  : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D markham_10 : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D markham_12 : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D markham_14 : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D markham_16 : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 sun_dir = vec3(1.0, 0.0, 0.0);
 uniform float cloud_offset = 0.0;
 uniform float night_strength = 2.2;
@@ -15,7 +20,6 @@ uniform vec3 target_dir = vec3(0.0, 0.0, 1.0);
 uniform vec3 rim_color : source_color = vec3(0.35, 0.58, 1.0);
 
 varying vec3 obj_n;
-varying vec3 world_p;
 
 vec2 sphere_uv(vec3 n) {
 	float lon = atan(n.x, n.z);
@@ -36,57 +40,84 @@ vec4 tex_seam(sampler2D t, vec2 uv) {
 	return textureGrad(t, uv, dx, dy);
 }
 
-float hash(vec2 p) {
-	uvec2 q = uvec2(ivec2(mod(p, 65536.0))) * uvec2(1597334673u, 3812015801u);
-	uint n = (q.x ^ q.y) * 1597334673u;
-	return float(n) * (1.0 / 4294967295.0);
+// Project the view ray onto a sphere analytically. The globe triangles are
+// hundreds of metres below the true surface between vertices. Keeping all
+// differences local to the target also avoids snapping at street scale.
+vec2 ortho_position(vec3 eye, vec3 toward_camera) {
+	const float radius = 6.371;
+	vec3 origin = eye - target_dir * radius;
+	float b = dot(toward_camera,eye);
+	float c = dot(origin,origin) + 2.0 * radius * dot(origin,target_dir);
+	float distance_to_ground = c / max(0.001, b + sqrt(max(0.0,b*b-c)));
+	vec3 diff = (origin - toward_camera * distance_to_ground) / radius;
+	vec3 n = target_dir + diff;
+	vec2 east = normalize(vec2(target_dir.z,-target_dir.x));
+
+	// Delta longitude = atan(t), Mercator y delta = atanh(h).
+	// Near the anchor evaluate both series directly to avoid cancellation.
+	float t = dot(diff.xz,east) / max(0.45,dot(n.xz,target_dir.xz)/length(target_dir.xz));
+	float h = diff.y / max(0.25,1.0 - n.y * target_dir.y);
+	vec2 a = clamp(vec2(t,-h),vec2(-.25),vec2(.25));
+	vec2 r = a * a * vec2(-1.,1.);
+	return 6378.137 * a * (1.0 + r * (1./3. + r * (1./5. + r * (1./7. + r/9.))));
 }
 
-float vnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-			mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+// Each image spans four times the next one. Feather the geographic margins
+// in projected kilometres, independent of frame rate and flight duration.
+float footprint(float reach, float span) {
+	return 1.0-smoothstep(span*.253,span*.467,reach);
 }
 
-// 在球面贴图开始被放大时，按当地切平面上的公里数加入秋季田块、林带和道路。
-// 枫谷镇是虚构的城镇，以下细节不代表实测地图。
-vec3 county(vec3 source, vec3 n) {
-	vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), target_dir));
-	vec3 north = cross(target_dir, east);
-	vec2 km = vec2(dot(n, east), dot(n, north)) * 6371.0;
-	float gain = detail_strength * (1.0 - smoothstep(180.0, 520.0, length(km)));
-	float pixel = max(length(dFdx(km)), length(dFdy(km)));
-	float fine = 1.0 - smoothstep(0.14, 0.65, pixel);
-	float grove = vnoise(km * 0.07) * 0.48 + vnoise(km * 0.38) * 0.34 + vnoise(km * 2.9) * 0.18;
-	vec2 local = km + vec2(8.0, 2.8) + vec2(km.y, -km.x) * 0.061;
-	float farm = hash(floor(local * 0.56 + 0.16)) * 0.5 + hash(floor(local * vec2(1.12, 2.24) + 0.32)) * 0.5;
-	vec3 fields = mix(vec3(0.078, 0.074, 0.038), vec3(0.27, 0.19, 0.098), farm);
-	vec3 forest = vec3(0.042, 0.053, 0.029) * (0.72 + 0.6 * vnoise(km * 4.7));
-	float wet = abs(km.x - 4.5 - 0.31 * km.y - 3.0 * sin(km.y * 0.18) - sin(km.y * 0.87) - 0.3 * sin(km.y * 2.6));
-	float timber = max(smoothstep(0.49, 0.647, grove), 1.0 - smoothstep(0.2, 1.7, wet));
-	vec3 land = mix(fields, forest, timber);
-	vec2 town = km - vec2(11.5, -9.5);
-	float metro = length(town * vec2(1.03, 0.91));
-	float urban = 1.0 - smoothstep(9.0, 26.0, metro + grove * 11.0 - 5.5);
-	float roofs = vnoise(local * 2.7) * 0.5 + hash(floor(local * 6.5)) * 0.5;
-	vec2 diag = abs(fract(local * 0.56 + 0.16) - 0.5) * 1.78;
-	float beltway = abs(metro - 15.0 - sin(town.y * 0.4) * 0.65);
-	float arterial = min(abs(town.x + 0.28 * town.y - sin(town.y * 0.38) * 0.54), abs(town.y + town.x * 0.08 - sin(town.x * 0.24)));
-	float rd = min(beltway, arterial);
-	float patches = 1.0 - smoothstep(0.055, 0.14 + pixel, rd);
-	float lanes = 1.0 - smoothstep(0.015, 0.045 + pixel, min(diag.x, diag.y));
-	land = mix(land, vec3(0.25, 0.22, 0.20) * (0.35 + roofs * 0.92), urban * (1.0 - timber * 0.47));
-	land += vec3(0.23, 0.20, 0.17) * (patches * 0.7 + lanes * urban * 0.32) * fine;
-	land = mix(land, vec3(0.019, 0.036, 0.055), (1.0 - smoothstep(0.08, 0.16 + pixel, wet)) * fine);
-	float water = smoothstep(0.004, 0.036, source.b - max(source.r, source.g));
-	return mix(source, land * 0.86 + source * 0.14, gain * (1.0 - water));
+vec3 approach(vec3 source,vec3 eye,vec3 v) {
+	vec2 km=ortho_position(eye,v);
+	vec2 dx=dFdx(km);
+	vec2 dy=dFdy(km);
+	float reach=length(km);
+	float visible=footprint(reach,1280.)*smoothstep(0.,.72,detail_strength);
+	if(visible<=0.)return source;
+	vec3 land;
+	// The first three layers share one Sentinel-2 mosaic. Grade consistently
+	// so the Lake Ontario shoreline does not change colour during the dive.
+	if(reach>80.) {
+		land=textureGrad(markham_8,.5+km/1280.,dx/1280.,dy/1280.).rgb;
+	} else {
+		land=vec3(0.);
+	}
+	// Skip coarser images under the opaque core of each inner sheet.
+	if(reach<150. && reach>20.) {
+		vec3 strip=textureGrad(markham_10,.5+km/320.,dx/320.,dy/320.).rgb;
+		land=mix(land,strip,footprint(reach,320.));
+	}
+	if(reach<38. && reach>5.) {
+		vec3 strip=textureGrad(markham_12,.5+km/80.,dx/80.,dy/80.).rgb;
+		land=mix(land,strip,footprint(reach,80.));
+	}
+	if(reach>5.) {
+		// Lift shadowed forest and add the blue haze visible over open water.
+		float lake=smoothstep(.003,.016,land.b-land.g)*(1.-smoothstep(.025,.095,land.g));
+		land=land*vec3(1.31,1.27,1.42)+vec3(.004,.006,.009);
+		land+=lake*vec3(.003,.014,.028);
+	}
+	if(reach<9.5 && reach>1.25) {
+		vec3 strip=textureGrad(markham_14,.5+km/20.,dx/20.,dy/20.).rgb;
+		land=mix(land,strip,footprint(reach,20.));
+	}
+	if(reach<2.4) {
+		vec3 strip=textureGrad(markham_16,.5+km/5.,dx/5.,dy/5.).rgb;
+		land=mix(land,strip,footprint(reach,5.));
+	}
+	float near_ground=1.-smoothstep(.008,.47,length(eye-target_dir*6.371));
+	// Low November light. Keep roads neutral and move leaf-on greens
+	// towards straw and ochre while retaining actual canopy shadows.
+	float leaves=max(0.,land.g-max(land.r,land.b));
+	land+=vec3(.52,-.25,-.11)*leaves*near_ground;
+	land*=mix(1.16,2.58,near_ground);
+	land+=vec3(.016,.033,.065)*(1.-near_ground*.68);
+	return mix(source,land,visible);
 }
 
 void vertex() {
 	obj_n = normalize(VERTEX);
-	world_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
@@ -94,11 +125,11 @@ void fragment() {
 	vec2 uv = sphere_uv(N);
 	vec3 day = tex_seam(day_tex, uv).rgb;
 	vec3 night = tex_seam(night_tex, uv).rgb;
-	vec3 V = normalize(CAMERA_POSITION_WORLD - world_p);
+	vec3 V = normalize(mat3(INV_VIEW_MATRIX) * VIEW);
 	float ndl = dot(N, sun_dir);
 
 	if (detail_strength > 0.0) {
-		day = county(day, N);
+		day = approach(day, CAMERA_POSITION_WORLD, V);
 	}
 
 	// 云影：沿太阳方向偏移采样

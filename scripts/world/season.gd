@@ -2,6 +2,7 @@ extends RefCounted
 ## 晚秋草坪与枫叶。柏油路、车道、人行道和草坪上的落叶按各自地面标高放置。
 
 const LEAVES := "res://assets/meadow/LeafSet027_2K-JPG_"
+const TURF := "res://assets/yard_grass/"
 const SPARSE := "res://assets/meadow/sparse_grass_"
 var rng := RandomNumberGenerator.new()
 
@@ -9,10 +10,11 @@ var rng := RandomNumberGenerator.new()
 func build(parent: Node3D) -> void:
 	_bind_ground(parent)
 	rng.seed = 107
-	_windfall(parent)
+	_windfall(parent.get_node("Birchwood"))
 	rng.seed = 151
-	_garden(parent)
-	if not Game.opts.has("nograss"): _verges(parent)
+	_garden(parent.get_node("Birchwood"))
+	if not Game.opts.has("nograss"):
+		await _verges(parent)
 
 
 # A saved neighbourhood still has the original lawn material. Share the extra
@@ -22,6 +24,12 @@ func _bind_ground(parent: Node3D) -> void:
 	for i in ground.mesh.get_surface_count():
 		var mat := ground.get_active_material(i) as ShaderMaterial
 		if not mat or mat.shader != preload("res://shaders/lawn.gdshader"): continue
+		mat.set_shader_parameter("grass_alb", Mats.tex(TURF + "grass_ground_diff_2k.jpg"))
+		mat.set_shader_parameter("grass_nrm", Mats.tex(TURF + "grass_ground_nor_gl_2k.jpg"))
+		mat.set_shader_parameter("grass_arm", Mats.tex(TURF + "grass_ground_arm_2k.jpg"))
+		mat.set_shader_parameter("moss_alb", Mats.tex(TURF + "Ground037_2K-JPG_Color.jpg"))
+		mat.set_shader_parameter("moss_nrm", Mats.tex(TURF + "Ground037_2K-JPG_NormalGL.jpg"))
+		mat.set_shader_parameter("moss_ao", Mats.tex(TURF + "Ground037_2K-JPG_AmbientOcclusion.jpg"))
 		mat.set_shader_parameter("soil_alb", Mats.tex(SPARSE + "diff_2k.jpg"))
 		mat.set_shader_parameter("soil_nrm", Mats.tex(SPARSE + "nor_gl_2k.jpg"))
 		mat.set_shader_parameter("soil_arm", Mats.tex(SPARSE + "arm_2k.jpg"))
@@ -38,6 +46,9 @@ func _windfall(parent: Node3D) -> void:
 		"opacity_map": Mats.tex(LEAVES + "Opacity.jpg"),
 		"deciduous": true, "fade_start": 21.0, "fade_end": 34.0,
 	})
+	var contact := Mats.shader_mat("res://shaders/leaf_contact.gdshader", {
+		"mask": Mats.tex(LEAVES+"Opacity.jpg")
+	})
 	for v in 3:
 		var mats: Array[Transform3D] = []
 		for i in 270:
@@ -53,7 +64,7 @@ func _windfall(parent: Node3D) -> void:
 			if z < 10.61 and absf(x + 1.0) < 1.06: continue
 			if z < 9.88 and absf(x + 1.0) < 1.71: continue
 			var path := absf(x + 1.0) < 0.6 and z <= 15.5
-			var y := 0.012 if path else rng.randf_range(0.015, 0.046)
+			var y := 0.012 if path else rng.randf_range(0.009, 0.031)
 			if z > 15.5 and z < 17.0: y = 0.010
 			mats.append(_wind_pose(x, y, z))
 		# Windrows near street trees. Avoid both curb faces and flat rows of leaves.
@@ -70,6 +81,13 @@ func _windfall(parent: Node3D) -> void:
 				street = rng.randf_range(3.71, 4.95)
 				y = 0.015 if side == 1 or (x > 7.5 and x < 10.5) or absf(x) > 20.0 else rng.randf_range(0.009, 0.041)
 			mats.append(_wind_pose(x, y, 22.0 + street * side))
+		# Loose leaves caught in the expansion gaps of the two drives.
+		for i in 92:
+			var s := 1. if i % 2 == 0 else -1.
+			var x := s * rng.randfn(23.59 if i % 3 else 27.34, .51)
+			var z := rng.randfn(14.67 if i % 4 else 11.48, .93)
+			if z > 10.35 and z < 15.47:
+				mats.append(_wind_pose(x,.014,z))
 		# The rear garden has three trees and a more sheltered understory.
 		for i in 132:
 			var tree: Vector2 = [Vector2(6.42,-11.3), Vector2(-6.3,-17.4), Vector2(2.3,-21.3)][i % 3]
@@ -90,6 +108,15 @@ func _windfall(parent: Node3D) -> void:
 		inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		inst.visibility_range_end = 70.0
 		parent.add_child(inst)
+		# Project the same leaf atlas and poses onto the concrete and turf.
+		var imprint := MultiMeshInstance3D.new()
+		imprint.name = "LeafContact%d" % v
+		imprint.multimesh = mm
+		imprint.material_override = contact
+		imprint.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		imprint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		imprint.visibility_range_end = 42.
+		parent.add_child(imprint)
 
 
 func _wind_pose(x: float, y: float, z: float) -> Transform3D:
@@ -125,17 +152,18 @@ func _leaf(material: Material, variant: int) -> ArrayMesh:
 
 func _verges(parent: Node3D) -> void:
 	var grass := GrassField.new()
+	grass.update_baked_grass(parent.get_node("Birchwood") as Node3D)
 	grass.rng.seed = 9275
 	grass.exclude(-21.0, 15.50, 21.0, 17.0)
 	grass.exclude(-21.0, 18.35, 21.0, 25.65)
 	grass.exclude(-21.0, 9.2, -12.28, 15.50)
 	grass.exclude(7.50, 9.2, 21.0, 15.50)
-	grass.exclude(-1.60, 9.2, -0.4, 15.50)
-	grass.exclude(-2.71, 9.2, 0.71, 9.90)
-	grass.exclude(-2.01, 9.2, 0.01, 10.58)
-	grass.exclude(7.5, 14.9, 10.5, 18.51)
-	grass._tufts(parent, Rect2(-19.0, 9.4, 38.0, 8.95))
-	grass.fringe(parent)
+	grass.exclude(-6.96,7.9,.83,18.59)
+	grass.exclude(.38,8.,7.05,10.99)
+	grass.exclude(.30,9.7,3.71,11.91)
+	grass.exclude(1.21,10.4,2.72,15.6)
+	await grass._tufts(parent.get_node("Birchwood"), Rect2(-19.0, 9.4, 38.0, 8.95))
+	grass.fringe(parent.get_node("Birchwood"))
 
 
 func _garden(parent: Node3D) -> void:
@@ -144,20 +172,10 @@ func _garden(parent: Node3D) -> void:
 	trim.collide = false
 	trim.bevel = 0.005
 	var stone := Mats.pbr("red_brick_03",1.9,Color("bb9a77"))
-	for span in [Vector2(-6.93,-2.62),Vector2(0.62,6.93)]:
+	for span in [Vector2(4.,6.93)]:
 		var count := roundi((span.y-span.x)/0.24)
 		var step: float = (span.y-span.x)/count
 		for k in count:
-			trim.box(stone,Vector3(span.x+step*(k+0.5),rng.randf_range(0.025,0.038),9.33),Vector3(step-0.005,0.09,0.11),Basis(Vector3.UP,rng.randf_range(-0.014,0.014)))
-	# 将落水管接回檐槽和墙体。
-	var zinc := Mats.solid(Color("c6c3b4"),0.58,0.28)
-	for side in [-1.0,1.0]:
-		for z in [-2.55,8.55]:
-			var edge := 8.0 if z > 0 else -2.0
-			var direction := 1.0 if z > 0 else -1.0
-			trim.beam(zinc, Vector3(side*7.28,0.13,z), Vector3(side*7.28,0.064,z+direction*0.18),0.072,0.065)
-			for y in [0.52,2.33]:
-				trim.box(zinc,Vector3(side*7.28,y,z),Vector3(0.082,0.048,0.082))
-				trim.beam(zinc,Vector3(side*7.28,y,z),Vector3(side*7.0,y,edge),0.023,0.035)
+			trim.box(stone,Vector3(span.x+step*(k+0.5),rng.randf_range(0.025,0.038),10.92),Vector3(step-0.005,0.09,0.11),Basis(Vector3.UP,rng.randf_range(-0.014,0.014)))
 	trim.commit(parent,"GardenEdging")
 

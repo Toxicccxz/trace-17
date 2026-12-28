@@ -12,6 +12,7 @@ uniform bool broadleaf = false;
 uniform float fade_start = 13.0;
 uniform float fade_end = 21.0;
 
+#include "res://shaders/meadow.gdshaderinc"
 varying float blade;
 varying float variation;
 varying float dryness;
@@ -24,7 +25,7 @@ void vertex() {
 	dryness = 0.5 + 0.5 * sin(root.x * 2.13 + root.z * 1.23 + variation * 2.63);
 	float fade = 1.0 - smoothstep(fade_start, fade_end, distance(root, CAMERA_POSITION_WORLD));
 	atlas_uv = UV;
-	turf_uv = root.xz / 1.14;
+	turf_uv = root.xz / 1.40;
 	if (deciduous) {
 		float cell = INSTANCE_CUSTOM.x;
 		atlas_uv = (UV + vec2(mod(cell, 3.0), floor(cell / 3.0))) / 3.0;
@@ -35,7 +36,9 @@ void vertex() {
 		float phase = dot(root.xz, vec2(1.03, 0.74)) + TIME * 1.56;
 		float breeze = sin(phase) + 0.31 * sin(phase * 2.13 + root.x * 3.2);
 		VERTEX.xz += vec2(0.008, 0.004) * breeze * blade * blade;
-		VERTEX.y *= fade;
+		VERTEX *= fade;
+		VERTEX.y -= .003*(1.-fade);
+		dryness = mix(dryness,1.-meadow_tone(root.xz),.54);
 		NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), broadleaf ? 0.26 : 0.68));
 	}
 }
@@ -50,16 +53,19 @@ void fragment() {
 		float luminance = dot(col, vec3(0.36, 0.54, 0.1));
 		vec3 dried = luminance * mix(vec3(1.45, 0.29, 0.11), vec3(1.22, 0.79, 0.25), dryness);
 		col = mix(col, dried, 0.48 + 0.33 * variation);
-		col *= mix(0.39, 0.99, variation);
+		col *= mix(.31,.86,variation);
 	} else {
 		// At oblique angles a mip can be mostly black even inside the mask.
 		// Keep its leaf detail but anchor the colour to a 3 cm patch of turf.
 		vec3 sod = textureLod(lawn_map, turf_uv, 5.7).rgb;
 		sod *= mix(vec3(0.88, 1.05, 0.90), vec3(1.70, 1.10, 0.68), dryness * dryness);
-		col = mix(sod, 1.48 * col / max(mask, 0.57), broadleaf ? 0.56 : 0.31);
-		col *= mix(0.65, 1.52, blade) * mix(0.89, 1.16, variation);
+		vec3 foliage = 1.37 * col / max(mask,.52);
+		// A backlit tuft can be smaller than one pixel from the pavement.
+		// Don't sample a black border where the coverage texture is sparse.
+		col = mix(sod, max(foliage,sod*.46), broadleaf ? .69 : .43);
+		col *= mix(.83,1.32,blade)*mix(.91,1.12,variation);
 		vec3 up = mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0);
-		NORMAL = normalize(mix(up, NORMAL, broadleaf ? 0.50 : 0.22));
+		NORMAL = normalize(mix(up, NORMAL, broadleaf ? .41 : .17));
 	}
 	ALBEDO = col;
 	NORMAL_MAP = texture(normal_map, atlas_uv).rgb;

@@ -20,6 +20,19 @@ var ui_font_bold: SystemFont
 var mono_font: SystemFont
 
 var opts := {}
+var assembling := false
+var _slice_started := 0
+var _slice_frame := -1
+
+
+# Share a CPU budget across all procedural builders during the map shot.
+func yield_build() -> bool:
+	if not assembling: return false
+	if _slice_frame != Engine.get_process_frames():
+		_slice_started = Time.get_ticks_usec()
+		_slice_frame = Engine.get_process_frames()
+	return Time.get_ticks_usec() - _slice_started > 3200
+
 
 var _post_layer: CanvasLayer
 var _post_rect: ColorRect
@@ -27,7 +40,6 @@ var _post_mat: ShaderMaterial
 var _cloud_layer: CanvasLayer
 var _cloud_rect: ColorRect
 var _cloud_mat: ShaderMaterial
-var _location: Label
 
 var cloud_coverage := 0.0:
 	set(v):
@@ -46,6 +58,8 @@ func _ready() -> void:
 	_setup_input()
 	_setup_fonts()
 	_setup_overlays()
+	if opts.has("meter"):
+		add_child(load("res://tests/flight_meter.gd").new())
 	if opts.has("lookbook"):
 		add_child(preload("res://tests/lookbook.gd").new())
 	if opts.has("walkthrough") and ResourceLoader.exists("res://tests/walkthrough.gd"):
@@ -59,8 +73,6 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _location:
-		_location.modulate.a = smoothstep(0.72, 0.98, cloud_coverage)
 	cloud_travel += minf(delta, 0.05) * cloud_speed
 	if _cloud_mat:
 		_cloud_mat.set_shader_parameter("travel", cloud_travel)
@@ -163,10 +175,6 @@ func _setup_overlays() -> void:
 	_cloud_rect.material = _cloud_mat
 	_cloud_rect.visible = false
 	_cloud_layer.add_child(_cloud_rect)
-	_location = label("OH–017   /   1427 BIRCHWOOD LN", 21, Color.WHITE, true)
-	_cloud_layer.add_child(_location)
-	_location.modulate.a = 0
-	_location.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 61)
 
 
 ## 胶片后期强度（0 = 关闭）
@@ -182,15 +190,6 @@ func set_cloud_tint(lit: Color, dark: Color) -> void:
 
 
 # ---------------------------------------------------------------- scenes
-
-func change_scene_threaded(path: String) -> void:
-	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		ResourceLoader.load_threaded_request(path)
-	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		await get_tree().process_frame
-	var ps := ResourceLoader.load_threaded_get(path) as PackedScene
-	get_tree().change_scene_to_packed(ps)
-
 
 func preload_threaded(path: String) -> void:
 	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:

@@ -46,7 +46,7 @@ func _build(radius: float) -> void:
 		for j in 101:
 			var length := 0.005 if j%10==0 else (0.003 if j%5==0 else 0.0015)
 			b.box(_mat_dark,Vector3((j-50)*0.001,-0.048+length*0.5,0.00132),Vector3(0.00022,length,0.00008))
-		for spec in [[str(number),0.002,0.00065,Game.ui_font_bold],["CSU  /  OH-017",0.049,0.000117,Game.mono_font]]:
+		for spec in [[str(number),0.002,0.00065,Game.ui_font_bold],["CSU  /  ON-017",0.049,0.000117,Game.mono_font]]:
 			var l := Label3D.new()
 			l.font = spec[3]
 			l.text = spec[0]

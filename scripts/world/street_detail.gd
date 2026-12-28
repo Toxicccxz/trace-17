@@ -9,14 +9,16 @@ var bronze := Mats.solid(Color("99805a"), 0.39, 0.69)
 var b := MeshBuilder.new()
 
 
-func build(root: Node3D) -> void:
+func build(root: Node3D, cache: Node3D = null) -> void:
 	b.collide = false
-	_mailbox(root)
+	if cache: _mailbox(cache)
+	elif not root.has_node("StaticArrival"): _mailbox(root)
 	var neighborhood := root.get_node_or_null("Birchwood")
 	if neighborhood == null:
 		return
 	_resurface(neighborhood.get_node("Ground"))
 	_match_foundations(neighborhood)
+	if root.has_node("StaticArrival"): return
 	for node in neighborhood.get_children():
 		var label := String(node.name)
 		if not (label.begins_with("Windows") or label == "NeighborWindows"):
@@ -29,7 +31,8 @@ func build(root: Node3D) -> void:
 			continue
 		_frames(group)
 		if not b.is_empty():
-			var details := b.commit(neighborhood, "Joinery_" + label)
+			var details := b.commit(cache if cache else neighborhood, "Joinery_" + label)
+			if cache: details.position.z = 6.
 			details.visibility_range_end = 78.0
 			details.visibility_range_end_margin = 7.0
 			details.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -53,11 +56,20 @@ func _resurface(ground: MeshInstance3D) -> void:
 
 # 烘焙街区保存的是旧的地基颜色，运行时与 HouseKit.foundation 对齐。
 func _match_foundations(neighborhood: Node) -> void:
-	var tint := Color(0.98, 1.08, 1.24)
+	var tint := Color(.88,.958,1.076)
+	var veneer := preload("res://scripts/world/field_house.gd").boards(true)
+	var tiles := preload("res://scripts/world/field_house.gd").roof()
 	for node in neighborhood.find_children("*", "MeshInstance3D", true, false):
 		var part := node as MeshInstance3D
 		if part.name == &"Ground" or part.mesh == null: continue
 		for i in part.mesh.get_surface_count():
+			var outer := part.mesh.surface_get_material(i) as ShaderMaterial
+			if outer and outer.shader == preload("res://shaders/exterior.gdshader"):
+				var texture := outer.get_shader_parameter("alb") as Texture2D
+				if texture and texture.resource_path.contains("WoodSiding008"):
+					part.set_surface_override_material(i,veneer)
+				elif texture and texture.resource_path.contains("RoofingTiles003"):
+					part.set_surface_override_material(i,tiles)
 			var mat := part.mesh.surface_get_material(i) as StandardMaterial3D
 			if mat and mat.albedo_texture and mat.albedo_texture.resource_path.contains("concrete_pavement"):
 				mat.albedo_color = tint
@@ -103,7 +115,7 @@ func _shell(material: Material, rear: float, front: float, radius: float) -> voi
 func _mailbox(root: Node3D) -> void:
 	var body := StaticBody3D.new()
 	body.name = "RuralMailbox"
-	body.position = Vector3(-8.6, 0, 17.7)
+	body.position = Vector3(-8.6, 0, 23.7)
 	root.add_child(body)
 	_collision(body, Vector3(0, 0.52, -0.10), Vector3(0.114, 1.04, 0.114))
 	_collision(body, Vector3(0, 1.145, 0), Vector3(0.238, 0.356, 0.57))
@@ -137,7 +149,7 @@ func _mailbox(root: Node3D) -> void:
 		for z in [-0.062, 0.154]:
 			b.cylinder(zinc, Vector3(0.112 * x, 1.14, z), 0.004, 0.002, 12, Basis(Vector3.BACK, -PI * x * 0.5))
 		var numbers := TextMesh.new()
-		numbers.text = "1427"
+		numbers.text = "238"
 		numbers.font_size = 64
 		numbers.pixel_size = 0.00129
 		numbers.depth = 0.0014
@@ -267,6 +279,15 @@ func _porch(style: int) -> void:
 
 func _garage() -> void:
 	_light_case(Vector3(2.8, 2.35, 0.08))
+	# A split concrete apron slopes from the sill down to the flat drive.
+	var cement := Mats.pbr("brushed_concrete_03", 2.48, Color(1.31,1.345,1.34), {"normal": .62})
+	var slope := Basis(Vector3.RIGHT, atan(.203 / 1.465))
+	for side in [-1.0, 1.0]:
+		b.box(cement, Vector3(1.251*side,.012,.717), Vector3(2.493,.203,1.487), slope)
+	b.box(zinc, Vector3(0,.216,.051), Vector3(4.915,.018,.099))
+	for side in [-1.0, 1.0]:
+		b.box(trim, Vector3(2.507*side,1.281,.055), Vector3(.101,2.237,.08))
+	b.box(trim, Vector3(0,2.453,.056), Vector3(5.15,.116,.101))
 	var finish := Mats.solid(Color("d6cdbb"), 0.65)
 	for column in 6:
 		var x := (column - 2.5) * 0.79

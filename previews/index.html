@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>余光 · 万锦市现场影像</title>
+<style>
+:root{color-scheme:dark;--gold:#e7bd79;--ash:#acb1b0;--line:#353a3a}
+*{box-sizing:border-box}
+body{margin:0;background:#101314;color:#ebeeec;font:15px/1.5 "Microsoft YaHei UI",sans-serif}
+main{max-width:1680px;margin:auto;padding:0 3vw 12px}
+header,nav,footer,section,.location{display:flex;align-items:center;gap:18px}
+header{height:70px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.movie{font-size:14px;color:var(--gold);white-space:nowrap}.movie:hover{text-decoration:underline}nav{margin-left:auto;gap:6px}
+header strong{font:600 21px Georgia,"SimSun",serif;letter-spacing:3px;white-space:nowrap}
+small,.index{font:12px/1.4 Consolas,monospace;letter-spacing:.1em;color:var(--gold)}
+a,button{color:inherit;background:none;border:0;font:inherit;cursor:pointer;text-decoration:none;padding:0}
+nav a{padding:5px 12px;color:var(--ash);font-size:14px}
+nav a[aria-current=true]{color:var(--gold);box-shadow:inset 0 -2px}
+nav a:hover,button:hover,a:hover{color:var(--gold)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--gold)}
+#open{display:block;cursor:zoom-in}
+#large{width:100%;display:block;height:clamp(36vh,calc(100dvh - 308px),52vw);object-fit:contain;background:#0c0e0f}
+section{min-height:74px}
+section div{flex:1}
+h1{font-size:19px;letter-spacing:.08em;font-weight:500;display:inline;margin:0}
+#text{margin-left:18px;color:var(--ash);font-size:13px}
+#original{color:var(--ash);font-size:13px}
+button{width:42px;height:36px;font-size:21px;border:1px solid var(--line)}
+#roll{overflow-x:auto;display:flex;gap:8px;scrollbar-width:thin;scrollbar-color:#585d5c #151818;padding:3px 0 10px}
+#roll a{flex:0 0 130px;position:relative;opacity:.53}
+#roll a:hover,#roll a[aria-current=true]{opacity:1}
+#roll a[aria-current=true]{box-shadow:0 0 0 2px var(--gold)}
+#roll img{display:block;width:100%;aspect-ratio:16/9}
+#roll span{position:absolute;bottom:0;left:0;right:0;padding:18px 6px 4px;font:11px Consolas,monospace;color:#fff;background:linear-gradient(transparent,#000b)}
+footer{justify-content:space-between;font-size:12px;color:var(--ash);margin-top:11px}
+@media(max-width:800px){
+ main{padding:0 12px}header{height:auto;padding:14px 0;flex-wrap:wrap;gap:8px}nav{width:100%;justify-content:space-between}nav a{padding:5px 8px}
+ #large{height:auto;aspect-ratio:16/9}section{gap:8px;padding:10px 0}#original{display:none}#text{display:block;margin:3px 0 0}
+ footer{align-items:start;flex-wrap:wrap;gap:10px}h1{font-size:16px}.index{font-size:11px}button{width:35px}
+}
+</style>
+<main>
+<header>
+ <div class="location"><strong>余光</strong><small>TRACE 17　/　ON–017</small></div>
+ <a class="movie" href="opening.mp4" target="_blank" rel="noopener">▶　开场飞行</a>
+ <nav aria-label="机位分组"><a href="#east">街区</a><a href="#front">庭院</a><a href="#facade">住宅外观</a><a href="#foyer">一楼</a><a href="#stairs">二楼</a><a href="#lower">地下室</a></nav>
+</header>
+<a id="open" href="frames/east.png" target="_blank" rel="noopener"><img id="large" alt="沿街东望" src="frames/east.png"></a>
+<section>
+ <span class="index" id="count"></span>
+ <div aria-live="polite"><h1 id="title"></h1><span id="text"></span></div>
+ <a id="original" target="_blank" rel="noopener">查看原图 ↗</a>
+ <button aria-label="上一张" id="prev">←</button><button aria-label="下一张" id="next">→</button>
+</section>
+<div id="roll" role="navigation" aria-label="全部机位"></div>
+<footer><span>万锦市　·　238 Helen Avenue　/　虚构案件，室内为推定布局</span><span>Godot 4.8 实机截图　·　1600 × 900　·　方向键切换</span><a href="../CREDITS.md">素材来源 ↗</a></footer>
+</main>
+<script>
+const photos=[["east","沿街东望","街树、车辙和路边的落叶"],["west","沿街西望","街角的巡逻车与晚霞"],["curb","路边巡逻车","挡风玻璃与路面反光"],["police","警灯","街道方向的第二个机位"],["sedan","停放的轿车","车窗和漆面中的环境反射"],["driveway","双车道","停在车库前的深色轿车"],["front","Helen Avenue 238 号","从人行道看到的砖房与白色门廊"],["oak","树冠","从院中向上看枝条和叶片"],["grass","树下","树皮、裸土与草丛"],["verge","草坪","门前小径与落叶"],["facade","临街立面","双车库、右侧门廊及两扇屋顶窗"],["garden","前院","从花坛一侧回望门廊"],["shutters","双车库","分节门板与上方的小窗"],["cladding","外墙细部","红砖与门套交界"],["gable","屋顶","从街道一侧看檐口和老虎窗"],["utility","侧墙","砖墙和窗台"],["back","后院","从后门外看住宅"],["steps","白柱门廊","台阶和解开的警戒带"],["porch","双扇前门","门牌、门窗与锁具"],["foyer","门厅","玄关、换鞋凳与走廊"],["garage","车库内部","工具台、置物架及防尘车罩"],["living","起居室","从玄关望向客厅"],["sofa","沙发","坐垫和织物"],["coffee","茶几","木纹与桌面物件"],["table","餐桌","玻璃杯与餐具"],["counter","厨房","台面与橱柜"],["bedwide","一楼客房","床铺和敞开的抽屉"],["duvet","一楼床品","侧窗下的被褥褶皱"],["stairs","楼梯","木质踏步、白色栏杆和扶手"],["landing","二楼过厅","通往卧室与浴室的走廊"],["master","主卧","窗边的单椅和脚凳"],["upstairs","次卧","床头灯与书架"],["lower","地下室","休闲室与桌上足球"],["laundry","洗衣间","洗衣机、烘干机与储物架"]];
+const q=s=>document.getElementById(s), num=n=>String(n).padStart(2,'0');
+const roll=q('roll'), groups=[...document.querySelectorAll('nav a')];
+let current=0;
+for(const [i,[id,title]] of photos.entries()){
+ const a=document.createElement('a'),img=document.createElement('img'),idx=document.createElement('span');
+ a.href='#'+id;a.title=title;img.src='frames/'+id+'.png';img.alt=title;idx.textContent=num(i+1);
+ a.append(img,idx);roll.append(a);
+}
+function show(){
+ current=Math.max(0,photos.findIndex(p=>p[0]===(location.hash.slice(1)||"facade")));
+ const [id,title,detail]=photos[current], file='frames/'+id+'.png';
+ q('large').src=file;q('large').alt=title;q('open').href=q('original').href=file;
+ q('title').textContent=title;q('text').textContent=detail;
+ q('count').textContent=num(current+1)+' / '+num(photos.length);
+ document.title=title+' · 余光现场影像';
+ for(const [i,item] of Array.from(roll.children).entries())item.setAttribute('aria-current',String(i===current));
+ const group=current<6?0:current<10?1:current<19?2:current<28?3:current<32?4:5;
+ groups.forEach((a,i)=>a.setAttribute('aria-current',String(i===group)));
+ const target=roll.children[current];roll.scrollLeft=target.offsetLeft-roll.offsetLeft-(roll.clientWidth-target.offsetWidth)/2;
+}
+function step(d){location.hash=photos[(current+d+photos.length)%photos.length][0]}
+q('prev').onclick=()=>step(-1);q('next').onclick=()=>step(1);
+window.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
+});
+window.addEventListener('hashchange',show);window.addEventListener('resize',show);show();
+</script>
+</html>

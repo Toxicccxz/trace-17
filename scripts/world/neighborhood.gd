@@ -1,30 +1,48 @@
 extends Node3D
 ## 社区场景：构建黄昏环境与整个街区，然后从云层中下降、一路跟随镜头落到主角眼睛的位置，交还控制权。
 
-const START_POS := Vector3(-1.0, 0.0, 18.0)
+const ARRIVAL := "res://scenes/arrival.scn"
+const START_POS := Vector3(1.93, 0.0, 24.0)
 const START_YAW := 0.0
-const START_PITCH := 0.0
-const CINE_TIME := 10.0
+const START_PITCH := 9.5
+const CINE_TIME := 6.35
+signal assembled
+var staging := false
+var _frame_step := .016
 
+const VEGETATION := preload("res://scripts/world/landscape.gd").VEGETATION
 var env: Environment
 var world_env: WorldEnvironment
 var player: Player
 var hud: Node
 var hero: HeroHouse
+var _cellar: Node3D
+var _garage: Node3D
+var _upper_fixtures:Array[Node3D]=[]
+var _upper_lights:Array[Light3D]=[]
+var _floor_mode := -1
+const UPPER := 32
+const LOWER := 64
+const MOTOR := 128
 
 var _lens: CameraAttributesPractical
+var _meter := 0.304
 var _cine := false
 var _performance := false
 var _cine_t := 0.0
-var _p := []
-var _end_xf: Transform3D
-var _focus0 := Vector3(0, 0, 6)
 var _shake := FastNoiseLite.new()
 
 const VIEWS := {
-	"street": [Vector3(-1.0, 0.0, 16.4), 0.0, -3.0],
+	"street": [START_POS,0.0,9.5],
 	"lawn": [Vector3(-9.0, 0.0, 17.5), -32.0, -2.0],
-	"porch": [Vector3(-1.0, 0.5, 9.3), 0.0, -4.0],
+	"porch": [Vector3(1.93, 0.5, 15.3), 0.0, -4.0],
+	"garage": [Vector3(-1.91,.072,12.63),53.,-10.],
+	"foyer": [Vector3(2.05,.50,12.95),-14.,-9.],
+	"landing": [Vector3(4.3,3.20,7.38),85.,-6.],
+	"master": [Vector3(-.22,3.20,.72),115.,-10.],
+	"upstairs": [Vector3(-.22,3.20,12.02),63.,-10.],
+	"lower": [Vector3(5.88,-2.2,6.7),24.,-12.],
+	"laundry": [Vector3(3.87,-2.2,9.0),160.,-12.],
 	"living": [Vector3(-0.6, 0.5, 6.4), 62.0, -14.0],
 	"blood": [Vector3(-2.2, 0.5, 5.0), 55.0, -38.0],
 	"kitchen": [Vector3(-3.6, 0.5, 6.2), 4.0, -10.0],
@@ -34,7 +52,7 @@ const VIEWS := {
 	"study": [Vector3(3.0, 0.5, 7.4), -48.0, -12.0],
 	"backyard": [Vector3(2.0, 0.0, -14.0), 170.0, 2.0],
 	"police": [Vector3(-3.0, 0.0, 17.6), 115.0, -4.0],
-	"facade": [Vector3(1.8, 0.0, 13.0), 0.0, 2.0],
+	"facade": [Vector3(-2.4, 0.0, 23.6), -11.0, 9.0],
 	"street2": [Vector3(4.0, 0.0, 18.0), 140.0, 0.0],
 }
 
@@ -44,10 +62,27 @@ func _physics_process(_d: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam and env:
 		var alt := cam.global_position.y
-		if player and player.enabled: _focus_lens(_d)
-		sun.directional_shadow_max_distance = clampf(alt * 2.5 + 36.0, 55, 650)
-		env.fog_density = lerpf(0.0016, 0.0012, smoothstep(260.0, 25.0, alt))
-		env.volumetric_fog_density = lerpf(0.0, 0.004, smoothstep(120.0, 20.0, alt))
+		if _cellar and player: _zone(cam.global_position)
+		var indoor := 0.0
+		if player and player.enabled:
+			_focus_lens(_d)
+			var eye := cam.global_position
+			var edge := minf(6.9-absf(eye.x),7.9-absf(eye.z-6.0))
+			indoor = smoothstep(-.3,.62,edge) * (1.0-smoothstep(5.80,6.2,eye.y))
+			# Meter off the window side of the room. Reserve headroom for the
+			# lit fabric and glazed surfaces without dimming the street.
+			_lens.auto_exposure_scale = _meter * lerpf(1.0,.74,indoor)
+			env.ssao_intensity = lerpf(1.5,2.28,indoor)
+			env.sdfgi_energy = lerpf(.83,.71,indoor)
+		var aerial := smoothstep(2.2,19.,alt)
+		if player and not player.enabled:
+			# Retain the low sun, but expose for the roofs before tilting up
+			# towards the much brighter sky at the fence.
+			_lens.auto_exposure_scale = _meter * lerpf(1.,.62,aerial)
+		env.adjustment_contrast = lerpf(1.062,1.127,aerial)
+		sun.directional_shadow_max_distance = clampf(alt*1.87+33.,55.,340.)
+		env.fog_density = lerpf(.0012,.00065,aerial)
+		env.volumetric_fog_density = lerpf(.004,.00052,aerial)*(1.-.65*indoor)
 
 
 # Right-click photographs keep the measured surface and the whole evidence
@@ -68,27 +103,49 @@ func _focus_lens(delta: float) -> void:
 
 
 func _ready() -> void:
-	if not Game.opts.has("view"):
+	if not staging and not Game.opts.has("view"):
 		Game.cloud_coverage = 1.0
 		Game.cloud_speed = 2.0
-	Game.set_post_strength(0.009, 0.16, 0.00017)
+	if not staging: Game.set_post_strength(0.009, 0.16, 0.00017)
 	_shake.frequency = 0.8
 	_build_env()
+	# Allocate the view and sky before submitting geometry. Populate the
+	# shadow atlas and GI only once their casters exist.
+	var warm: Camera3D
+	var indirect := env.sdfgi_enabled
+	if staging:
+		env.sdfgi_enabled = false
+		warm = Camera3D.new()
+		warm.fov = 46.
+		warm.position = Vector3(-14.07,77.66,53.)
+		warm.basis = Basis.looking_at(Vector3(.55,3.10,10.2)-warm.position,Vector3.UP)
+		warm.cull_mask = 0
+		add_child(warm)
+		warm.make_current()
 	if Game.opts.has("performance"):
 		_set_performance(true)
 	hud = preload("res://scripts/ui/scene_hud.gd").new()
 	add_child(hud)
+	hud.visible = not staging
 	await get_tree().process_frame
 	var t0 := Time.get_ticks_msec()
-	# 建筑：案发住宅（独立网格，含室内与碰撞）
-	var hb := MeshBuilder.new()
-	hb.bevel = 0.006
-	var hg := MeshBuilder.new()
-	var kit := HouseKit.new(hb, hg)
+	# The static envelope is generated from the same house builder. Hinges,
+	# interactions and room lights are always constructed per game.
+	var kit: HouseKit
 	hero = HeroHouse.new()
-	hero.build(self, kit)
-	hb.commit(self, "HeroHouse", true)
-	hg.commit(self, "HeroGlass", false)
+	if not Game.opts.has("bake") and not Game.opts.has("rebuild") and ResourceLoader.exists(ARRIVAL):
+		add_child((load(ARRIVAL) as PackedScene).instantiate())
+		hero.build_doors(self)
+	else:
+		var hb := MeshBuilder.new()
+		hb.bevel = .006
+		var hg := MeshBuilder.new()
+		kit = HouseKit.new(hb, hg)
+		hero.build(self, kit)
+		hb.commit(self, "HeroHouse", true)
+		hg.commit(self, "HeroGlass", false).layers = 8
+	_stamp("house")
+	if warm: warm.cull_mask = 1
 	await get_tree().process_frame
 	# 街区烘焙为独立场景，现场本身仍保持可交互。
 	const DISTRICT := "res://scenes/birchwood.scn"
@@ -102,8 +159,11 @@ func _ready() -> void:
 			packed = load(DISTRICT)
 		add_child(packed.instantiate())
 	else:
+		if not kit: kit = HouseKit.new(MeshBuilder.new(), MeshBuilder.new())
 		await _district(kit, DISTRICT)
-	await _finish_build(t0)
+	_stamp("district")
+	if staging: await get_tree().process_frame
+	await _finish_build(t0,warm,indirect)
 
 
 func _district(kit: HouseKit, cache_path: String) -> void:
@@ -124,8 +184,8 @@ func _district(kit: HouseKit, cache_path: String) -> void:
 	if not Game.opts.has("nograss"):
 		var grass := GrassField.new()
 		grass.no_grass = suburb.no_grass
-		for r in [[-7.6, -2.6, 7.6, 9.4], [-2.8, 8.0, 0.8, 10.7], [-1.7, 10.4, -0.3, 15.6], [7.3, -1.3, 10.7, 18.6],
-				[-8.2, -0.1, -7.0, 1.3], [-2.3, -3.0, -0.6, -1.9], [10.5, 15.2, 11.6, 17.1],
+		for r in [[-7.6, -8.67, 7.6, 8.22], [0.4, 8.0, 7.1, 10.99], [.3,9.7,3.71,11.91],
+				[-6.96,7.9,.83,18.59], [1.21, 10.4, 2.72, 15.6], [-8.2, -6.1, -7.0, -4.7], [-2.3, -10.1, -0.6, -7.9],
 				[-60.0, 15.4, 60.0, 17.08], [-60.0, 18.42, 60.0, 25.58], [-60.0, 26.92, 60.0, 28.6]]:
 			grass.exclude(r[0], r[1], r[2], r[3])
 		grass.build(block, Rect2(-40.0, -27.0, 80.0, 70.0), Rect2(-22.0, -27.0, 44.0, 52.0))
@@ -141,31 +201,61 @@ func _district(kit: HouseKit, cache_path: String) -> void:
 		print("[bake] ", cache_path," ",error_string(result))
 
 
-func _finish_build(t0: int) -> void:
+func _finish_build(t0: int, warm: Camera3D, indirect: bool) -> void:
 	for vehicle in get_node("Birchwood").get_children():
 		if str(vehicle.name).begins_with("Cars") or vehicle.name == &"ParkedCars":
 			vehicle.queue_free()
-	preload("res://scripts/world/landscape.gd").new().build(get_node("Birchwood"))
-	preload("res://scripts/world/season.gd").new().build(self)
+	await preload("res://scripts/world/landscape.gd").new().build(get_node("Birchwood"))
+	_stamp("plants")
+	if warm: warm.cull_mask = 0xfffff
+	await preload("res://scripts/world/season.gd").new().build(self)
+	get_node("Birchwood").position.z = 6.0
+	_stamp("grass")
+	if staging: await get_tree().process_frame
 	# 现场
 	var scene := CrimeScene.new()
 	await scene.build(self, hud)
+	_prepare_storeys()
+	_stamp("scene")
+	if warm:
+		env.sdfgi_enabled = indirect and not _performance
+		await RenderingServer.frame_post_draw
+		warm.queue_free()
+	# Window fill and practical lamps inside the walls do not need to
+	# rasterise garden foliage. Keep sunlight and the yard floodlight intact.
+	for lamp in find_children("*", "Light3D", true, false):
+		var light := lamp as Light3D
+		if not light is DirectionalLight3D and light.global_position.z < 14.1:
+			light.shadow_caster_mask &= ~VEGETATION
 	for spec in [[Vector3(-3.76,1.75,0.71),Vector3(7.9,2.6,4.95)], [Vector3(-3.05,1.7,5.3),Vector3(8.05,2.7,4.81)], [Vector3(4.73,1.71,-0.12),Vector3(4.4,2.6,3.42)]]:
 		var probe := ReflectionProbe.new()
 		probe.position = spec[0]
 		probe.size = spec[1]
 		probe.box_projection = true
-		probe.intensity = 0.79
+		probe.intensity = 0.58
+		probe.enable_shadows = true
 		probe.max_distance = 18.0
 		add_child(probe)
+	# Each front sash reflects the actual trees and opposite homes. Exclude
+	# the glass layer and limit each capture to the outside of the opening.
+	for x in [-4.45,3.93]:
+		var glazing := ReflectionProbe.new()
+		glazing.name = "FrontPane"
+		glazing.position = Vector3(x,4.7,14.169)
+		glazing.size = Vector3(3.76,2.58,1.71)
+		glazing.cull_mask = 3 | VEGETATION
+		glazing.max_distance = 47.
+		glazing.enable_shadows = true
+		glazing.intensity = 1.02
+		add_child(glazing)
 	# Capture the street from each bonnet. The car itself lives on visual
 	# layer 2 so that the cubemap never samples the inside of the bodywork.
 	for x in [-14.5,15.5]:
 		var street := ReflectionProbe.new()
-		street.position = Vector3(x,1.22,19.84)
+		street.position = Vector3(x,1.22,25.84)
 		street.size = Vector3(10.8,4.4,6.8)
 		street.max_distance = 42
-		street.cull_mask = 1
+		street.cull_mask = 1 | VEGETATION
 		street.enable_shadows = true
 		street.intensity = 1.0
 		add_child(street)
@@ -186,6 +276,65 @@ func _finish_build(t0: int) -> void:
 		var shadowed := lights.filter(func(l): return l.shadow_enabled)
 		print("[stats] lights=", lights.size(), " shadowed=", shadowed.size())
 	_spawn_player()
+	if Game.opts.has("inventory") and not OS.has_feature("template"):
+		preload("res://tools/arrival_inventory.gd").save()
+
+
+# Solid slabs mask rooms from the main view. Leave the full stair opening
+# unoccluded. Lamp shadow passes also exclude furniture on unrelated floors.
+func _prepare_storeys() -> void:
+	var house := get_node_or_null("StaticArrival")
+	if not house: house=self
+	_cellar=house.get_node("LowerFloor")
+	_garage=house.get_node("GarageInterior")
+	var upper := house.get_node("UpperFloor")
+	for pair in [[upper,UPPER],[_cellar,LOWER],[_garage,MOTOR]]:
+		for mesh: MeshInstance3D in pair[0].find_children("*","MeshInstance3D",true,false):
+			if mesh.layers != 1: continue
+			mesh.layers = pair[1]
+			if pair[0]==upper and mesh.name != &"UpperJoinery":
+				_upper_fixtures.append(mesh)
+	for lamp:Light3D in find_children("*","Light3D",true,false):
+		if lamp is DirectionalLight3D: continue
+		if upper.is_ancestor_of(lamp):
+			lamp.shadow_caster_mask &= 1|UPPER
+			_upper_lights.append(lamp)
+		elif _cellar.is_ancestor_of(lamp):
+			lamp.shadow_caster_mask &= 1|LOWER
+		elif _garage.is_ancestor_of(lamp):
+			lamp.shadow_caster_mask &= 1|MOTOR
+		else:
+			lamp.shadow_caster_mask &= ~(UPPER|LOWER|MOTOR)
+	for slab in [[-6.74,3.50,-1.76,13.74,3.13],[3.50,6.74,-1.76,8.69,3.13],
+			[.88,5.15,-1.72,13.70,.38],[5.15,6.68,-1.72,8.68,.38],[-6.7,6.7,-1.72,13.73,5.84]]:
+		var occ := OccluderInstance3D.new()
+		var box := BoxOccluder3D.new()
+		box.size=Vector3(slab[1]-slab[0],.045,slab[3]-slab[2])
+		occ.occluder=box
+		occ.position=Vector3(.5*(slab[0]+slab[1]),slab[4],.5*(slab[2]+slab[3]))
+		add_child(occ)
+
+
+func _zone(eye:Vector3) -> void:
+	var internal := absf(eye.x)<6.93 and eye.z> -1.9 and eye.z<13.85
+	var near_stairs := eye.z>7.55 and eye.x>.79
+	var garage := internal and eye.z>7.78 and eye.x<.84
+	var cellar := eye.y<1.1 or (internal and near_stairs and eye.y<2.84)
+	var garage_door := hero.doors.garage as Door
+	var see_garage := garage or garage_door.is_open or absf(garage_door._angle)>.1
+	var up := eye.y>2.59 or not internal or near_stairs
+	var mode := int(see_garage)+2*int(cellar)+4*int(up)
+	if _floor_mode==mode: return
+	_floor_mode=mode
+	_garage.visible=see_garage
+	_cellar.visible=cellar
+	for part in _upper_fixtures: part.visible=up
+	for lamp in _upper_lights: lamp.visible=up
+
+
+func _stamp(section: String) -> void:
+	if Game.opts.has("meter") or Game.opts.has("inventory"):
+		print("[build] ", section, " at ",Time.get_ticks_msec())
 
 
 ## 傍晚斜阳（约 16:45）：HDRI 天空中的太阳高度 9.3°，方向光与之精确对齐。
@@ -280,7 +429,8 @@ func _build_env() -> void:
 	_lens = ca
 	ca.auto_exposure_enabled = not Game.opts.has("noautoexp")
 	ca.auto_exposure_scale = float(Game.opts.get("aescale", "0.304"))
-	ca.auto_exposure_speed = 1.36
+	_meter = ca.auto_exposure_scale
+	ca.auto_exposure_speed = 1.47
 	ca.auto_exposure_min_sensitivity = 50.0
 	ca.auto_exposure_max_sensitivity = 1320.0
 	world_env.camera_attributes = ca
@@ -299,8 +449,8 @@ func _build_env() -> void:
 	sun.directional_shadow_pancake_size = 65.0
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.056
-	sun.shadow_normal_bias = 1.78
-	sun.shadow_blur = 1.93
+	sun.shadow_normal_bias = 1.18
+	sun.shadow_blur = 1.58
 	sun.directional_shadow_split_1 = 0.115
 	sun.directional_shadow_split_2 = 0.265
 	sun.directional_shadow_split_3 = 0.52
@@ -315,8 +465,8 @@ func _build_env() -> void:
 func _bounds() -> void:
 	var body := StaticBody3D.new()
 	body.name = "Bounds"
-	for spec in [[Vector3(-12.3, 1.5, -4.5), Vector3(0.5, 3, 46)], [Vector3(12.3, 1.5, -4.5), Vector3(0.5, 3, 46)],
-			[Vector3(0, 1.5, -27.4), Vector3(25, 3, 0.5)], [Vector3(0, 1.5, 18.55), Vector3(25, 3, 0.4)]]:
+	for spec in [[Vector3(-12.3, 1.5, -1.5), Vector3(0.5, 3, 52)], [Vector3(12.3, 1.5, -1.5), Vector3(0.5, 3, 52)],
+			[Vector3(0, 1.5, -27.4), Vector3(25, 3, 0.5)], [Vector3(0, 1.5, 24.55), Vector3(25, 3, 0.4)]]:
 		var cs := CollisionShape3D.new()
 		var bs := BoxShape3D.new()
 		bs.size = spec[1]
@@ -348,6 +498,12 @@ func _spawn_player() -> void:
 		return
 	player.global_position = START_POS
 	player.set_look(START_YAW, START_PITCH)
+	if staging:
+		player.cam.top_level = true
+		_align_camera(0.)
+		hud.sound.set_process(false)
+		assembled.emit()
+		return
 	if view == "aerial":
 		Game.cloud_coverage = 0.0
 	_start_cinematic()
@@ -380,27 +536,44 @@ func _schedule_test_input() -> void:
 
 # ------------------------------------------------------------------ 下降镜头
 
+func start_arrival() -> void:
+	staging = false
+	hud.visible = true
+	hud.sound.set_process(true)
+	Game.set_post_strength(.009,.16,.00017)
+	_start_cinematic()
+
+
 func _start_cinematic() -> void:
 	player.enabled = false
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	_end_xf = player.head.global_transform
+	if not player.cam.top_level:
+		await get_tree().physics_frame
+		await get_tree().physics_frame
 	if Game.opts.has("skip_flight"):
 		_end_cinematic()
 		return
-	var p3 := _end_xf.origin
-	_p = [p3 + Vector3(-117, 350, 144), p3 + Vector3(-65, 125, 112), p3 + Vector3(-3, 12.5, 23), p3]
 	player.cam.top_level = true
 	_cine = true
 	_cine_t = float(Game.opts.get("cine_t", "0"))
-	if Game.opts.has("view") and Game.opts["view"] == "aerial":
-		_cine_t = 0.0
-	player.cam.global_transform = Transform3D(Basis.looking_at(_focus0 - _p[0], Vector3.UP), _p[0])
+	_align_camera(_cine_t / CINE_TIME)
 
 
-func _bezier(t: float) -> Vector3:
-	var u := 1.0 - t
-	return _p[0] * u * u * u + _p[1] * 3.0 * u * u * t + _p[2] * 3.0 * u * t * t + _p[3] * t * t * t
+# Altitude and ground translation lose velocity at different rates. The
+# lens tilts up as it levels out, with no separate cut at street height.
+func _align_camera(u: float) -> void:
+	var t := clampf(1.-u,0.,1.)
+	var eye := player.head.global_position
+	var p := eye + Vector3(-16.*pow(t,2.14), 76.*pow(t,2.86), 29.*pow(t,2.05))
+	var focus := Vector3(.55,3.10,10.2).lerp(eye + Vector3.FORWARD*11.0, smoothstep(.26,.87,u))
+	var basis := Basis.looking_at(focus-p,Vector3.UP)
+	var settle := smoothstep(.70,1.,u)
+	var clock := Time.get_ticks_msec()*.001
+	var shake := Vector3(_shake.get_noise_1d(clock*5.),_shake.get_noise_1d(clock*5.+105.),0.)
+	basis *= Basis.from_euler(shake*.0021*(1.-settle))
+	basis = basis.slerp(player.head.global_basis.orthonormalized(),settle)
+	player.cam.global_transform = Transform3D(basis,p)
+	player.cam.fov = lerpf(46.,58.,smoothstep(.11,.94,u))
+	player.cam.near = lerpf(.04,.28,smoothstep(4.,45.,p.y))
 
 
 func _set_performance(on: bool) -> void:
@@ -426,6 +599,7 @@ func _set_performance(on: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if staging: return
 	if event.is_action_pressed("performance"):
 		_set_performance(not _performance)
 	elif not player or _cine:
@@ -437,32 +611,15 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not _cine:
 		return
-	if Game.opts.get("view", "") == "aerial":
-		var xf := Transform3D(Basis.looking_at(_focus0 - _p[0], Vector3.UP), _p[0])
-		player.cam.global_transform = xf
-		return
-	_cine_t += minf(delta, 0.09)
-	Game.cloud_coverage = 1.0 - smoothstep(0.1, 2.8, _cine_t)
-	Game.cloud_speed = lerpf(2.0, 0.4, 1.0 - Game.cloud_coverage)
-	var u := clampf(_cine_t / CINE_TIME, 0.0, 1.0)
-	# 先快后慢：从云中冲出，最后轻轻落到眼睛的高度
-	var e := 1.0 - pow(1.0 - u, 2.15)
-	e = lerpf(e, u * u * (3.0 - 2.0 * u), 0.25)
-	var pos := _bezier(e)
-	var focus_end := _end_xf.origin - _end_xf.basis.z * 12.0
-	var focus := _focus0.lerp(focus_end, smoothstep(0.45, 0.95, u))
-	var basis := Basis.looking_at(focus - pos, Vector3.UP)
-	var k := smoothstep(0.72, 1.0, u)
-	basis = basis.slerp(_end_xf.basis.orthonormalized(), k)
-	# 手持摄影机般的轻微晃动（接近地面时更明显）
-	var alt := clampf(pos.y / 60.0, 0.0, 1.0)
-	var amp := lerpf(0.004, 0.0015, alt) * (1.0 - k * 0.6)
-	var t := Time.get_ticks_msec() / 1000.0
-	basis = basis * Basis.from_euler(Vector3(_shake.get_noise_1d(t * 20.0) * amp, _shake.get_noise_1d(t * 20.0 + 100.0) * amp, 0))
-	player.cam.fov = lerpf(42.0, 58.0, smoothstep(0.25, 0.92, u))
-	player.cam.global_transform = Transform3D(basis, pos)
-	if u >= 1.0:
-		_end_cinematic()
+	if Game.opts.get("view", "") == "aerial": return
+	# Follow real frame pacing but never jump the camera by a catch-up tick.
+	_frame_step = lerpf(_frame_step, minf(delta,.052),.4)
+	_cine_t += _frame_step
+	Game.cloud_coverage = 1.0 - smoothstep(.0,1.02,_cine_t)
+	Game.cloud_speed = 1.1
+	var u := minf(1., _cine_t / CINE_TIME)
+	_align_camera(u)
+	if u >= 1.0: _end_cinematic()
 
 
 func _trim_horizon() -> void:
@@ -474,6 +631,7 @@ func _end_cinematic() -> void:
 	_trim_horizon()
 	_cine = false
 	player.cam.fov = 58.0
+	player.cam.near = .04
 	player.cam.top_level = false
 	player.cam.transform = Transform3D.IDENTITY
 	player.enabled = true

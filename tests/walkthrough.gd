@@ -54,6 +54,63 @@ func _walk_to(z: float) -> void:
 	_expect(p.global_position.z <= z + 0.1, "reach z="+str(z))
 
 
+# Accelerate and brake using the same controls as a player.
+func _stride(axis:int, goal:float) -> void:
+	var s := signf(goal-p.position[axis])
+	p.set_look(-90.*s if axis==0 else (180. if s>0. else 0.),-12.)
+	var start := p.position
+	Input.action_press("move_forward")
+	var until := Time.get_ticks_msec()+11000
+	while (goal-p.position[axis])*s > .062 and Time.get_ticks_msec()<until:
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	await get_tree().create_timer(.19).timeout
+	print("level walk ",start," -> ",p.position)
+	_expect(absf(p.position[axis]-goal)<.22,"walk axis %d to %.2f" % [axis,goal])
+
+
+func _floors() -> void:
+	await _stride(2,13.14)
+	await _stride(0,4.30)
+	await _stride(2,7.44)
+	_expect(p.is_on_floor() and absf(p.position.y-3.2)<.05, "reached upstairs")
+	await _stride(0,-.22)
+	await _stride(2,2.30)
+	_expect(p.position.y>3.14,"entered primary bedroom")
+	await _stride(2,7.42)
+	await _stride(0,4.30)
+	await _stride(2,13.16)
+	_expect(absf(p.position.y-.5)<.05,"returned from upstairs")
+	await _stride(0,5.92)
+	await _stride(2,6.82)
+	_expect(p.is_on_floor() and absf(p.position.y+2.20)<.05,"reached basement")
+	await _stride(0,3.25)
+	await _stride(0,5.92)
+	await _stride(2,13.17)
+	_expect(absf(p.position.y-.5)<.05,"returned from basement")
+	await _stride(0,1.84)
+	await _stride(2,8.91)
+	await _check_garage()
+
+
+func _check_garage() -> void:
+	var door := world.hero.doors.garage as Door
+	p.set_look(90.,-20.)
+	await get_tree().create_timer(.19).timeout
+	_expect(p._target == door,"garage door ray")
+	if p._target != door: return
+	_key(KEY_E)
+	await get_tree().create_timer(1.27).timeout
+	_expect(door.is_open,"garage door opens")
+	await _stride(0,-1.25)
+	_expect(p.position.x<.45 and p.is_on_floor(),"entered garage")
+	await _stride(0,1.84)
+	p.set_look(90.,-17.)
+	await get_tree().create_timer(.22).timeout
+	if p._target == door: _key(KEY_E)
+	await get_tree().create_timer(1.1).timeout
+
+
 func _place(pos: Vector3, yaw: float, pitch: float) -> void:
 	p.global_position = pos
 	p.velocity = Vector3.ZERO
@@ -74,13 +131,17 @@ func _run() -> void:
 			click.pressed = down
 			get_viewport().push_input(click,true)
 		await get_tree().process_frame
-		_expect(scene.state == "flight", "map pin accepts click")
-		if scene.state != "flight":
+		_expect(scene.state in ["preparing","flight"], "map pin accepts click")
+		if scene.state not in ["preparing","flight"]:
 			get_tree().quit(1)
 			return
 		if Game.opts.has("fast"):
 			_key(KEY_SPACE)
 		else:
+			var ready_by := Time.get_ticks_msec() + 55000
+			while scene.state == "preparing" and Time.get_ticks_msec() < ready_by:
+				await get_tree().process_frame
+			_expect(scene.state == "flight","map leaves after warm-up")
 			await _shot("02-orbit",3.4)
 	var deadline := Time.get_ticks_msec() + 55000
 	while Time.get_ticks_msec() < deadline:
@@ -90,11 +151,18 @@ func _run() -> void:
 		if world.get("player"):
 			p = world.player
 			if p.enabled: break
-			if world._cine and world._cine_t > 3.6 and world._cine_t < 3.8:
+			if world._cine and world._cine_t > 1.65 and world._cine_t < 1.91:
 				await _shot("03-aerial",0.3)
 	_expect(p != null and p.enabled, "control transferred")
 	if not p or not p.enabled:
 		get_tree().quit(1)
+		return
+	if Game.opts.has("storeys_only"):
+		_place(Vector3(1.93,.51,12.15),0.,-10.)
+		await get_tree().create_timer(.75).timeout
+		await _floors()
+		print("RESULT / failures = ",failures)
+		get_tree().quit(0 if failures == 0 else 1)
 		return
 	if Game.opts.has("evidence_only"):
 		await _check_evidence()
@@ -105,8 +173,8 @@ func _run() -> void:
 	_expect(Game.cloud_coverage == 0.0,"cloud cover cleared")
 	p.hud.view.showing = false
 	await _shot("05-front",0.12)
-	_footing(&"grass" if p.global_position.z > 17.03 else &"concrete")
-	await _walk_to(9.5)
+	_footing(&"grass" if p.global_position.z > 23.03 else &"concrete")
+	await _walk_to(15.48)
 	_footing(&"concrete")
 	p.set_look(0,-16)
 	p.hud.view.showing = true
@@ -117,13 +185,11 @@ func _run() -> void:
 	await get_tree().create_timer(1.45).timeout
 	_expect(door.is_open and door._angle > 88, "latch opens")
 	await _shot("07-entrance")
-	await _walk_to(6.22)
-	_expect(p.global_position.z < 7.5 and p.is_on_floor(),"entered house")
-	_footing(&"wood")
-	p.set_look(60,-16)
+	await _walk_to(12.21)
+	_expect(p.global_position.z < 12.50 and p.is_on_floor(),"entered house")
+	_footing(&"tile")
 	p.hud.view.showing = false
-	await _shot("08-living",1.2)
-	p.set_look(0,-11)
+	p.set_look(-31,-9)
 	await _shot("09-foyer")
 	p.set_look(163,-19)
 	var handle := door.to_global(Vector3(0.4,1.12,0))
@@ -133,6 +199,13 @@ func _run() -> void:
 	_key(KEY_E)
 	await get_tree().create_timer(1.15).timeout
 	_expect(not door.is_open,"close door from inside")
+	if not Game.opts.has("fast"): await _floors()
+	p.set_look(0,-7)
+	await _walk_to(6.21)
+	_footing(&"wood")
+	await _stride(0,-1.0)
+	p.set_look(60,-16)
+	await _shot("08-living",1.2)
 	p.set_look(0,-11)
 	await _walk_to(4.08)
 	p.set_look(86,-42)
@@ -235,7 +308,7 @@ func _reachable() -> Dictionary:
 	query.collision_mask = 1
 	var visited := {}
 	var valid := {}
-	var queue := [Vector2i(-10,62)]
+	var queue := [Vector2i(18,62)]
 	while not queue.is_empty():
 		var cell: Vector2i = queue.pop_back()
 		if visited.has(cell): continue

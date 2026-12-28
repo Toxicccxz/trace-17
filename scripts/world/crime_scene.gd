@@ -22,13 +22,19 @@ func build(root_: Node3D, hud_: Node) -> void:
 	bn.bevel = 0.003
 	bn.collide = false
 	_living_room()
+	if Game.yield_build(): await root.get_tree().process_frame
 	_kitchen()
+	if Game.yield_build(): await root.get_tree().process_frame
 	_bedroom()
+	if Game.yield_build(): await root.get_tree().process_frame
 	_bathroom()
 	_study()
 	_fine_details()
+	if Game.yield_build(): await root.get_tree().process_frame
 	_lights()
+	if Game.yield_build(): await root.get_tree().process_frame
 	_exterior()
+	if Game.yield_build(): await root.get_tree().process_frame
 	b.commit(root, "Furnishings", true)
 	bn.commit(root, "Details", true)
 	await _decals()
@@ -99,27 +105,11 @@ func _living_room() -> void:
 	root.add_child(scr)
 	_prop("book_encyclopedia_set_01", Vector3(-6.43, FL + 0.95, 5.88), Vector3(0, 90, 0), 0.68, [], false)
 	_prop("mantel_clock_01", Vector3(-6.45, FL + 0.95, 4.85), Vector3(0, 77, 0), 0.5, [], false)
-	var settee := _prop("Sofa_01", Vector3(-2.75, FL, 5.35), Vector3(0, -90, 0))
-	# Overlay the weave in object space, retaining the original UVs for piping and wood.
-	for piece in settee.find_children("*","MeshInstance3D",true,false):
-		var mesh := piece as MeshInstance3D
-		var textile := mesh.get_active_material(0).duplicate() as StandardMaterial3D
-		if textile:
-			textile.albedo_color = Color("d9d5be")
-			textile.detail_enabled = true
-			textile.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
-			textile.detail_albedo = Mats.tex(Mats.TEX % ["cotton_jersey","cotton_jersey","diff"])
-			textile.detail_normal = Mats.tex(Mats.TEX % ["cotton_jersey","cotton_jersey","nor_gl"])
-			textile.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
-			textile.uv2_triplanar = true
-			textile.uv2_scale = Vector3.ONE*2.6
-			mesh.set_surface_override_material(0,textile)
-	_prop("throw_pillows_01", Vector3(-2.72, FL + 0.43, 5.5), Vector3(0, -90, 0), 0.9, ["throw_pillows_01_pillow02"], false)
+	preload("res://scripts/world/sofa.gd").new().build(root)
 	# 翻倒的扶手椅（仰面倒地）
 	_prop("ArmChair_01", Vector3(-5.55, FL + 0.385, 7.05), Vector3(-90, 35, 0))
 	_prop("Ottoman_01", Vector3(-3.7, FL, 7.05), Vector3(0, 22, 0))
-	_prop("side_table_01", Vector3(-2.55, FL, 6.65), Vector3(0, 8, 0))
-	_floor_lamp_fallen(Vector3(-2.15, FL, 7.2), -38.0)
+	_floor_lamp_fallen(Vector3(-3.027, FL, 7.023), -66.0)
 	_prop("wooden_bookshelf_worn", Vector3(-2.42, FL, 7.47), Vector3(0, 180, 0))
 	_prop("book_encyclopedia_set_01", Vector3(-2.5, FL + 0.06, 7.45), Vector3(0, 180, 0), 1.0, [], false)
 	_prop("potted_plant_02", Vector3(-6.3, FL, 7.35), Vector3(0, 30, 0), 0.9)
@@ -134,6 +124,7 @@ func _living_room() -> void:
 	# 碎屏手机、撞落的相框与茶几上的物件均在 evidence.glb 中。
 	# 地毯
 	var rug := Mats.shader_mat("res://shaders/rug.gdshader", {
+		"pattern": Mats.tex("res://assets/salon/textures/Met_461320_DP265209.jpg"),
 		"warp": Mats.tex(Mats.TEX % ["cotton_jersey","cotton_jersey","diff"]),
 		"nap": Mats.tex(Mats.TEX % ["cotton_jersey","cotton_jersey","nor_gl"]),
 		"wear": Mats.tex(Mats.TEX % ["dirty_carpet","dirty_carpet","diff"])
@@ -145,13 +136,39 @@ const CEIL_Y := 3.0
 
 
 func _floor_lamp_fallen(pos: Vector3, yaw: float) -> void:
-	var basis := Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.BACK, deg_to_rad(90))
-	var brass := Mats.solid(Color(0.55, 0.45, 0.3), 0.3, 1.0)
-	var shade := Mats.solid(Color(0.85, 0.8, 0.7), 0.9, 0.0, {"double": true})
-	var base := pos + Vector3(0, 0.15, 0)
-	bn.cylinder(brass, base, 0.015, 1.5, 10, basis)
-	bn.cylinder(brass, base - basis.y * 0.02, 0.14, 0.03, 20, basis)
-	bn.cylinder(shade, base + basis.y * 1.35, 0.22, 0.3, 20, basis, Color.WHITE, false, true, 0.14)
+	# 底盘和靠地的包边分别抵住地板、地毯。灯杆因此略微抬起。
+	var basis := Basis(Vector3.UP,deg_to_rad(yaw))*Basis(Vector3.BACK,deg_to_rad(86.26))
+	var base := pos + Vector3.UP*.135
+	var brass := Mats.solid(Color("937449"),.38,.84)
+	var dark := Mats.solid(Color("382f27"),.44,.72)
+	var trim := Mats.solid(Color("75563a"),.68)
+	var shade := Mats.pbr("cotton_jersey",.28,Color(.89,.77,.61),{"normal":.67,"double":true})
+	bn.cylinder(dark, base, .135, .026, 56, basis)
+	bn.cylinder(brass, base + basis.y*.025, .133, .014, 56, basis, Color.WHITE, true, true, .11)
+	bn.cylinder(dark, base + basis.y*.038, .11, .04, 56, basis, Color.WHITE, true, true, .033)
+	bn.cylinder(brass, base + basis.y*.064, .013, 1.247, 24, basis)
+	for t in [.078,.104,.683,.713,1.237,1.253]:
+		bn.cylinder(dark, base + basis.y*t, .019, .009, 24, basis)
+	bn.cylinder(dark,base+basis.y*1.26,.027,.084,24,basis)
+	var bulb := Mats.solid(Color("d7d5c6"),.36)
+	bn.cylinder(bulb,base+basis.y*1.344,.017,.038,28,basis,Color.WHITE,true,true,.032)
+	bn.cylinder(bulb,base+basis.y*1.382,.032,.024,28,basis,Color.WHITE,true,true,.023)
+	bn.cylinder(bulb,base+basis.y*1.406,.023,.009,28,basis,Color.WHITE,true,true,.006)
+	# 软褶沿布面绕一圈，单独建出上、下滚边和内圈钢丝。
+	for i in 96:
+		var edge0 := basis*Vector3(cos(i*TAU/96.),0,sin(i*TAU/96.))
+		var edge1 := basis*Vector3(cos((i+1)*TAU/96.),0,sin((i+1)*TAU/96.))
+		var a := base + basis.y*1.208
+		var z := base + basis.y*1.504
+		var r0 := (.004 if i%2 else -.004)
+		var r1 := -r0
+		bn.quad(shade,a+edge0*(.207+r0),a+edge1*(.207+r1),z+edge1*(.142+r1),z+edge0*(.142+r0),
+			edge0+edge1,Color.WHITE,PackedVector2Array([Vector2(i*.011,0),Vector2((i+1)*.011,0),
+			Vector2((i+1)*.011,.296),Vector2(i*.011,.296)]))
+		bn.beam(trim,a+edge0*.209,a+edge1*.209,.007,.01)
+		bn.beam(trim,z+edge0*.144,z+edge1*.144,.007,.009)
+		if i%32 == 0:
+			bn.beam(dark,base+basis.y*1.31,z+edge0*.142,.003,.003)
 
 
 # ------------------------------------------------------------------ 厨房 / 餐厅
@@ -224,18 +241,21 @@ func _lights() -> void:
 		bn.cylinder(bulb, p + Vector3.UP * 0.023, 0.134, 0.05, 48, Basis.IDENTITY, Color.WHITE, true, true, 0.158)
 		bn.cylinder(bulb, p, 0.053, 0.023, 48, Basis.IDENTITY, Color.WHITE, true, true, 0.134)
 		bn.cylinder(rim, p - Vector3.UP * 0.008, 0.026, 0.013, 24)
-	_omni(Vector3(4.51, 2.755, -0.15), Color(1.0, 0.91, 0.83), 0.17, 4.45, true)
+	_omni(Vector3(4.51, 2.755, -0.15), Color(1.0, 0.91, 0.83), 0.086, 4.15, true)
 	_omni(Vector3(1.76, 2.76, 3.04), Color(1.0, 0.85, 0.69), 0.32, 3.9, true)
 	# 每个窗洞是一块同尺寸的面光源，在窗套内侧朝屋里发光，不会照到外墙和屋檐。
 	# 前窗和西窗对着落日一侧的天空，偏暖。后窗和东窗背光，偏冷也更暗。
 	_light_blockers()
-	var dusk := Color("ffe9d3")
-	var north := Color("dde7f4")
-	_window(Vector3(-4.5, 1.975, 7.8), Vector3.FORWARD, Vector2(2.1, 1.25), dusk, 2.0, 6.6)
-	_window(Vector3(4.4, 1.975, 7.8), Vector3.FORWARD, Vector2(1.5, 1.25), dusk, 1.4, 5.2)
-	_window(Vector3(-6.8, 1.975, 0.3), Vector3.RIGHT, Vector2(1.3, 1.25), dusk, 1.6, 7.2)
+	var dusk := Color("e3ecfa")
+	var north := Color("c8defb")
+	_window(Vector3(-6.8,1.975,6.41), Vector3.RIGHT, Vector2(1.34,1.2),dusk,1.50,6.7)
+	_window(Vector3(6.8,1.975,5.8), Vector3.LEFT, Vector2(1.07,1.2),dusk,1.04,5.2)
+	_window(Vector3(-6.8, 1.975, 0.3), Vector3.RIGHT, Vector2(1.3, 1.25), dusk, 1.35, 6.9)
 	_window(Vector3(-4.0, 2.1, -1.8), Vector3.BACK, Vector2(1.1, 1.0), north, 1.2, 5.6)
-	_window(Vector3(4.7, 1.975, -1.8), Vector3.BACK, Vector2(1.7, 1.25), north, 1.75, 4.8)
+	_window(Vector3(4.7, 1.975, -1.8), Vector3.BACK, Vector2(1.7, 1.25), north, 1.28, 4.9)
+	# 窗外亮天空的定向部分。穿过实际窗框，窗台、框格和家具均参与遮挡。
+	_skylight_lobe(Vector3(-10.52,2.92,-.74), Vector3(-4.47,1.14,1.10), Color("ffebce"), 7.4)
+	_skylight_lobe(Vector3(5.55,3.05,-4.53), Vector3(4.24,1.02,.12), Color("dcecff"), 5.4)
 	# 虚掩的后门：门扇仍会挡住一部分光。
 	_window(Vector3(-1.45, 1.53, -1.84), Vector3.BACK, Vector2(0.8, 1.95), north, 1.3, 5.6)
 	# 卧室、书房的东窗被百叶遮住大半，卫生间靠镜前灯，它们的天光并入同室的主窗。
@@ -244,11 +264,11 @@ func _lights() -> void:
 	bn.box(bulb, Vector3(3.7, 2.625, 3.39), Vector3(0.744, 0.055, 0.044))
 	_omni(Vector3(3.7, 2.58, 3.23), Color(0.88, 0.95, 1.0), 0.73, 4.1, true)
 	# 客厅吊灯（暖）
-	_omni(Vector3(-4.55, 2.33, 5.5), Color(1.0, 0.80, 0.61), 0.24, 4.45, true)
+	_omni(Vector3(-4.55, 2.33, 5.5), Color(1.0, 0.80, 0.61), 0.126, 4.35, true)
 	# 电视雪花光
-	_omni(Vector3(-5.95, FL + 1.2, 5.35), Color(0.7, 0.8, 1.0), 0.16, 3.7, false, "tv")
+	_omni(Vector3(-5.95, FL + 1.2, 5.35), Color(0.7, 0.8, 1.0), 0.081, 3.3, false, "tv")
 	# 橱柜底边的暖光只照亮台面，不干扰酒杯和后门。
-	for x in [-5.59,-2.73]:
+	for x in [-6.395, -2.73]:
 		bn.box(rim,Vector3(x,1.932,-1.586),Vector3(0.63,0.023,0.089))
 		bn.box(bulb,Vector3(x,1.917,-1.583),Vector3(0.59,0.009,0.081))
 		var strip := _omni(Vector3(x,1.867,-1.535), Color("ffe2b4"),0.121,0.93,false)
@@ -268,22 +288,24 @@ func _lights() -> void:
 	tube.area_size = Vector2(1.16, 0.27)
 	tube.area_range = 5.6
 	tube.light_color = Color(1.0, 0.97, 0.91)
-	tube.light_energy = 1.35
-	tube.light_specular = 0.5
+	tube.light_energy = 0.64
+	tube.light_specular = 0.28
 	tube.light_volumetric_fog_energy = 0.2
 	tube.shadow_enabled = true
 	tube.shadow_bias = 0.04
 	tube.shadow_normal_bias = 1.0
+	_limit_lamp(tube, 10.5, 4.0)
 	root.add_child(tube)
 	# 灯罩侧面漏出的一点光，只负责擦亮天花板。
 	_omni(Vector3(-4.0, 2.72, 0.4), Color(1.0, 0.97, 0.91), 0.12, 3.6, false)
 	# 书房台灯
 	_omni(Vector3(6.1, FL + 1.05, 3.85), Color(1.0, 0.72, 0.45), 0.6, 4.0, false)
 	# 门廊灯具及门牌由 HeroHouse 装配。
-	_omni(Vector3(-0.2, 2.1, 8.4), Color(1.0, 0.75, 0.48), 1.2, 6.5, true)
+	_omni(Vector3(3.92,2.13,14.36), Color(1.0, 0.75, 0.48), 1.2, 6.5, true)
 	# 刑侦组的便携照明灯：室内照向血泊，室外照向前门
-	_tripod_light(Vector3(-0.55, FL, 6.9), Vector3(-4.0, FL, 4.1), 1.07)
-	_tripod_light(Vector3(-5.2, 0.0, 13.6), Vector3(-1.0, 1.4, 8.0), 2.25)
+	_tripod_light(Vector3(-0.55, FL, 6.9), Vector3(-4.0, FL, 4.1), 0.64)
+	_omni(Vector3(2.4,2.92,14.90),Color("ffdfb5"),.48,3.8,true)
+	_tripod_light(Vector3(5.9,0.,19.64), Vector3(2.4,1.74,14.),1.66)
 
 
 ## 面光源的阴影图是抛物面投影，只变换顶点。整面墙若只有一个四边形，墙角会漏出月牙形的光。
@@ -295,7 +317,7 @@ func _light_blockers() -> void:
 			[3.06, true, [[-7.0, -5.2], [-2.2, 1.06]]],
 			[3.54, true, [[2.46, 6.95]]],
 			[1.54, true, [[2.46, 6.95]]],
-			[1.06, false, [[-1.95, 0.0], [0.9, 3.6], [4.6, 7.95]]],
+			[1.06, false, [[-1.95, 0.0], [0.9, 3.6], [7.38, 7.95]]],
 			[2.46, false, [[-1.95, -0.6], [0.26, 2.1], [2.86, 5.0], [5.86, 7.95]]]]:
 		var along_x: bool = wall[1]
 		for span in wall[2]:
@@ -315,6 +337,15 @@ func _light_blockers() -> void:
 			root.add_child(node)
 
 
+## 灯光和投影一起淡出，远处不会因失去遮挡而把室内灯光漏到外墙。
+## 前窗、门廊、院内补光灯分别保留更长的可见距离，避免在落地时同时生成阴影图。
+func _limit_lamp(lamp: Light3D, start: float, span: float) -> void:
+	lamp.distance_fade_enabled = true
+	lamp.distance_fade_begin = start
+	lamp.distance_fade_shadow = start
+	lamp.distance_fade_length = span
+
+
 ## 窗洞天光。百叶和窗帘紧贴光源，若参与投影会放大成满墙的假条纹，
 ## 所以它们放在 DRAPERY 图层，只挡真实的太阳光。
 func _window(center: Vector3, inward: Vector3, size: Vector2, sky: Color, energy: float, reach: float) -> AreaLight3D:
@@ -327,18 +358,39 @@ func _window(center: Vector3, inward: Vector3, size: Vector2, sky: Color, energy
 	l.area_range = reach
 	l.light_color = sky
 	l.light_energy = energy
-	l.light_specular = 0.5
+	l.light_specular = 0.36
 	l.light_volumetric_fog_energy = 0.05
 	l.shadow_enabled = true
 	l.shadow_caster_mask = ~DRAPERY
-	l.shadow_bias = 0.04
-	l.shadow_normal_bias = 1.0
-	l.distance_fade_enabled = true
-	l.distance_fade_begin = 16
-	l.distance_fade_shadow = 14
-	l.distance_fade_length = 7
+	l.shadow_bias = 0.031
+	l.shadow_normal_bias = 0.65
+	_limit_lamp(l, 13.0 if center.z > 7.0 else 10.8, 4.1)
 	root.add_child(l)
 	return l
+
+
+func _skylight_lobe(origin: Vector3, point: Vector3, color: Color, energy: float) -> void:
+	var s := SpotLight3D.new()
+	s.name = "ExteriorDaylight"
+	s.position = origin
+	s.basis = Basis.looking_at(point - origin, Vector3.UP)
+	s.spot_angle = 18.0
+	s.spot_angle_attenuation = 1.36
+	s.spot_attenuation = 1.07
+	s.spot_range = 9.5
+	s.light_color = color
+	s.light_energy = energy
+	s.light_specular = .38
+	s.light_size = .23
+	s.light_volumetric_fog_energy = .04
+	s.shadow_enabled = true
+	s.shadow_bias = .022
+	s.shadow_normal_bias = .44
+	s.distance_fade_enabled = true
+	s.distance_fade_begin = 12.0
+	s.distance_fade_shadow = 12.0
+	s.distance_fade_length = 4.0
+	root.add_child(s)
 
 
 func _omni(p: Vector3, c: Color, e: float, r: float, shadow: bool, flicker := "") -> OmniLight3D:
@@ -357,10 +409,12 @@ func _omni(p: Vector3, c: Color, e: float, r: float, shadow: bool, flicker := ""
 	l.shadow_bias = 0.058
 	l.shadow_normal_bias = .68
 	l.shadow_blur = 1.1
-	l.distance_fade_enabled = true
-	l.distance_fade_begin = 40.0
-	l.distance_fade_length = 10.0
-	l.distance_fade_shadow = 14.0
+	if p.z > 8.0:
+		_limit_lamp(l, 16.0, 6.0)
+	elif p.z > 5.0:
+		_limit_lamp(l, 11.0, 4.6)
+	else:
+		_limit_lamp(l, 9.6, 3.8)
 	l.light_volumetric_fog_energy = 0.6
 	root.add_child(l)
 	return l
@@ -380,13 +434,13 @@ func _tripod_light(base: Vector3, target: Vector3, energy: float) -> void:
 	s.spot_angle_attenuation = 2.2
 	s.shadow_enabled = true
 	s.light_size = 0.07
-	s.light_specular = 0.26
+	s.light_specular = .028 if base.z > 8. else .26
 	s.shadow_blur = 1.1
 	s.light_volumetric_fog_energy = 0.8
-	s.distance_fade_enabled = true
-	s.distance_fade_begin = 45.0
-	s.distance_fade_length = 10.0
-	s.distance_fade_shadow = 22.0
+	if base.z > 8.0:
+		_limit_lamp(s, 19.0, 7.0)
+	else:
+		_limit_lamp(s, 12.6, 4.5)
 	root.add_child(s)
 
 
@@ -394,12 +448,10 @@ func _tripod_light(base: Vector3, target: Vector3, energy: float) -> void:
 
 func _exterior() -> void:
 	preload("res://scripts/world/motor_pool.gd").new().build(root)
-	# 车道上盖着车衣的车
-	_prop("covered_car", Vector3(9.0, 0.012, 2.6), Vector3(0, 3, 0))
 	preload("res://scripts/world/street_detail.gd").new().build(root)
-	_prop("metal_trash_can", Vector3(11.0, 0, 16.6), Vector3(0, 10, 0), 1.0, ["metal_trash_can", "metal_trash_can_lid", "metal_trash_can_handle_left", "metal_trash_can_handle_right"])
-	_prop("metal_trash_can", Vector3(11.0, 0, 15.8), Vector3(0, -25, 0), 1.0, ["metal_trash_can_rust", "metal_trash_can_rust_lid", "metal_trash_can_rust_handle_left", "metal_trash_can_rust_handle_right"])
-	_prop("fire_hydrant", Vector3(-11.2, 0, 17.8), Vector3(0, -30, 0), 1.0, ["fire_hydrant", "fire_hydrant_cap_01", "fire_hydrant_cap_02", "fire_hydrant_cap_03", "fire_hydrant_chain"])
+	_prop("metal_trash_can", Vector3(9.60, 0, 22.6), Vector3(0, 10, 0), 1.0, ["metal_trash_can", "metal_trash_can_lid", "metal_trash_can_handle_left", "metal_trash_can_handle_right"])
+	_prop("metal_trash_can", Vector3(9.60, 0, 21.8), Vector3(0, -25, 0), 1.0, ["metal_trash_can_rust", "metal_trash_can_rust_lid", "metal_trash_can_rust_handle_left", "metal_trash_can_rust_handle_right"])
+	_prop("fire_hydrant", Vector3(-11.2, 0, 23.8), Vector3(0, -30, 0), 1.0, ["fire_hydrant", "fire_hydrant_cap_01", "fire_hydrant_cap_02", "fire_hydrant_cap_03", "fire_hydrant_chain"])
 	_prop("exterior_aircon_unit", Vector3(-7.55, 0, 0.6), Vector3(0, -90, 0), 1.0, ["exterior_aircon_unit"])
 	# 后门外台阶 + 碎玻璃（玻璃是从屋内打破的，落在门外）
 	b.box(Mats.pbr("concrete_pavement", 1.8, Color(0.98, 1.08, 1.24)), Vector3(-1.45, 0.24, -2.45), Vector3(1.4, 0.48, 0.9))
@@ -506,9 +558,9 @@ func _tape() -> void:
 	tb.collide = false
 	var stake := Mats.solid(Color(0.12, 0.1, 0.08), 0.6, 0.4)
 	var h := 0.95
-	var pts := [Vector3(-7.3, 1.05, 7.0), Vector3(-9.6, h, 9.5), Vector3(-9.6, h, 15.3), Vector3(-4.6, h, 15.3),
-			Vector3(-1.9, h, 15.3), Vector3(-0.1, h, 15.3), Vector3(2.4, h, 15.3), Vector3(7.2, h, 15.3),
-			Vector3(10.7, h, 15.3), Vector3(10.7, h, 6.0), Vector3(7.3, 1.1, 5.0)]
+	var pts := [Vector3(-7.02,1.05,11.0),Vector3(-8.6,h,15.5),Vector3(-8.6,h,21.3),Vector3(-4.6,h,21.3),
+			Vector3(.92,h,21.3),Vector3(3.05,h,21.3),Vector3(6.4,h,21.3),Vector3(8.8,h,21.3),
+			Vector3(10.7,h,21.3),Vector3(10.7,h,12.),Vector3(7.02,1.1,11.)]
 	for i in pts.size():
 		var p: Vector3 = pts[i]
 		if i != 0 and i != pts.size() - 1:
@@ -517,10 +569,45 @@ func _tape() -> void:
 	for i in pts.size() - 1:
 		if i != 4:  # 前院步道保留宽 1.8 米的出入口
 			_ribbon(tb, mat, pts[i], pts[i + 1], 0.03)
-	# 门廊柱之间：一端被解开垂落
-	_ribbon(tb, mat, Vector3(-2.5, 1.55, 9.72), Vector3(-1.9, 0.52, 9.95), 0.01)
-	_ribbon(tb, mat, Vector3(0.5, 1.55, 9.72), Vector3(-0.1, 0.56, 9.9), 0.01)
+	# 两截带子缠在柱子上，解开的部分在重力下自然下垂。
+	_loose_end(tb,mat,1.012,1.55,1.,.91)
+	_loose_end(tb,mat,3.844,1.49,-1.,.56)
 	tb.commit(root, "PoliceTape", true)
+
+
+func _loose_end(tb: MeshBuilder, mat: Material, x: float, y: float, sign_x: float, length: float) -> void:
+	var wrap := PackedVector3Array()
+	for j in 6:
+		var corner := Vector3(-.075 if j%4 in [0,3] else .075,0,.075 if j%4<2 else -.075)
+		wrap.append(Vector3(x + corner.x*sign_x, y - .004*j, 15.57 + corner.z))
+	var distance_on_tape := 0.
+	var a := wrap[0]
+	var cross_a := Vector3.UP * .0375
+	for i in range(1,38):
+		var t := maxf(0.,(i-5.)/32.)
+		var b_end: Vector3
+		var cross_b := Vector3.UP * .0375
+		if i < 6:
+			b_end = wrap[i]
+		else:
+			var bend := 1.-exp(-13.*t)
+			b_end = wrap[5] + Vector3(sign_x*(.14*bend+.04*sin(t*8.)), -length*t*(.48+.52*bend), .067*bend+.04*sin(10.*t)*t)
+			var tangent := (b_end-a).normalized()
+			var twist := .65*sin(7.*t)+t*1.4
+			var width := (Vector3.RIGHT*sign_x*cos(twist)+Vector3.BACK*sin(twist))
+			cross_b = width.slide(tangent).normalized()*.0375
+		var finish := distance_on_tape + a.distance_to(b_end)
+		var u := distance_on_tape / 1.2
+		var v := finish / 1.2
+		var pin := maxf(0.,(i-6.)/32.)*.41
+		var lift := maxf(0.,(i-5.)/32.)*.41
+		tb.quad(mat,a-cross_a,b_end-cross_b,b_end+cross_b,a+cross_a,
+				(b_end-a).cross(cross_b).normalized(),Color.WHITE,
+				PackedVector2Array([Vector2(u,1),Vector2(v,1),Vector2(v,0),Vector2(u,0)]),
+				PackedVector2Array([Vector2(pin,0),Vector2(lift,0),Vector2(lift,0),Vector2(pin,0)]))
+		distance_on_tape = finish
+		a = b_end
+		cross_a = cross_b
 
 
 func _ribbon(tb: MeshBuilder, mat: Material, a: Vector3, bb: Vector3, sag_k: float) -> void:
@@ -558,7 +645,7 @@ func _evidence() -> void:
 		[Vector3(-2.75, FL, 3.95), "铝制棒球棒", "球棒横在沙发与拱门之间，粗端靠近血泊。握柄上的缠带有磨损。"],
 		[Vector3(-5.8, FL, 3.35), "墙面血迹", "拱门左侧的墙面散布着细长血点。右侧门框附近另有一道擦痕。"],
 		[Vector3(-5.3, FL, 4.25), "落地相框", "相框正面朝下，周围散有玻璃碎片。背面贴着一张纸条，写着「M. & D. 2019」。"],
-		[Vector3(-5.65, FL, 6.10), "扶手椅与落地灯", "窗边的扶手椅向后翻倒，落地灯倒在沙发旁。茶几斜放在地毯上。"],
+		[Vector3(-5.65, FL, 6.10), "扶手椅与落地灯", "墙边的扶手椅向后翻倒，落地灯倒在沙发旁。茶几斜放在地毯上。"],
 		[Vector3(-3.62, FL + 0.012, 4.60), "碎屏手机", "屏幕右下角有放射状裂纹。最近一条记录显示，15:12 拨给「M」，通话 47 秒。"],
 		[Vector3(-2.35, FL, 1.25), "带血鞋印", "鞋印从客厅拱门延伸到厨房后门。越靠近后门，鞋底花纹越浅。"],
 		[Vector3(-1.0, FL, -1.25), "后门碎玻璃", "后门的玻璃破损。门内只有几块碎片，大部分落在门外台阶上。"],

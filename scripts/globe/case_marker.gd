@@ -9,6 +9,7 @@ const PIN := Vector2(44, 136)
 const ELBOW := Vector2(110, 70)
 const BOX := Rect2(134, 26, 250, 88)
 var hover := false
+var preparing := false
 var fade := 1.0
 var label_fade := 1.0
 var _t := 0.0
@@ -60,8 +61,11 @@ func _draw() -> void:
 		draw_polyline(line, stroke, 1.6, true)
 		draw_rect(BOX, Color(0.016, 0.024, 0.033, (0.95 if hover else 0.79) * a))
 		draw_rect(Rect2(BOX.position, Vector2(2, BOX.size.y)), stroke)
-		draw_string(Game.mono_font, BOX.position + Vector2(18, 32), "1427 BIRCHWOOD LN", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(PAPER, a))
-		draw_string(Game.ui_font, BOX.position + Vector2(18, 65), "点击前往现场", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(AMBER, a))
+		draw_string(Game.mono_font, BOX.position + Vector2(18, 32), "238 HELEN AVENUE", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(PAPER, a))
+		draw_string(Game.ui_font, BOX.position + Vector2(18, 65), "正在准备现场…" if preparing else "点击前往现场", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(AMBER, a))
+		if preparing:
+			draw_arc(BOX.position+Vector2(220.,57.),9.,_t*3.,_t*3.+4.7,32,stroke,2.,true)
+			return
 		var arrow := BOX.position + Vector2(218 if hover else 210, 58)
 		draw_line(arrow - Vector2(19, 0), arrow, Color(AMBER, a), 1.6, true)
 		draw_polyline(PackedVector2Array([arrow - Vector2(6, 6), arrow, arrow - Vector2(6, -6)]), Color(AMBER, a), 1.6, true)

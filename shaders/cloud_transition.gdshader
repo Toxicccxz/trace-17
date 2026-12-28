@@ -32,29 +32,32 @@ float fbm(vec2 p) {
 }
 
 void fragment() {
-	vec2 res = 1.0 / SCREEN_PIXEL_SIZE;
-	vec2 uv = (SCREEN_UV - 0.5) * vec2(res.x / res.y, 1.0);
-	vec3 col = vec3(0.0);
-	float acc = 0.0;
-	const int LAYERS = 5;
-	for (int i = 0; i < LAYERS; i++) {
-		float z = fract(travel * 0.22 + float(i) / float(LAYERS));
-		float scale = mix(2.6, 0.25, z);
-		float fade = smoothstep(0.0, 0.35, z) * smoothstep(1.0, 0.7, z);
-		vec2 p = uv * scale + vec2(float(i) * 7.31, float(i) * 3.17);
-		float dn = fbm(p * 1.6);
-		float thr = 1.05 - coverage * 1.15;
-		float dens = smoothstep(thr, thr + 0.42, dn) * fade;
-		vec3 c = mix(tint_dark, tint_lit, smoothstep(0.35, 0.95, dn + uv.y * -0.15));
-		col += c * dens * (1.0 - acc);
-		acc += dens * (1.0 - acc);
+	// Successive vapour sheets expand around the vanishing point as the
+	// lens flies through them. A warm edge faces the late afternoon sun.
+	vec2 ray = (SCREEN_UV - vec2(.50,.43)) * vec2(SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x,1.);
+	float thickness = coverage*coverage;
+	float alpha = 0.;
+	vec3 rgb = vec3(0.);
+	for(int i=0;i<3;i++) {
+		float layer = float(i);
+		float z = fract(travel*.394+.21+layer/3.);
+		float life = smoothstep(.0,.23,z)*(1.-smoothstep(.72,1.,z));
+		vec2 p = ray*exp2(2.17-3.32*z) + vec2(17.29,3.84)*layer;
+		p += vec2(.21,.47)*travel + .12*vec2(noise(p*1.77),noise(p*2.2+11.2));
+		float mass = fbm(p);
+		float sun = fbm(p+vec2(-.07,.023));
+		float shade = clamp(.47+1.11*(mass-.51)+1.42*(mass-sun)-.24*ray.x-.14*ray.y,0.,1.);
+		vec3 scatter = mix(tint_dark,tint_lit,shade);
+		float fog = smoothstep(.78-.63*coverage,1.07-.63*coverage,mass)*life;
+		rgb += (1.-alpha)*scatter*fog;
+		alpha += (1.-alpha)*fog;
 	}
-	float fill = smoothstep(0.72, 1.0, coverage);
-	vec3 fill_col = mix(tint_dark, tint_lit, 0.55 - uv.y * 0.25);
-	col += fill_col * fill * (1.0 - acc);
-	acc += fill * (1.0 - acc);
-	// 抖动，消除 8 位色带
-	float dith = hash(FRAGCOORD.xy) + hash(FRAGCOORD.yx + 31.0) - 1.0;
-	col = col / max(acc, 0.0001) + dith * (1.5 / 255.0);
-	COLOR = vec4(col, clamp(acc, 0.0, 1.0));
+	float mist = smoothstep(.13,.97,coverage);
+	float fill = (1.-alpha)*mist;
+	vec3 haze = mix(tint_dark,tint_lit,.59-.21*ray.x-.14*ray.y);
+	rgb += fill*haze;
+	alpha += fill;
+	rgb = mix(rgb/max(.00001,alpha),haze,thickness*.48);
+	float dither = (hash(FRAGCOORD.xy) + hash(FRAGCOORD.yx+31.) - 1.)/255.;
+	COLOR = vec4(rgb+dither,alpha*smoothstep(0.,.13,coverage));
 }

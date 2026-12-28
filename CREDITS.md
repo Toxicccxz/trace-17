@@ -2,18 +2,36 @@
 
 《余光》以作者早先的场景原型中的引擎脚本、住宅与社区、地球、扫描资源及相关着色器为基础。下方的素材说明沿用原工程记录。运行时不需要访问原工程。
 
-门廊和室内装配使用本项目的 `tools/entry.mjs`、`tools/build_interiors.mjs` 生成入口、玄关、灯具及室内小物。`tools/bedroom.mjs`、`tools/lounge.mjs`、`tools/kitchen.mjs` 生成床品、家具、厨具。街边车辆及植物用 `tools/vehicle_fit.mjs` 和 `tools/field_trees.mjs` 加工下列作者作品。车辆标字及车牌也使用下方的 Helvetiker Regular。模型中的门牌与室内小字来自 Three.js 0.180.0 所附 Gentilis Bold 和 Helvetiker Regular 字形，许可随附在 [门牌字形](assets/entry/Gentilis-OFL.txt) 和 [室内文字](assets/trace_interiors/Helvetiker-License.txt)。`tools/render_field_audio.mjs` 合成气流、树叶与远处车声、室内环境和机械快门。界面调用系统字体。
+门锁及室内装配使用本项目的 `tools/entry.mjs`、`tools/build_interiors.mjs` 生成入口、玄关、灯具及室内小物。`tools/bedroom.mjs`、`tools/lounge.mjs`、`tools/kitchen.mjs` 生成床品、家具、厨具。街边车辆及植物用 `tools/vehicle_fit.mjs`、`tools/vehicle_district.mjs` 和 `tools/field_trees.mjs` 加工下列作者作品。车辆标字及车牌也使用下方的 Helvetiker Regular。模型中的门牌与室内小字来自 Three.js 0.180.0 所附 Gentilis Bold 和 Helvetiker Regular 字形，许可随附在 [门牌字形](assets/entry/Gentilis-OFL.txt) 和 [室内文字](assets/trace_interiors/Helvetiker-License.txt)。`tools/render_field_audio.mjs` 合成气流、树叶与远处车声、室内环境和机械快门。界面调用系统字体。
 
-Godot Engine 使用 MIT 许可。引擎说明见 [Godot License](https://godotengine.org/license/)。地图下钻时的近地农田、街道、案件人物与地址均为虚构。
+Godot Engine 使用 MIT 许可。引擎说明见 [Godot License](https://godotengine.org/license/)。地球与区域定位采用真实遥感影像。门牌与地图定位参考 [York Region](https://ww4.yorkmaps.ca/locateit/AddressDirectory/Markham/Helen-Avenue/238.html)。临街外观参考 [Toronto Life 的公开照片](https://torontolife.com/city/jennifer-pan-revenge/)，未复制照片到工程。门廊、立面、楼梯、楼层和室内细节由 `scripts/world/helen_*.gd` 及室内生成器搭建。室内动线、现场和案情由游戏创作，不能据此判断实际住宅内部情况。
+
+## 客厅、厨房与卧室
+
+沙发与床品由原作者在 Sketchfab 发布，通过 [Objaverse](https://huggingface.co/datasets/allenai/objaverse) 获取，按 [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) 使用。分发游戏或改编网格请保留以下署名、原作链接、许可及改动说明。
+
+- 3dimentionalben，[Modern Sofa](https://sketchfab.com/3d-models/modern-sofa-ac92f6e97eaa43c4ad6cb8f7c65ac43f)，[原始 GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-033/ac92f6e97eaa43c4ad6cb8f7c65ac43f.glb)。`tools/sofa_fit.mjs` 分离靠枕、坐垫、扶手与框架，调整尺寸和靠枕位置，沿用原作的遮蔽图。项目另制披毯、流苏与织物材质。
+- thethieme，[Messy bed 2.0 (with wall mounted backboard)](https://sketchfab.com/3d-models/messy-bed-20-with-wall-mounted-backboard-a2b2645701c94fa49e65661806219c6b)，[原始 GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-114/a2b2645701c94fa49e65661806219c6b.glb)。`tools/bedding.mjs` 提取枕头、床单、被褥等层，细分并适配本项目床架，调整翻折和下垂部分。保留原作的颜色、法线与遮蔽细节，叠加实拍织物。
+
+下列素材取自 [Poly Haven](https://polyhaven.com/license)，均为 CC0。家具采用作者建模、实拍纹理和项目内定制网格相结合的方法。未确认采集方式的模型不标注为整件扫描。
+
+- Ethan Place 的 [Wooden Table 01](https://polyhaven.com/a/WoodenTable_01) 用作茶几，适配原桌面高度与占地，使用 4K 贴图。DaDrood 的 [Binder Notebook](https://polyhaven.com/a/binder_notebook) 使用合拢版本。书封与花瓶来自 James Ray Cock 的 [Decorative Book Set 01](https://polyhaven.com/a/decorative_book_set_01) 和 [Ceramic Vase 01](https://polyhaven.com/a/ceramic_vase_01)。
+- colormass 拍摄、Rico Cilliers 处理的 [Rough Linen](https://polyhaven.com/a/rough_linen)、[Poly Wool Herringbone](https://polyhaven.com/a/poly_wool_herringbone)、[Waffle Pique Cotton](https://polyhaven.com/a/waffle_pique_cotton) 和 [Wool Boucle](https://polyhaven.com/a/wool_boucle) 提供纱线颜色、法线和表面反射信息。
+- Jenelle van Heerden 的 [American Walnut Veneer](https://polyhaven.com/a/american_walnut_veneer)、[Red Oak Veneer](https://polyhaven.com/a/red_oak_veneer) 用于木作。Dimitrios Savva 拍摄、Rico Cilliers 处理的 [Wood Table Worn](https://polyhaven.com/a/wood_table_worn) 与 [Wood Cabinet Worn Long](https://polyhaven.com/a/wood_cabinet_worn_long) 用于边桌及橱柜。[Long White Tiles](https://polyhaven.com/a/long_white_tiles) 由 Sergej Majboroda 拍摄、Jenelle van Heerden 处理。
+- 电炉、搪瓷锅和砧板分别来自 Kuutti Siitonen 的 [Electric Stove](https://polyhaven.com/a/electric_stove)、[Pot Enamel 01](https://polyhaven.com/a/pot_enamel_01) 和 [Wooden Cutting Board](https://polyhaven.com/a/wooden_cutting_board)。另有 SV Garip 的 [Vintage Electric Kettle](https://polyhaven.com/a/vintage_electric_kettle) 与 Ronnie Barter 的 [Wooden Spoon](https://polyhaven.com/a/wooden_spoon)。橱柜、台面开孔及相关配件由本项目按室内尺寸装配。
+
+以下馆藏影像由 The Metropolitan Museum of Art 以 [Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) 公开，馆藏记录标为 Public Domain。地毯着色器对 [Indo-Persian carpet with medallions](https://www.metmuseum.org/art/collection/search/461320) 的端部花纹做镜像拼接，结合织纹和磨损。装框画采用 John Frederick Kensett 的 [Study of Beeches](https://www.metmuseum.org/art/collection/search/11322)、[Birch Tree, Niagara](https://www.metmuseum.org/art/collection/search/11306)、[Lake George](https://www.metmuseum.org/art/collection/search/11311)，George Inness 的 [Autumn Oaks](https://www.metmuseum.org/art/collection/search/11227)，Auguste Renoir 的 [Still Life with Flowers and Prickly Pears](https://www.metmuseum.org/art/collection/search/441104)，以及 Paul Cézanne 的 [Still Life with Apples and Pears](https://www.metmuseum.org/art/collection/search/435883)。
 
 ## 街道车辆与轮胎
 
-下列四个模型采用 [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)。原始模型由作者在 Sketchfab 发布，通过 [Objaverse](https://huggingface.co/datasets/allenai/objaverse) 获取。游戏版本经过修改。分发时请保留作者、来源、许可链接和改动说明。
+下列车辆及零件均采用 [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)。原始模型由作者在 Sketchfab 发布，通过 [Objaverse](https://huggingface.co/datasets/allenai/objaverse) 获取。游戏版本经过修改。分发时请保留作者、来源、许可链接和改动说明。
 
 | 原作与作者 | 游戏中的改动 |
 | --- | --- |
+| [Test Car Scan](https://sketchfab.com/3d-models/test-car-scan-4310272e1561423788e7d569ae5a0fd8) · sheepfilms | 车道中的 Audi A4 实车摄影测量模型。削去地面，去噪、精简网格、补车顶和车窗，换牌并调整两辆车的表面反射和颜色。[原始 test.glb](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-059/4310272e1561423788e7d569ae5a0fd8.glb) |
+| [2001 CVPI Sheriff Game Prop](https://sketchfab.com/3d-models/2001-cvpi-sheriff-game-prop-219e25d6174745ae8d9c37f53aafea03) · 8sianDude | 街边巡逻车。调整车身姿态、材质与灯光，适配车牌及警灯闪烁。[原始 crown.glb](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-004/219e25d6174745ae8d9c37f53aafea03.glb) |
 | [1995 Jaguar XJ12 LWB (X305)](https://sketchfab.com/3d-models/1995-jaguar-xj12-lwb-x305-4b8ca4f05be24825a49fb8ac6c3af730) · Fishboe | 摄影测量与实车照片辅助建模。调整朝向、尺度、车漆、车牌和玻璃，增补座椅、方向盘和仪表。 |
-| [Lowpoly Generic SUV Police](https://sketchfab.com/3d-models/lowpoly-generic-suv-police-259fc16c23d548ba8d5802c563d8ebdc) · mk2design | 调整方向、尺度、牌照、灯具、轮胎和材质，增加警灯。 |
+| [Lowpoly Generic SUV Police](https://sketchfab.com/3d-models/lowpoly-generic-suv-police-259fc16c23d548ba8d5802c563d8ebdc) · mk2design | 保留于模型生成器，试玩版不加载这款警用 SUV。调整方向、尺度、牌照、灯具、轮胎和材质，增加警灯。 |
 | [Lowpoly Generic SUV](https://sketchfab.com/3d-models/lowpoly-generic-suv-edc994ad28ed438cb365c0e0389ac177) · mk2design | 调整方向、尺度、车身颜色、玻璃、车轮和灯具。 |
 | [Tire photo scan](https://sketchfab.com/3d-models/tire-photo-scan-d42a1b5b819a4065a9d9d71125f6a81a) · roko | 去除背景地面和内腔，极坐标重采样，保留实拍顶点色并适配两款 SUV 轮圈。 |
 
@@ -23,6 +41,10 @@ Godot Engine 使用 MIT 许可。引擎说明见 [Godot License](https://godoten
 
 以下 Poly Haven 和 ambientCG 素材均为 CC0。场景同时使用实物扫描、实拍材质和手工模型，植被网格在游戏中按远近调整分支与叶片密度。
 
+- [Island Tree 01](https://polyhaven.com/a/island_tree_01)、[Island Tree 03](https://polyhaven.com/a/island_tree_03) 由 Rob Tuytel 扫描，Rico Cilliers 参与清理。树根、近景树皮采用 Rob Tuytel 的 [Pine Roots](https://polyhaven.com/a/pine_roots) 与 [Tree Bark 03](https://polyhaven.com/a/tree_bark_03)。花坛使用 Rico Cilliers 的 [Shrub 03](https://polyhaven.com/a/shrub_03)。网格已去底、分层、简化并按距离分配，枝叶按秋季调整色调。
+- 草坪使用 Charlotte Baglioni 的 [Grass Ground](https://polyhaven.com/a/grass_ground)、ambientCG 的 [Ground 037](https://ambientcg.com/view?id=Ground037) 地表摄影测量纹理和 [Foliage 008](https://ambientcg.com/view?id=Foliage008) 光度立体素材。草叶沿透明遮罩采样轮廓，在引擎中弯曲成形。
+- 主屋外墙使用 ambientCG 的 4K [Wood Siding 009](https://ambientcg.com/view?id=WoodSiding009) 摄影测量材质，按木板行高对位，窗洞、板缝与百叶由 `scripts/world/field_house.gd` 装配。另用 Dimitrios Savva 的 [Weathered Peeling Timber](https://polyhaven.com/a/weathered_peeling_timber) 和 [Rough Concrete](https://polyhaven.com/a/rough_concrete)、Jan Burghardt 的 [Brick Wall 006](https://polyhaven.com/a/brick_wall_006) 和 Rob Tuytel 的 [Roof Slates 03](https://polyhaven.com/a/roof_slates_03)。
+- 屋外配件包括 Maxim Domnin 的 [Modular Metal Gutter](https://polyhaven.com/a/modular_metal_gutter)、Kuutti Siitonen 的 [Garden Hose Wall Mounted 01](https://polyhaven.com/a/garden_hose_wall_mounted_01)、Rico Cilliers 与 Yann Kervran 的 [Power Box 01](https://polyhaven.com/a/power_box_01)、Amal Kumar 的 [Planter Pot Clay](https://polyhaven.com/a/planter_pot_clay) 和 Kirill Sannikov 的 [Painted Wooden Bench](https://polyhaven.com/a/painted_wooden_bench)。按房屋尺寸选择零件并调整安装位置。
 - [Island Tree 02](https://polyhaven.com/a/island_tree_02) 由 Rob Tuytel 扫描和处理，Rico Cilliers 清理和处理。[Fir Tree 01](https://polyhaven.com/a/fir_tree_01) 由 Rob Tuytel 摄影，Rico Cilliers 建模。[Tree Small 02](https://polyhaven.com/a/tree_small_02) 与 [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) 由 Rico Cilliers 制作，后者有 Rob Tuytel 指导。网格精简使用 [meshoptimizer](https://github.com/zeux/meshoptimizer) 的离线工具。
 - Rico Cilliers 制作了 [Shrub 01](https://polyhaven.com/a/shrub_01)、[Shrub 02](https://polyhaven.com/a/shrub_02)、[Shrub 04](https://polyhaven.com/a/shrub_04) 和 [Grass Bermuda 01](https://polyhaven.com/a/grass_bermuda_01)。[Grass Medium 01](https://polyhaven.com/a/grass_medium_01)、[Dandelion 01](https://polyhaven.com/a/dandelion_01) 和 [Weed Plant 02](https://polyhaven.com/a/weed_plant_02) 由 Rob Tuytel 摄影，Rico Cilliers 建模。使用原作的透明遮罩。
 - 草地采用 Amal Kumar 的 [Sparse Grass](https://polyhaven.com/a/sparse_grass)，卷曲的落叶取自 ambientCG 的 [Leaf Set 027](https://ambientcg.com/view?id=LeafSet027)。
@@ -39,13 +61,23 @@ Godot Engine 使用 MIT 许可。引擎说明见 [Godot License](https://godoten
 
 开场画面右下角显示云层署名，发布时请保留。
 
+`assets/earth/markham_8.jpg`、`markham_10.jpg` 与 `markham_12.jpg` 使用 [EOxCloudless](https://cloudless.eox.at) 2016 年版，署名与许可如下。
+
+EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Source and licence](https://cloudless.eox.at/license-non-commercial).
+
+`assets/earth/markham_14.jpg` 使用 [Geospatial Ontario Imagery Data Services](https://www.arcgis.com/home/item.html?id=ff68b90cc7ae4168b7c8d10b87d10d2d) 2023–2027 数据集。`markham_16.jpg` 使用 [Ontario Imagery Web Map Service](https://geohub.lio.gov.on.ca/datasets/lio::ontario-imagery-web-map-service-oiwms/about)。
+
+Contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario).
+
+`tools/markham.mjs` 以 [York Region 地址目录](https://ww4.yorkmaps.ca/locateit/AddressDirectory/Markham/Helen-Avenue/238.html) 所载位置为中心，在 EPSG:3857 坐标系裁取五级影像。游戏在本地对这些影像进行分层混合与调色。航拍、卫星资料来自不同时期，非实时场景。影像提供方与游戏情节无关。
+
 ## Poly Haven（polyhaven.com）—— CC0（公有领域）
 
 **HDRI**：`evening_road_01_puresky`（当前使用）、`qwantani_late_afternoon_puresky`、`kloppenheim_01_puresky`
 
 **PBR 贴图（2K）**：asphalt_02, beige_wall_001, ceiling_interior, concrete_pavement, dirty_carpet, floor_tiles_06, forest_leaves_02, grooved_concrete_driveway, leafy_grass, red_brick_03, roof_slates_03, weathered_plank_siding, white_planks_clean, wood_chips, wood_floor
 
-本次重建使用的 2K 颜色、法线和 AO／粗糙度／金属度贴图均来自 Poly Haven，采用 CC0 许可。
+下列 2K 颜色、法线和 AO／粗糙度／金属度贴图来自 Poly Haven，采用 CC0 许可。
 
 - 家具使用 [Wood Table 001](https://polyhaven.com/a/wood_table_001) 和 [Romantic Veneer](https://polyhaven.com/a/romantic_veneer)。
 - 纺织品使用 [Cotton Jersey](https://polyhaven.com/a/cotton_jersey)。

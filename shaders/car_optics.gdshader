@@ -2,7 +2,6 @@ shader_type spatial;
 render_mode cull_disabled;
 
 uniform sampler2D dust_map : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform bool patrol;
 uniform bool saloon;
 varying vec3 panel;
 
@@ -22,9 +21,4 @@ void fragment() {
 	ROUGHNESS = 0.058 + 0.078*film;
 	CLEARCOAT = 0.91;
 	CLEARCOAT_ROUGHNESS = 0.074;
-	if (tail && patrol) {
-		float height = panel.y - 1.033 + 0.025 * abs(panel.z);
-		float band = 1.0 - smoothstep(0.004, 0.018, abs(abs(height) - 0.022));
-		EMISSION = vec3(1.0,0.024,0.008) * (0.10 + 1.25 * band);
-	}
 }

@@ -1,18 +1,8 @@
 class_name HeroHouse
 extends RefCounted
-## 案发住宅：单层牧场式独立屋（14 m × 10 m），带完整室内。
-## 坐标：房屋外皮 x∈[-7,7]，z∈[-2,8]，正面朝 +Z（街道方向），室内地面 y=0.5。
-##
-##   +Z（街道）
-##   ┌──────────────┬────┬───────────┐ z=8
-##   │   客厅        │走廊│   书房      │
-##   │              ├    ├───────────┤ z=3.54
-##   ├──── 拱门 ────┤    │   卫生间    │
-##   │  厨房 / 餐厅   │    ├───────────┤ z=1.54
-##   │              │    │   卧室      │
-##   └───── 后门 ────┴────┴───────────┘ z=-2
-##  x=-7          x=1.06 x=2.46        x=7
-
+## Helen Avenue。位置及临街立面参照公开资料，室内为可步行的推定方案。
+## 街道朝 +Z，前部为车库、楼梯、玄关。后部为原有的勘查动线。
+## 三层地坪的高度依次为 -2.20、0.50、3.20 m。
 const FL := 0.5
 const CEIL := 3.0
 const TOP := 3.2
@@ -37,9 +27,8 @@ const SURFACE_VECTORS := 108  # 与 plaster.gdshader 中的 surfaces 对应，�
 
 var kit: HouseKit
 var _surfaces := PackedVector4Array()
-var siding_col := Color(0.60, 0.66, 0.68)
-var roof_col := Color(0.58, 0.58, 0.6)
-var shutter_col := Color(0.13, 0.19, 0.17)
+const Exterior := preload("res://scripts/world/field_house.gd")
+var exterior := Exterior.new()
 var doors := {}
 
 
@@ -47,16 +36,26 @@ static func op(s0: float, s1: float, y0: float, y1: float, kind := "win") -> Dic
 	return {"s0": s0, "s1": s1, "y0": y0, "y1": y1, "kind": kind}
 
 
-func build(root: Node3D, kit_: HouseKit) -> void:
+func build(root: Node3D, kit_: HouseKit, include_doors := true) -> void:
 	kit = kit_
 	_surfaces.clear()
 	kit.drywall = _plaster("beige_wall_001")
+	kit.roof = Exterior.roof()
+	kit.foundation = exterior.stone
+	kit.brick = Exterior.surface("brick_wall_006",2.44,Color(.95,.84,.72))
 	_walls()
 	_registers()
 	_floors_ceiling()
-	_roof_and_exterior()
+	_back_steps()
+	preload("res://scripts/world/helen_exterior.gd").new().build(root,kit)
+	preload("res://scripts/world/helen_levels.gd").new().build(root,kit)
+	preload("res://scripts/world/helen_garage.gd").new().build(root,kit)
+	preload("res://scripts/world/helen_lower.gd").new().build(root,kit)
+	preload("res://scripts/world/helen_upper.gd").new().build(root,kit)
 	_entry_finish(root)
-	_doors(root)
+	if kit.b.has_meta("ramp"):
+		root.add_child(kit.b.get_meta("ramp"))
+	if include_doors: build_doors(root)
 
 
 # ------------------------------------------------------------------ 墙
@@ -115,7 +114,7 @@ func _seg_wall(a: Vector2, bb: Vector2, thick: float, y0: float, y1: float, segs
 		var half_length := (s_end - start) * 0.5
 		var p := a + d * start
 		if ext:
-			pos = [kit.siding, siding_col, kit.siding_rot, false]
+			pos = [kit.brick, Color.WHITE, false, false]
 		else:
 			pos = [kit.drywall, _surface(sg[1], p, d, half_length, 1.0, local_ops), false, true]
 		neg = [kit.drywall, _surface(sg[-1], p, d, half_length, -1.0, local_ops), false, true]
@@ -132,11 +131,6 @@ func _seg_wall(a: Vector2, bb: Vector2, thick: float, y0: float, y1: float, segs
 		match o.kind:
 			"win":
 				kit.window_real(c, dir3, perp3, w, h, thick, true)
-				if ext and o.get("shutters", false):
-					var basis := Basis(dir3, Vector3.UP, perp3)
-					for s in [-1.0, 1.0]:
-						kit.b.box(kit.shutter, c + dir3 * (s * (w * 0.5 + 0.1 + 0.24)) + perp3 * (thick * 0.5 + 0.02),
-								Vector3(0.44, h + 0.12, 0.03), basis, shutter_col)
 			"door":
 				var cdoor := Vector3(c.x, (FL + o.y1) * 0.5, c.z)
 				var hd: float = o.y1 - FL
@@ -162,16 +156,17 @@ func _walls() -> void:
 	var wy1 := 2.65
 	var dh := 2.56
 	# 外墙（pos = 室外）
-	var front_ops := [op(1.4, 3.6, wy0, wy1), op(5.55, 6.47, Y0, dh, "door"), op(10.6, 12.2, wy0, wy1)]
-	front_ops[0]["shutters"] = true
-	front_ops[2]["shutters"] = true
-	_seg_wall(Vector2(-7.0, 7.9), Vector2(7.0, 7.9), EXT_T, Y0, TOP,
-			[[8.06, LIVING], [9.46, HALL], [14.0, STUDY]], front_ops, true)
+	# 原正立面改为车库与主体之间的隔墙，玄关通向中廊。
+	var plaster := Mats.pbr("beige_wall_001",2.2,Color("dbcfb9"))
+	kit.wall(Vector2(-6.8,7.9),Vector2(6.8,7.9),Y0,TOP,.2,
+		[op(7.92,9.20,Y0,2.76,"arch")],[plaster,Color.WHITE,false,true],
+		[plaster,Color.WHITE,false,true],kit.enamel)
+	kit.inner_casing(Vector3(1.76,1.63,8.),Vector3.RIGHT,Vector3.BACK,1.28,2.26,.002)
 	_seg_wall(Vector2(7.0, -1.9), Vector2(-7.0, -1.9), EXT_T, Y0, TOP,
 			[[4.54, BED], [5.94, HALL], [14.0, KITCHEN]],
 			[op(1.4, 3.2, wy0, wy1), op(8.0, 8.9, Y0, dh, "door"), op(10.4, 11.6, 1.55, wy1)], true)
 	_seg_wall(Vector2(-6.9, -1.8), Vector2(-6.9, 7.8), EXT_T, Y0, TOP,
-			[[4.86, KITCHEN], [9.6, LIVING]], [op(1.4, 2.8, wy0, wy1)], true)
+			[[4.86, KITCHEN], [9.6, LIVING]], [op(1.4, 2.8, wy0, wy1),op(7.5,8.92,wy0,wy1)], true)
 	_seg_wall(Vector2(6.9, 7.8), Vector2(6.9, -1.8), EXT_T, Y0, TOP,
 			[[4.26, STUDY], [6.26, BATH], [9.6, BED]],
 			[op(1.4, 2.6, wy0, wy1), op(4.9, 5.6, 1.85, 2.55), op(7.0, 8.4, wy0, wy1)], true)
@@ -180,7 +175,7 @@ func _walls() -> void:
 			[[7.8, LIVING, KITCHEN]], [op(1.6, 4.6, FL, 2.62, "arch")], false)
 	_seg_wall(Vector2(1.06, -1.8), Vector2(1.06, 7.8), INT_T, FL, CEIL,
 			[[4.86, KITCHEN, HALL], [9.6, LIVING, HALL]],
-			[op(1.8, 2.7, FL, dh, "arch"), op(5.4, 6.4, FL, 2.62, "arch")], false)
+			[op(1.8, 2.7, FL, dh, "arch"), op(5.4, 9.18, FL, 2.70, "arch")], false)
 	_seg_wall(Vector2(2.46, -1.8), Vector2(2.46, 7.8), INT_T, FL, CEIL,
 			[[3.34, HALL, BED], [5.34, HALL, BATH], [9.6, HALL, STUDY]],
 			[op(1.2, 2.06, FL, dh, "door"), op(3.9, 4.66, FL, dh, "door"), op(6.8, 7.66, FL, dh, "door")], false)
@@ -247,63 +242,9 @@ func _floors_ceiling() -> void:
 
 # ------------------------------------------------------------------ 屋顶、门廊、外部细节
 
-func _roof_and_exterior() -> void:
-	var b := kit.b
-	# 基础
-	b.box(kit.foundation, Vector3(0, 0.235, 3.0), Vector3(14.03, 0.47, 10.03), Basis.IDENTITY, Color.WHITE, ["py", "ny"])
-	# 转角板
-	for cx in [-7.0, 7.0]:
-		for cz in [-2.0, 8.0]:
-			b.box(kit.trim, Vector3(cx, (Y0 + TOP) * 0.5, cz), Vector3(0.15, TOP - Y0, 0.15))
-	kit.gable_roof(-7.0, 7.0, -2.0, 8.0, TOP, 0.5, 0.45, 0.35, roof_col, siding_col)
-	# 檐沟 + 落水管
-	var gut := Mats.solid(Color(0.82, 0.82, 0.8), 0.45, 0.2)
-	var ye := TOP - 0.45 * 0.5
-	for zz in [8.45 + 0.07, -2.45 - 0.07]:
-		b.box(gut, Vector3(0, ye - 0.07, zz), Vector3(14.75, 0.11, 0.12))
-	for p in [Vector2(-7.28, 8.55), Vector2(7.28, 8.55), Vector2(-7.28, -2.55), Vector2(7.28, -2.55)]:
-		b.box(gut, Vector3(p.x, (ye - 0.1) * 0.5 + 0.12, p.y), Vector3(0.07, ye - 0.1 - 0.12, 0.07))
-		var outz := 0.18 if p.y > 0 else -0.18
-		b.box(gut, Vector3(p.x, 0.08, p.y + outz), Vector3(0.08, 0.06, 0.36))
-	# 门廊
-	b.box(kit.foundation, Vector3(-1.0, FL * 0.5, 8.9), Vector3(3.2, FL, 1.8))
-	b.collide = false
-	b.box(kit.foundation, Vector3(-1.0, 0.1667, 9.975), Vector3(1.8, 0.3333, 0.35))
-	b.box(kit.foundation, Vector3(-1.0, 0.0833, 10.325), Vector3(1.8, 0.1667, 0.35))
-	b.collide = true
-	# 门廊雨棚（单坡）
-	var px0 := -2.85
-	var px1 := 0.85
-	var z0 := 8.0
-	var z1 := 10.05
-	# 前横梁底距平台 1.94 m，须留出 1.80 m 胶囊与上坡衔接余量。
-	var y_hi := 2.95
-	var y_lo := 2.72
-	var n := Vector3(0, z1 - z0, y_hi - y_lo).normalized()
-	b.quad(kit.roof, Vector3(px0, y_lo, z1), Vector3(px1, y_lo, z1), Vector3(px1, y_hi, z0), Vector3(px0, y_hi, z0), n, roof_col)
-	b.quad(kit.soffit, Vector3(px0, y_lo - 0.12, z1), Vector3(px1, y_lo - 0.12, z1), Vector3(px1, y_hi - 0.12, z0), Vector3(px0, y_hi - 0.12, z0), -n)
-	b.box(kit.trim, Vector3((px0 + px1) * 0.5, y_lo - 0.08, z1 + 0.015), Vector3(px1 - px0, 0.18, 0.03))
-	for x in [px0, px1]:
-		b.quad(kit.trim, Vector3(x, y_lo - 0.14, z1), Vector3(x, y_lo + 0.02, z1), Vector3(x, y_hi + 0.02, z0), Vector3(x, y_hi - 0.14, z0), Vector3(signf(x + 1.0), 0, 0))
-	b.box(kit.trim, Vector3((px0 + px1) * 0.5, y_lo - 0.2, 9.65), Vector3(px1 - px0 - 0.1, 0.16, 0.12))
-	for x in [-2.5, 0.5]:
-		b.box(kit.trim, Vector3(x, (FL + y_lo - 0.28) * 0.5, 9.65), Vector3(0.14, y_lo - 0.28 - FL, 0.14))
-		b.box(kit.trim, Vector3(x, FL + 0.06, 9.65), Vector3(0.2, 0.12, 0.2))
-	# 烟囱
-	b.box(kit.brick, Vector3(-4.8, 4.76, 5.0), Vector3(0.8, 3.08, 0.8))
-	b.box(Mats.solid(Color(0.45, 0.44, 0.42), 0.8), Vector3(-4.8, 6.33, 5.0), Vector3(0.92, 0.07, 0.92))
-	b.box(Mats.solid(Color(0.08, 0.08, 0.08), 0.6, 0.6), Vector3(-4.8, 6.45, 5.0), Vector3(0.3, 0.18, 0.3))
-	# 门廊坡道碰撞（台阶不可直接爬，用隐形坡道）
+func _back_steps() -> void:
 	var ramp_root := StaticBody3D.new()
-	ramp_root.name = "PorchRamp"
-	var cs := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	var L := Vector2(0.80, 0.55).length()
-	bs.size = Vector3(1.8, 0.05, L)
-	cs.shape = bs
-	cs.position = Vector3(-1.0, 0.25 - 0.025, 10.15)
-	cs.rotation.x = atan2(0.55, 0.80)
-	ramp_root.add_child(cs)
+	ramp_root.name = "BackSteps"
 	# 后门也保留连续的返回路径，避免从平台走下后只能绕回前门。
 	var back := CollisionShape3D.new()
 	var wedge := BoxShape3D.new()
@@ -316,17 +257,9 @@ func _roof_and_exterior() -> void:
 
 
 func _entry_finish(root: Node3D) -> void:
-	var porch := preload("res://assets/entry/porch.glb").instantiate() as Node3D
-	porch.position = Vector3(-0.99, FL, 8.0)
-	root.add_child(porch)
-	# 暖色灯罩的自发光，实际投光由现场灯光组控制。
-	for piece in porch.find_children("*", "MeshInstance3D", true, false):
-		if piece.name == &"porch_lamp":
-			(piece as MeshInstance3D).material_override = Mats.solid(Color("ffe0ab"), 0.42, 0.0,
-					{"emit": Color("ffb564"), "energy": 6.0})
 	var m := MeshBuilder.new()
 	m.collide = false
-	m.xf = Transform3D(Basis(Vector3.UP, -0.038), Vector3(-1.01, FL, 8.41))
+	m.xf = Transform3D(Basis(Vector3.UP, -0.038), Vector3(1.97, FL, 14.42))
 	var rubber := Mats.solid(Color("242123"), 0.82)
 	var coir := Mats.pbr("dirty_carpet", 0.45, Color(1.12, 0.88, 0.67), {"normal": 1.5})
 	m.bbox(rubber, Vector3(0, 0.005, 0), Vector3(0.925, 0.01, 0.565), Basis.IDENTITY, Color.WHITE, 0.004)
@@ -341,11 +274,11 @@ func _entry_finish(root: Node3D) -> void:
 
 # ------------------------------------------------------------------ 门
 
-func _doors(root: Node3D) -> void:
-	if kit.b.has_meta("ramp"):
-		root.add_child(kit.b.get_meta("ramp"))
+func build_doors(root: Node3D) -> void:
 	var specs := [
-		["front", Vector3(-1.44, FL, 7.874), 0.0, 0.9, Color("74312a"), "entry", false, 0.0],
+		["front", Vector3(1.465, FL, 13.875), 0.0, 0.93, Color("eeeae1"), "entry", false, 0.0],
+		["secondary", Vector3(3.335, FL, 13.875), 180.0, 0.93, Color("eeeae1"), "entry", false, 0.0],
+		["garage", Vector3(.69,FL,9.365),90.,.91,Color("e1dfd9"),"six_panel",false,0.0],
 		["back", Vector3(-1.01, FL, -1.9), 180.0, 0.88, Color(0.85, 0.84, 0.8), "half_lite", true, 26.0],
 		["bedroom", Vector3(2.46, FL, -0.59), -90.0, 0.84, Color(0.88, 0.87, 0.84), "six_panel", false, 0.0],
 		["bath", Vector3(2.46, FL, 2.11), -90.0, 0.74, Color(0.88, 0.87, 0.84), "six_panel", false, 0.0],
@@ -359,6 +292,10 @@ func _doors(root: Node3D) -> void:
 		d.base_yaw_deg = s[2]
 		d.position = s[1]
 		d.build(s[4], s[5], s[6])
+		if s[0]=="secondary": d.open_deg = -95.0
+		if s[0]=="garage":
+			d.label_open = "打开车库内门"
+			d.label_close = "关上车库内门"
 		if s[7] != 0.0:
 			d.set_angle_instant(s[7])
 		root.add_child(d)

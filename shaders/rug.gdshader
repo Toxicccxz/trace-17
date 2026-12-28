@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley;
+uniform sampler2D pattern : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D warp : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D nap : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wear : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -9,31 +10,25 @@ void vertex(){
 	float a=radians(5.);
 	pt=vec2(dot(p,vec2(cos(a),-sin(a))),dot(p,vec2(sin(a),cos(a))));
 }
-float line(float p,float w){
-	float aa=max(.0002,fwidth(p));
-	return 1.-smoothstep(w-aa,w+aa,abs(p));
-}
 void fragment(){
-	vec2 p=floor(pt*475.)/475.;
-	vec2 m=vec2(1.3,1.)-abs(p);
-	float d=min(m.x,m.y);
-	float along=m.x<m.y?p.y:p.x;
-	vec3 oatmeal=vec3(.431,.295,.167);
-	vec3 faded=vec3(.172,.051,.027);
-	vec3 base=vec3(.035,.064,.068);
-	vec3 dye=mix(base, oatmeal, line(d-.025,.004)+line(d-.126,.005)+line(d-.152,.002));
-	dye=mix(dye,faded,line(d-.074,.038));
-	float x=abs(fract(along/.103)-.5);
-	dye=mix(dye,oatmeal,line(x*.076+abs(d-.074)-.026,.005)*line(d-.074,.034));
-	vec2 q=abs(fract(p/vec2(.111,.114))-.5);
-	float stitch=line((q.x+q.y-.33)*.11,.0035);
-	vec3 field=mix(vec3(.157,.127,.093),oatmeal,stitch*.44);
-	dye=mix(dye,field,smoothstep(.161,.166,d));
-	float yarn=texture(warp,p*3.3).r;
+	// Adapt the woven end of the long runner to a 2.60 x 2.00 m rug.
+	// The medallion centre falls on the join. The weave continues across it.
+	vec2 p=pt;
 	float age=texture(wear,p*1.38).r;
-	ALBEDO=dye*(.58+age*.83)*(.66+yarn*.63);
+	vec2 uv=vec2(.509+p.y*.468,.010+(1.-abs(p.x)/1.30)*.187);
+	vec3 dye=texture(pattern,uv).rgb;
+	float lum=dot(dye,vec3(.24,.65,.11));
+	dye=mix(vec3(lum),dye,.68)*vec3(.91,1.03,1.10)+vec3(.011,.010,.009);
+	float yarn=texture(warp,p*3.3).r;
+	float edge=smoothstep(.0001,.008,min(1.3-abs(p.x),1.-abs(p.y)));
+	ALBEDO=dye*(.81+age*.94)*(.76+yarn*.72)*mix(.52,1.,edge);
+	// Cloth shade touching the pile at its broad rim, outside the table shadow.
+	vec2 lamp=p-vec2(.954,.60);
+	float contact=length(vec2(lamp.x-.342*lamp.y,lamp.y*1.23));
+	AO=1.-.52*(1.-smoothstep(.024,.235,contact));
+	AO_LIGHT_AFFECT=.34;
 	NORMAL_MAP=texture(nap,p*3.3).rgb;
-	NORMAL_MAP_DEPTH=.56;
-	ROUGHNESS=.93;
-	SPECULAR=.16;
+	NORMAL_MAP_DEPTH=.69;
+	ROUGHNESS=clamp(.97-.21*age,.78,.97);
+	SPECULAR=.17;
 }

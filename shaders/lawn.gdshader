@@ -5,11 +5,14 @@ uniform sampler2D grass_alb : source_color, filter_linear_mipmap_anisotropic, re
 uniform sampler2D grass_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grass_arm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D green_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float green_mix = 0.67;
+uniform float green_mix = 0.54;
 uniform sampler2D leaf_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D leaf_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D leaf_arm : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float grass_size = 2.0;
+uniform sampler2D moss_alb : source_color,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D moss_nrm : hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D moss_ao : filter_linear_mipmap_anisotropic,repeat_enable;
+uniform float grass_size = 2.51;
 uniform float leaf_size = 2.4;
 uniform float leaf_bias = 0.0;
 uniform vec3 tint : source_color = vec3(1.0);
@@ -56,43 +59,57 @@ void vertex() {
 
 void fragment() {
 	vec2 p = wp.xz;
-	mat2 turn = mat2(vec2(0.675, 0.738), vec2(-0.738, 0.675));
-	float broad = fbm(p * 0.35 + 15.0);
-	float fine = vnoise(p * 9.5);
-	float swale = meadow_tone(p);
-	vec2 turf_uv = p / 1.14 + vec2(0.02 * broad, 0.0);
-	vec2 mown_uv = turn * p / grass_size;
-	float green = clamp(green_mix + 0.44 * (swale - 0.5) + 0.62 * (broad - 0.43), 0.14, 0.98);
-	vec3 turf = texture(green_alb, turf_uv).rgb;
-	vec3 grass = mix(texture(grass_alb, mown_uv).rgb * vec3(0.82, 0.91, 0.79), turf, green);
-	vec3 nrm = texture(grass_nrm, mown_uv).rgb;
-	vec3 arm = texture(grass_arm, mown_uv).rgb;
-	// The two narrow crowns of the verge and worn footpaths show damp soil.
-	float rim = edge_distance(p);
-	float worn = (1.0 - smoothstep(0.003, 0.034 + 0.110 * fine, rim));
-	float bald = smoothstep(0.61, 0.88, 0.64 * fbm(p * 1.2 + 6.0) + 0.21 * fine + 0.23 * (1.0 - swale));
-	float soil = clamp((0.22 + 0.46 * fine) * worn + 0.74 * bald, 0.0, 0.97);
-	float litter = smoothstep(0.53, 0.79, 0.68 * fbm(turn * p * 0.58 + 0.53) + 0.32 * fine + leaf_bias);
-	float leaf = litter * (0.29 + 0.33 * (1.0 - swale)) * (1.0 - soil);
-	vec2 luv = p / leaf_size;
-	grass = mix(grass, texture(leaf_alb, luv).rgb, leaf);
-	nrm = mix(nrm, texture(leaf_nrm, luv).rgb, leaf);
-	arm.g = mix(arm.g, texture(leaf_arm, luv).r, leaf);
-	if (scans_ready) {
-		nrm = mix(nrm, texture(sod_nrm, turf_uv).rgb, green * (1.0 - leaf));
-		arm.r = mix(arm.r, texture(sod_ao, turf_uv).r, green);
-		vec2 soil_uv = p / 1.53;
-		grass = mix(grass, texture(soil_alb, soil_uv).rgb, soil);
-		nrm = mix(nrm, texture(soil_nrm, soil_uv).rgb, soil);
-		arm = mix(arm, texture(soil_arm, soil_uv).rgb, soil);
+	mat2 turn = mat2(vec2(.675,.738),vec2(-.738,.675));
+	float broad=fbm(p*.35+15.);
+	float micro=vnoise(p*17.4);
+	float fine=vnoise(p*5.3)*.66+.34*micro;
+	float drift=fbm(turn*p*1.22+6.);
+	float swale=meadow_tone(p);
+	float rim=edge_distance(p);
+	float worn=1.-smoothstep(.0,.025+.165*fine,rim);
+	float root=exposed_root(p+vec2(fine-.5,drift-.5)*.36);
+	float bald=smoothstep(.60,.84,.52*drift+.24*fine+.31*(1.-swale));
+	float soil=clamp(.84*root+(.18+.54*fine)*worn+.70*bald,0.,.97);
+	// Match the physical size of the two surface surveys. The uncorrelated
+	// angles and irregular transitions conceal straight texture repeats.
+	vec2 turf_uv=p/1.4+.09*vec2(broad,drift);
+	vec2 dry_uv=turn*p/grass_size+.048*vec2(drift,broad);
+	float green=clamp(green_mix+.72*(swale-.5)+.86*(broad-.43)+.49*(fine-.5),.09,.94);
+	vec3 turf=texture(green_alb,turf_uv).rgb;
+	vec3 worn_grass=texture(grass_alb,dry_uv).rgb;
+	vec3 grass=mix(worn_grass*vec3(1.10,1.09,.95),turf,green);
+	vec3 nrm=texture(grass_nrm,dry_uv).rgb;
+	nrm.xy=transpose(turn)*(nrm.xy-.5)+.5;
+	vec3 arm=texture(grass_arm,dry_uv).rgb;
+	float litter=smoothstep(.53,.80,.71*drift+.29*fine+leaf_bias);
+	float leaf=litter*(.27+.28*(1.-swale))*(1.-soil);
+	vec2 luv=p/leaf_size;
+	grass=mix(grass,texture(leaf_alb,luv).rgb,leaf);
+	nrm=mix(nrm,texture(leaf_nrm,luv).rgb,leaf);
+	arm.g=mix(arm.g,texture(leaf_arm,luv).r,leaf);
+	if(scans_ready) {
+		nrm=mix(nrm,texture(sod_nrm,turf_uv).rgb,green*(1.-leaf));
+		arm.r=mix(arm.r,texture(sod_ao,turf_uv).r,green);
+		// Moist earth catches in hollows and beneath the dripline, but the
+		// annulus next to the trunk itself is compressed soil.
+		float hollow=smoothstep(.45,.77,.66*broad+.34*fine+root*.38+swale*.13);
+		float moss=.62*hollow;
+		vec2 muv=(p+vec2(.16*drift,.1*broad))/2.1;
+		grass=mix(grass,texture(moss_alb,muv).rgb*vec3(.41,.48,.46),moss);
+		nrm=mix(nrm,texture(moss_nrm,muv).rgb,moss);
+		arm.r=mix(arm.r,texture(moss_ao,muv).r,moss);
+		vec2 exposed=p/1.53;
+		grass=mix(grass,texture(soil_alb,exposed).rgb*vec3(1.13,1.14,1.35),soil);
+		nrm=mix(nrm,texture(soil_nrm,exposed).rgb,soil);
+		arm=mix(arm,texture(soil_arm,exposed).rgb,soil);
 	}
-	float value = 0.60 + 0.44 * broad + 0.26 * fine + 0.12 * swale;
-	vec3 autumn = mix(vec3(1.07, 0.91, 0.72), vec3(0.80, 1.04, 0.99), swale);
-	ALBEDO = grass * tint * autumn * value;
-	NORMAL_MAP = nrm;
-	NORMAL_MAP_DEPTH = 1.19;
-	ROUGHNESS = clamp(arm.g, 0.68, 0.99);
-	AO = arm.r * (1.0 - 0.13 * worn);
-	AO_LIGHT_AFFECT = 0.38;
-	SPECULAR = 0.22;
+	float value=(.362+.453*broad+.36*fine+.14*swale)*(1.-.22*worn);
+	vec3 autumn=mix(vec3(1.12,.93,.78),vec3(.80,1.055,1.03),swale);
+	ALBEDO=grass*tint*autumn*value;
+	NORMAL_MAP=nrm;
+	NORMAL_MAP_DEPTH=1.03;
+	ROUGHNESS=clamp(arm.g,.68,.99);
+	AO=arm.r*(1.-.21*worn)*(1.-.26*root);
+	AO_LIGHT_AFFECT=.38;
+	SPECULAR=.19;
 }

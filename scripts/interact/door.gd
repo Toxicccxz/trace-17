@@ -115,9 +115,18 @@ func _build_entry(b: MeshBuilder, paint: Color) -> void:
 	b.bbox(enamel, Vector3(width * 0.5, height * 0.5 + 0.008, 0),
 			Vector3(width, height - 0.016, thick), Basis.IDENTITY, Color.WHITE, 0.003)
 	for side in [-1.0, 1.0]:
-		for x in [0.248, 0.652]:
-			for limits in [Vector2(0.195, 0.766), Vector2(0.89, 1.459), Vector2(1.604, 1.92)]:
-				_fielded_panel(b, enamel, x, limits, side)
+		for x in [0.248,0.68]:
+			_fielded_panel(b,enamel,x,Vector2(.175,.875),side)
+		# 两扇白色入户门的磨砂窗、压条和竖向铅条。
+		var glazing := Mats.solid(Color("858f90"),.23,.24,{"clearcoat":.42})
+		var metal := Mats.solid(Color("868476"),.36,.71)
+		var face:float = side*(thick*.5+.008)
+		b.bbox(enamel,Vector3(width*.5,1.46,face),Vector3(.727,.91,.028),Basis.IDENTITY,Color.WHITE,.008)
+		b.box(glazing,Vector3(width*.5,1.46,face+side*.015),Vector3(.642,.831,.005))
+		for x in [-.22,-.135,.135,.22]:
+			b.box(metal,Vector3(width*.5+x,1.46,face+side*.019),Vector3(.009,.836,.009))
+		for y in [-.336,-.253,.253,.336]:
+			b.box(metal,Vector3(width*.5,1.46+y,face+side*.019),Vector3(.65,.009,.009))
 	_body.add_child(preload("res://assets/entry/fittings.glb").instantiate())
 	_lever = preload("res://assets/entry/handles.glb").instantiate() as Node3D
 	_lever.position = Vector3(0.836, 0.963, 0.0)

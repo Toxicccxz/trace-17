@@ -42,7 +42,7 @@ function part(m,g,p=[0,0,0],r){
   if(r) g.applyQuaternion(rot(r));
   g.translate(...p).applyMatrix4(xf);
   if(!g.getAttribute('normal')) g.computeVertexNormals();
-  g.deleteAttribute('uv');
+  if(!g.userData.joinery)g.deleteAttribute('uv');
   if(!g.index)g=mergeVertices(g,.000001);
   if(!bins.has(m))bins.set(m,[]);
   bins.get(m).push(g);
@@ -93,6 +93,9 @@ Object.assign(finishes,{
   pine:[0x264a47,.25], cork:[0xbf8956,.77], burgundy:[0x591825,.33,.27], 
   label:[0xece5cd,.73], stripe:[0xab8b52,.36,.49], velvet:[0x430414,.15],
   bottle:[0x101911,.12,.06], wine:[0x300811,.10], linen:[0xc3b499,.94], 
+  frame:[0xb78f65,.45], moulding:[0x8e6747,.42], centre:[0xa67c59,.54], carcass:[0x955b37,.55],
+  basin:[0xc2c5c5,.3,.83], splash:[0xddd9c7,.34], drain:[0x61584d,.48,.75],
+  trim:[0x63513a,.42,.77], joint:[0x21150d,.73], satin:[0xbaa27e,.31,.75],
   screen:[0xa2d9c3,.23,0,0x62c4ad], seams:[0x9e8d75,.84], towel:[0x6e8c89,.92]
 });
 // The table is a solid edge-glued slab with eased edges, a beaded apron, and
@@ -204,58 +207,121 @@ for(const [x,z,a] of [[-4.54,1.05,-.05],[-4.94,1.53,.12]])local([x,1.31,z],[0,a,
 });
 await save('supper');
 
+// Local grain coordinates preserve end-grain on rounded corners. UV1 stores
+// metres plus an offset in the source board, UV2 stores distance to the joints.
+function board(m,p,d,b=.002,vertical=false) {
+ const g=new RoundedBoxGeometry(...d,2,Math.min(b,.48*Math.min(...d)));
+ const a=g.attributes.position,uv=g.attributes.uv;
+ const edges=new T.Float32BufferAttribute(new Float32Array(a.count*2),2);
+ const u=rand(),v=rand();
+ for(let i=0;i<a.count;i++){
+   const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
+   const across=x+z*.46,up=y+z*.63;
+   uv.setXY(i,u+(vertical?up:across)*.88,v+(vertical?across:up)*1.03);
+   edges.setXY(i,x/d[0]+.5,y/d[1]+.5);
+ }
+ g.setAttribute('uv1',edges);g.userData.joinery=true;part(m,g,p);
+}
+// Turned brass escalons with slotted screws, stepped bases and bail pulls.
 function pull(x,y,z,vertical=false){
  local([x,y,z],[0,0,vertical?pi/2:0],()=>{
   for(const s of S){
-   cyl('gunmetal',[s*.05,0,.003],.013,.006,Z);
-   cyl('brass',[s*.05,0,.015],.006,.028,Z);
-   cyl('brass',[s*.069,0,.03],.0076,.006,X);
+   spin('trim',[s*.051,0,0],[[0,0],[0,.015],[.002,.015],[.004,.013],[.0045,.009],[.006,.007],[.009,.006],[.009,0]],32,Z);
+   ring('satin',[s*.051,0,.003],.013,.0009,Z,24);
+   cyl('satin',[s*.051,0,.009],.006,.01,Z,20);
+   cyl('trim',[s*.051,0,.014],.004,.002,Z,16);
+   box('joint',[s*.051,0,.015],[.006,.001,.0005],0,[0,0,s*.55]);
   }
-  cyl('gunmetal',[0,0,.03],.0067,.136,X);
+  line('satin',[[-.051,0,.009],[-.049,0,.022],[-.04,0,.031],[0,0,.034],[.04,0,.031],[.049,0,.022],[.051,0,.009]],.0042,30);
+  for(const s of S)ring('trim',[s*.033,0,.0325],.005,.0014,X,20);
+  cyl('trim',[0,0,.034],.0062,.064,X);
  });
 }
 function shutter(x,y,z,w,h,side,upper){
- const b=.057;
- box('panel',[x,y,z-.016],[w-.008,h-.006,.017],.003);
+ const b=.064;
+ // Deep reveal behind the raised panel, then face frame and three beads.
+ box('joint',[x,y,z-.027],[w+.004,h+.005,.006],.0015);
  if(h>.2){
+  const iw=w-2*b,ih=h-2*b;
+  board('centre',[x,y,z-.017],[w-.006,h-.006,.013],.002,true);
   for(const s of S){
-   box('paint',[x+s*(w-b)*.5,y,z-.012],[b,h,.024],.0027);
-   box('paint',[x,y+s*(h-b)*.5,z-.012],[w-b*2,b,.024],.0027);
-   box('panel',[x+s*(w*.5-b-.005),y,z-.006],[.011,h-2*b,.009],.003);
-   box('panel',[x,y+s*(h*.5-b-.005),z-.006],[w-2*b-.02,.011,.009],.003);
+   board('frame',[x+s*(w-b)*.5,y,z-.012],[b,h,.024],.0032,true);
+   board('frame',[x,y+s*(h-b)*.5,z-.012],[iw-.0008,b,.024],.003);
   }
-  pull(x+side*(w*.5-.029),y+(upper?-1:1)*(h*.5-.136),z,true);
+  // The centre panel stands off the grooves. Rounded stepped inner bevels
+  // give the profile a highlight, shadow and reflected edge, even at a slant.
+  for(const [off,width,depth,mat] of [[.004,.008,.009,'moulding'],[.011,.006,.006,'moulding'],[.018,.006,.004,'centre']]){
+   for(const s of S){
+    board(mat,[x+s*(iw*.5-off),y,z-.0105+depth*.5],[width,ih-2*off+width,depth],.002,true);
+    board(mat,[x,y+s*(ih*.5-off),z-.0105+depth*.5],[iw-2*off-width,width,depth],.002);
+   }
+  }
+  board('centre',[x,y,z-.008],[iw-.042,ih-.042,.011],.005,true);
+  pull(x+side*(w*.5-.034),y+(upper?-1:1)*(h*.5-.142),z,true);
  }else{
-  box('paint',[x,y,z-.01],[w,h,.02],.0035);
+  board('frame',[x,y,z-.014],[w,h,.021],.0048);
+  board('frame',[x,y,z-.004],[w-.025,h-.024,.007],.003);
   pull(x,y,z);
  }
 }
-for(const [left,right,n] of [[-6.79,-6,2],[-5.24,-4.5,2],[-4.5,-3.5,2],[-3.5,-2.15,3]]){
+for(const [left,right,n] of [[-6.79,-5.905,2],[-5.335,-4.5,2],[-4.5,-3.5,2],[-3.5,-2.15,3]]){
  const w=(right-left)/n,c=(left+right)*.5;
- box('gunmetal',[c,.55,-1.57],[right-left-.003,.1,.45]);
- box('grout',[c,.978,-1.51],[right-left-.003,.764,.571],.002);
+ board('carcass',[c,.55,-1.57],[right-left-.003,.102,.45]);
+ // The original solid base intruded into the sink. Leave a dedicated well.
+ const bowl=left===-4.5;
+ board('carcass',[c,bowl?.887:.978,-1.51],[right-left-.003,bowl?.582:.764,.571],.002,true);
+ if(bowl)for(const s of S)board('carcass',[c+s*.45,1.268,-1.51],[.094,.184,.568],.002,true);
+ board('moulding',[c,1.352,-1.188],[right-left-.001,.011,.032],.002);
  for(let i=0;i<n;i++){
   const x=left+w*(i+.5);
-  shutter(x,.899,-1.196,w-.004,.591,i%2?-1:1,false);
-  shutter(x,1.278,-1.196,w-.004,.156);
+  shutter(x,.899,-1.196,w-.005,.586,i%2?-1:1,false);
+  if(left===-4.5)continue;
+  shutter(x,1.275,-1.196,w-.005,.151);
+ }
+ if(left===-4.5){
+  // False front under the basin, where a normal drawer won't fit.
+  board('frame',[c,1.275,-1.208],[.994,.152,.024],.0045);
+  board('frame',[c,1.275,-1.196],[.967,.125,.009],.004);
  }
 }
 // The countertop is split at the basin. Its recessed floor and drain are
 // visible from the player's actual viewpoint.
-for(const [left,right] of [[-6.8,-6],[-5.24,-4.38],[-3.62,-2.15]])
+for(const [left,right] of [[-6.8,-5.905],[-5.335,-4.38],[-3.62,-2.15]])
  box('stone',[(left+right)*.5,1.38,-1.47],[right-left,.04,.659],.004);
 for(const [z,d] of [[-1.745,.109],[-1.205,.129]])box('stone',[-4,1.38,z],[.767,.04,d],.003);
-for(const s of S){
- box('steel',[-4+s*.381,1.3,-1.48],[.009,.203,.436],.003);
- box('steel',[-4,1.3,-1.48+s*.211],[.769,.203,.009],.003);
- box('chrome',[-4+s*.383,1.401,-1.48],[.018,.005,.44],.002);
- box('chrome',[-4,1.401,-1.48+s*.212],[.77,.005,.018],.002);
+// One-piece pressed sink. Successive rounded sections form a sloping
+// floor, the radius of each wall, the rolled lip and the undercut.
+{
+ const p=[],ix=[],steps=12,count=4*(steps+1);
+ function section(x,z,r,y){
+   const start=p.length/3;
+   for(let i=0;i<4;i++)for(let k=0;k<=steps;k++){
+     const a=(i+k/steps)*pi/2;
+     p.push((x-r)*(i===0||i===3?1:-1)+Math.cos(a)*r,y,(z-r)*(i<2?1:-1)+Math.sin(a)*r);
+   }
+   if(start)for(let k=0;k<count;k++){
+     const a=start-count+k,b=start-count+(k+1)%count;
+     ix.push(a,b,a+count,b,b+count,a+count);
+   }
+ }
+ for(const row of [
+   [.052,.052,.052,1.211],[.058,.058,.058,1.210],[.065,.065,.065,1.214],
+   [.129,.081,.071,1.215],[.261,.111,.080,1.218],[.315,.144,.076,1.219],
+   [.331,.158,.066,1.223],[.344,.172,.061,1.231],[.352,.181,.060,1.242],
+   [.357,.186,.059,1.256],[.371,.197,.054,1.382],[.373,.201,.047,1.394],
+   [.376,.204,.043,1.399],[.381,.209,.042,1.403],[.387,.214,.039,1.405],
+   [.401,.228,.031,1.406],[.405,.232,.031,1.405],[.406,.233,.031,1.399]
+ ])section(...row);
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();
+ part('basin',g,[-4,0,-1.48]);
+ cyl('graphite',[-4,1.205,-1.48],.054,.009,Y,64);
+ for(const [r,y,t] of [[.053,1.21,.002],[.046,1.211,.004],[.037,1.209,.003],[.024,1.208,.0015]])ring('chrome',[-4,y,-1.48],r,t,Y,56);
+ for(let j=0;j<16;j++)local([-4,1.21,-1.48],[0,pi*j/8,0],()=>box('drain',[0,0,.023],[.004,.003,.032],.001));
+ cyl('steel',[-4,1.21,-1.48],.012,.012);
+ box('graphite',[-4,1.217,-1.48],[.016,.001,.002],0,[0,.4,0]);
 }
-box('steel',[-4,1.206,-1.48],[.759,.014,.418],.006);
-cyl('graphite',[-4,1.214,-1.48],.044,.002);
-for(const r of [.026,.043])ring('chrome',[-4,1.216,-1.48],r,.002);
-for(let j=0;j<6;j++)box('steel',[-4,1.216,-1.48],[.08,.002,.003],0,[0,pi*j/6,0]);
-local([-4,1.4,-1.733],[0,0,0],()=>{
+local([-4,1.4,-1.747],[0,0,0],()=>{
  spin('chrome',[0,0,0],[[0,0],[0,.035],[.006,.035],[.011,.029],[.012,.027],[.026,.026],[.032,.024],[.133,.024],[.14,.022],[.14,0]]);
  line('chrome',[[0,.125,0],[0,.245,0],[0,.304,.034],[0,.32,.094],[0,.304,.159],[0,.255,.202],[0,.221,.205]],.015,48);
  for(const y of [.219,.234,.24])cyl('steel',[0,y,.205],.02,.006);
@@ -269,29 +335,20 @@ local([-4,1.4,-1.733],[0,0,0],()=>{
 });
 for(const [left,right,n] of [[-6.797,-6,2],[-6,-5.24,2],[-5.24,-4.703,1],[-3.301,-2.15,3]]){
  const w=(right-left)/n,c=(left+right)/2,h=left===-6?.535:.772;
- box('grout',[c,2.71-h/2,-1.633],[right-left-.001,h,.333],.002);
- box('paint',[c,2.71-h,-1.619],[right-left,.024,.357],.003);
- box('paint',[c,2.72,-1.616],[right-left,.032,.365],.004);
+ board('carcass',[c,2.71-h/2,-1.633],[right-left-.001,h,.333],.002,true);
+ board('frame',[c,2.71-h,-1.619],[right-left,.023,.357],.003);
+ board('moulding',[c,2.703-h,-1.449],[right-left,.018,.035],.002);
+ board('frame',[c,2.72,-1.616],[right-left,.031,.365],.003);
+ for(const [y,d,h] of [[2.746,.38,.022],[2.762,.396,.014],[2.774,.405,.012]]){
+   board('moulding',[c,y,-1.8+d*.5],[right-left,d===.38?.023:h,d],.0038);
+ }
  for(let i=0;i<n;i++)shutter(left+w*(i+.5),2.71-h/2,-1.44,w-.005,h-.006,i%2?-1:1,true);
- box('grout',[c,1.80,-1.797],[right-left,.8,.005]);
- for(let j=0;j<9;j++)for(let x=left-(j%2)*.09;x<right;x+=.18){
-   const lo=Math.max(left,x),hi=Math.min(right,x+.18);
-   if(hi-lo>.004)box(rand()>.33?'tileA':'tileB',[(lo+hi)/2,1.445+j*.09,-1.789],[hi-lo-.0025,.0875,.012],.0025);
- }
+ box('splash',[c,1.80,-1.791],[right-left,.80,.017],.0008);
 }
-// Freestanding steel electric range. Door gasket, glass, trim, hinge,
-// digital clock, marked control dials, exposed heating elements and hood.
-local([-5.62,0,0],[0,0,0],()=>{
- box('graphite',[0,.945,-1.491],[.751,.887,.61],.008);
- box('steel',[0,1.39,-1.465],[.751,.023,.657],.005);
- box('black',[0,.947,-1.16],[.744,.524,.061],.01);
- box('steel',[0,.616,-1.161],[.741,.12,.06],.005);
- box('steel',[0,1.297,-1.166],[.743,.155,.061],.005);
- for(const s of S){
-  box('steel',[s*.353,.947,-1.127],[.035,.517,.008],.003);
-  box('gunmetal',[s*.285,1.167,-1.097],[.047,.045,.071],.007);
- }
- cyl('steel',[0,1.167,-1.06],.019,.648,X);
+box('splash',[-4,1.452,-1.791],[1.406,.105,.017],.001);
+for(const [x,w] of [[-5.75,2.094],[-2.725,1.15]])box('seams',[x,1.404,-1.78],[w,.009,.011],.003);
+// The real appliance is imported with its authored UVs and hinge geometry.
+local([-5.62,.074,-.052],[0,0,0],()=>{
  // Cloth folds wrap around the actual door pull before hanging free.
  const towel=new T.PlaneGeometry(.217,1,54,48);
  const coords=towel.attributes.position;
@@ -305,40 +362,26 @@ local([-5.62,0,0],[0,0,0],()=>{
  }
  towel.computeVertexNormals();
  part('towel',towel);
- for(const y of [.705,1.183])box('steel',[0,y,-1.128],[.714,.042,.008],.002);
- for(let i=0;i<18;i++)box('rubber',[(i-8.5)*.031,1.082,-1.129],[.019,.034,.003],.001);
- box('black',[0,1.301,-1.131],[.187,.083,.012],.005);
- txt('screen','4:48',[0,1.302,-1.124],.026);
- for(const x of [-.307,-.179,.179,.307]){
-  cyl('graphite',[x,1.295,-1.128],.039,.021,Z);
-  cyl('steel',[x,1.295,-1.105],.032,.036,Z);
-  box('gunmetal',[x,1.317,-1.086],[.003,.018,.002]);
-  for(let i=-6;i<7;i++)local([x,1.295,-1.134],[0,0,i*.4],()=>box('graphite',[0,.049,0],[.002,i%3?.004:.009,.002]));
- }
- box('steel',[0,2.116,-1.553],[.753,.091,.482],.007);
- box('graphite',[0,2.104,-1.31],[.753,.033,.005]);
- for(let j=0;j<5;j++)cyl('steel',[.201+j*.03,2.105,-1.304],.006,.009,Z);
- for(const x of [-.18,.18])for(const z of [-1.62,-1.35]){
-  const r=(x<0)===(z<-1.5)?.096:.115;
-  cyl('graphite',[x,1.404,z],r,.005,Y,52);
-  ring('chrome',[x,1.408,z],r,.0027,Y,56);
-  const path=[];
-  for(let i=0;i<132;i++){
-   const t=i/131,a=t*twopi*5.8,d=r*(.92-t*.74);
-   path.push([x+Math.cos(a)*d,1.412,z+Math.sin(a)*d]);
-  }
-  line('rubber',path,.0054,132);
+});
+local([-5.62,0,0],[0,0,0],()=>{
+ box('steel',[0,2.123,-1.576],[.753,.086,.438],.008);
+ box('steel',[0,2.095,-1.335],[.751,.055,.067],.005);
+ box('graphite',[0,2.094,-1.301],[.739,.031,.005]);
+ for(let j=0;j<5;j++)cyl('steel',[.201+j*.03,2.095,-1.294],.006,.009,Z);
+ txt('ivory','EMERSON',[-.294,2.095,-1.298],.009);
+ for(const x of [-.16,.16]){
+   box('gunmetal',[x,2.076,-1.557],[.292,.009,.265],.004);
+   for(let i=0;i<19;i++)box('steel',[x,2.071,-1.675+i*.013],[.28,.003,.003],.001);
  }
 });
-
 // Two outlet covers sit proud of the recessed grout lines.
 for(const x of [-6.375,-3.052])local([x,1.703,-1.778],[0,0,0],()=>{
  box('ivory',[0,0,0],[.082,.125,.012],.006);
  cyl('steel',[0,0,.006],.0025,.002,Z);
  for(const s of S){
   box('white',[0,s*.029,.007],[.037,.031,.006],.003);
-  for(const k of S)box('rubber',[k*.0063,s*.029+.004,.01],[.002,.007,.001]);
-  cyl('rubber',[0,s*.029-.007,.010],.0026,.001,Z);
+  for(const k of S)box('rubber',[k*.0063,s*.029+.004,.0113],[.002,.007,.001]);
+  cyl('rubber',[0,s*.029-.007,.0113],.0026,.001,Z);
  }
 });
 // Dovetailed knife block. Four handles, five open mortises. The blade of
@@ -368,32 +411,36 @@ function mug(x,z,m,a){
  cyl('walnut',[0,.012,0],.033,.003);
  });
 }
-mug(-4.66,-1.45,'white',-.53); mug(-6.28,-1.387,'pine',-2.52);
+mug(-4.91,-1.585,'white',-.53); mug(-6.50,-1.291,'pine',-2.52);
+line('rubber',[[-6.55,1.424,-1.648],[-6.59,1.413,-1.734],[-6.447,1.451,-1.747],[-6.385,1.571,-1.737],[-6.375,1.673,-1.743]],.0038,50);
+box('graphite',[-6.375,1.673,-1.75],[.033,.035,.032],.005);
 // Found objects near stove and window.
-for(const [x,r,h] of [[-6.637,.076,.231],[-6.453,.071,.183],[-6.28,.062,.14]]){
+for(const [x,r,h] of [[-6.234,.071,.196],[-6.082,.061,.145]]){
  spin('white',[x,1.4,-1.665],[[0,0],[0,r*.9],[.005,r],[h-.025,r],[h-.021,r*.93],[h,r*.92],[h,0]]);
  cyl('walnut',[x,1.4+h,-1.665],r,.014);
  ring('brass',[x,1.4+h-.018,-1.665],r*.926,.0015);
+ spin('trim',[x,1.407+h,-1.665],[[0,0],[0,.007],[.008,.008],[.012,.012],[.018,.012],[.02,.008],[.02,0]],24);
+ local([x,1.4+h*.52,-1.665],[0,x<-6.2?.13:-.09,0],()=>{
+   box('trim',[0,0,r-.001],[.058,.032,.008],.002);
+   txt('ivory',x<-6.2?'COFFEE':'SUGAR',[0,0,r+.0034],.008);
+ });
 }
 local([-3.10,1.4,-1.637],[0,.03,0],()=>{
  box('steel',[0,.087,0],[.286,.174,.17],.043);
+ box('satin',[0,.093,.085],[.082,.021,.004],.002);
+ txt('joint','TOASTMASTER',[0,.093,.0873],.006);
+ for(const s of S) {
+   box('gunmetal',[0,.169,s*.034],[.213,.012,.045],.004);
+   box('nickel',[0,.175,s*.034],[.206,.005,.037],.002);
+ }
+ line('rubber',[[.135,.018,-.052],[.179,.006,-.077],[.203,.012,-.128],[.141,.009,-.143],[.079,.083,-.134],[.044,.229,-.111],[.044,.272,-.109]],.003,40);
+ box('rubber',[.044,.272,-.112],[.031,.026,.034],.005);
  box('graphite',[0,.011,0],[.267,.022,.16],.01);
- for(const s of S)box('black',[0,.173,s*.032],[.196,.005,.028],.002);
+ for(const s of S)box('black',[0,.177,s*.034],[.196,.004,.028],.002);
  box('black',[.143,.098,0],[.008,.094,.009],.003);
  box('rubber',[.157,.138,0],[.047,.015,.048],.005);
  cyl('graphite',[.144,.055,.041],.015,.014,X);
  for(let j=0;j<3;j++)cyl('brass',[.144,.052+.021*j,-.041],.007,.012,X);
-});
-local([-4.905,1.4,-1.626],[0,.07,0],()=>{
- spin('sage',[0,0,0],[[0,0],[0,.07],[.006,.075],[.156,.075],[.163,.072],[.163,.065],[.01,.064],[.009,0]]);
- for(let j=0;j<5;j++){
-  const a=twopi*j/5;
-  local([Math.sin(a)*.028,.017,Math.cos(a)*.028],[0,a,0],()=>{
-    rod('oak',[0,0,0],[0,.285,.045],.007);
-    const g=new T.SphereGeometry(.026,20,12).scale(1,1.61,.32);
-    part(j%2?'oak':'walnut',g,[0,.31,.049],[.142,0,.3]);
-  });
- }
 });
 // A few mismatched magnets, paper shopping list and torn reminder.
 local([.5,.5,-1.44],[0,0,0],()=>{

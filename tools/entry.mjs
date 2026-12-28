@@ -186,7 +186,7 @@ for(const s of [-1,1]) {
   screw([plaque[0]+s*211,plaque[1],29],F,6,s*.35);
   for(const u of [-1,1]) box('worn',[plaque[0]+s*198,plaque[1]+u*9,29],[1,3,1]);
 }
-letters('worn','1427',[-914,1450,32],100,6);
+letters('worn','238',[-914,1450,32],100,6);
 letters('brass','B I R C H W O O D',[-914,1373,30],15,1.8);
 
 // Hooded lantern, turned finial, bronze cage, diffuser and hanging bracket.

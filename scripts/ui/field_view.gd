@@ -139,7 +139,7 @@ func _draw() -> void:
 	var center := size * 0.5
 	if not in_game:
 		if player.cam.top_level and Game.cloud_coverage < 0.65:
-			_print_at(Vector2(64,74), "OH–017    /    BIRCHWOOD LN", 20, INK, true)
+			_print_at(Vector2(64,74), "ON–017    /    HELEN AVE", 20, INK, true)
 			_print_at(Vector2(size.x-232,74), "空格键  /  跳过飞行", 18)
 		return
 	draw_texture_rect(_shade, Rect2(0,0,size.x,142), false, Color(1,1,1,0.68))
@@ -168,9 +168,9 @@ func _draw() -> void:
 	if caption_left > 0 and not focus:
 		var a := minf(1.0,caption_left)
 		var origin := Vector2(74,size.y-210)
-		_print_at(origin,"OH–017   /   MAPLE VALLEY, OH",22,Color(AMBER,a),true)
-		_print_at(origin + Vector2(0,59),"1427  Birchwood Lane",42,Color(INK,a))
-		_print_at(origin + Vector2(0,105),"前方红门内是案发现场。走上台阶，按 E 推门。",21,Color(INK,a))
+		_print_at(origin,"ON–017   /   MARKHAM, ON",22,Color(AMBER,a),true)
+		_print_at(origin + Vector2(0,59),"238 Helen Avenue",42,Color(INK,a))
+		_print_at(origin + Vector2(0,105),"走上右侧门廊，按 E 推开白色前门。",21,Color(INK,a))
 	if not focus and (help_left > 0 or not player.captured()):
 		var text := "WASD  移动    Shift  快走    C  蹲下    F  手电    右键  近看    E  交互    H  隐藏    F1  帮助    F2  流畅模式    F11  全屏    Esc  释放鼠标"
 		if not player.captured(): text = "单击画面继续勘查        /        Tab  查看现场照片        /        Alt + F4  退出"
@@ -179,7 +179,7 @@ func _draw() -> void:
 	if note_left > 0 and photos.has(active):
 		var p := Vector2(size.x - 545, size.y - 362)
 		draw_rect(Rect2(p,Vector2(490,258)),DARK)
-		_print_at(p + Vector2(27,42),"OH–017   /   FRAME %02d      %s" % [active,photos[active][2]],19,AMBER,true)
+		_print_at(p + Vector2(27,42),"ON–017   /   FRAME %02d      %s" % [active,photos[active][2]],19,AMBER,true)
 		_print_at(p + Vector2(27,90),photos[active][0],28)
 		draw_multiline_string(Game.ui_font,p + Vector2(27,135),photos[active][1],HORIZONTAL_ALIGNMENT_LEFT,436,20,4,INK)
 	if shutter > 0:
@@ -192,7 +192,7 @@ func _album() -> void:
 	var edge := size.x * 0.062
 	var row := size.y - 190
 	var sheet := Rect2(edge,185,size.x*0.57,row-240)
-	_print_at(Vector2(edge,93),"OH–017    /    1427 BIRCHWOOD LN",22,AMBER,true)
+	_print_at(Vector2(edge,93),"ON–017    /    238 HELEN AVE",22,AMBER,true)
 	_print_at(Vector2(edge,147),"现场照片     %02d / %02d" % [photos.size(), total],31)
 	var done := Rect2(size.x-edge-241,60,241,60)
 	_hitboxes.append([done,0])

@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Trace 17 · 余光"
-config/description="档案 OH-017 · 俄亥俄州枫谷镇，第一人称现场勘查。"
+config/description="档案 ON-017 · 加拿大安大略省万锦市，第一人称勘查。案件虚构，室内布局为推定。"
 run/main_scene="res://scenes/globe_intro.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
@@ -54,4 +54,5 @@ global_illumination/sdfgi/frames_to_converge=3
 environment/volumetric_fog/volume_depth=48
 environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 anti_aliasing/quality/use_taa=true
+occlusion_culling/use_occlusion_culling=true
 environment/screen_space_reflection/roughness_quality=2
