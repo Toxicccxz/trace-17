@@ -70,6 +70,9 @@ func _stride(axis:int, goal:float) -> void:
 
 
 func _floors() -> void:
+	if Game.reconstruction:
+		await _period_stairs()
+		return
 	await _stride(2,13.14)
 	await _stride(0,4.30)
 	await _stride(2,7.44)
@@ -78,15 +81,6 @@ func _floors() -> void:
 	await _stride(2,2.30)
 	_expect(p.position.y>3.14,"entered primary bedroom")
 	await _stride(2,7.42)
-	if Game.reconstruction:
-		await _stride(0,-1.62)
-		await _stride(2,9.57)
-		await _stride(0,-3.48)
-		await _stride(2,11.45)
-		_expect(p.position.y>3.14 and p.position.x< -3.12,"entered street-facing office")
-		await _stride(2,9.57)
-		await _stride(0,-1.62)
-		await _stride(2,7.42)
 	await _stride(0,4.30)
 	await _stride(2,13.16)
 	_expect(absf(p.position.y-.5)<.05,"returned from upstairs")
@@ -94,18 +88,64 @@ func _floors() -> void:
 	await _stride(2,6.82)
 	_expect(p.is_on_floor() and absf(p.position.y+2.20)<.05,"reached basement")
 	await _stride(0,3.25)
-	if Game.reconstruction:
-		_footing(&"wood")
-		await _stride(0,2.60)
-		await _stride(2,2.40)
-		_expect(p.position.z<2.6,"reached theatre seating")
-		await _stride(2,6.82)
 	await _stride(0,5.92)
 	await _stride(2,13.17)
 	_expect(absf(p.position.y-.5)<.05,"returned from basement")
 	await _stride(0,1.84)
 	await _stride(2,8.91)
 	await _check_garage()
+
+
+func _period_stairs() -> void:
+	await _stride(2,12.98)
+	await _stride(0,1.66)
+	await _stride(2,6.82)
+	_expect(p.is_on_floor() and absf(p.position.y+2.2)<.05,"reached basement")
+	_footing(&"wood")
+	await _stride(0,2.70)
+	await _stride(2,2.64)
+	_expect(p.position.z<2.87,"reached theatre seating")
+	await _stride(2,6.82)
+	await _stride(0,1.66)
+	await _stride(2,13.08)
+	_expect(absf(p.position.y-.5)<.05,"returned from basement")
+	await _stride(0,3.04)
+	await _stride(2,8.91)
+	await _stride(0,1.74)
+	await _check_garage()
+	await _stride(0,1.68)
+	await _stride(2,13.17)
+	_expect(p.is_on_floor() and absf(p.position.y-3.2)<.05,"reached upstairs")
+	await _stride(0,3.15)
+	await _stride(2,7.43)
+	await _stride(0,-.22)
+	await _stride(2,2.30)
+	_expect(p.position.y>3.14,"entered primary bedroom")
+	await _stride(2,7.42)
+	await _stride(0,-1.62)
+	await _stride(2,9.57)
+	await _stride(0,-3.48)
+	await _stride(2,11.45)
+	_expect(p.position.y>3.14 and p.position.x< -3.12,"entered street-facing office")
+	await _stride(2,9.57)
+	await _stride(0,-1.62)
+	await _stride(2,7.42)
+	await _stride(0,3.15)
+	await _stride(2,13.17)
+	await _stride(0,1.68)
+	await _stride(2,8.91)
+	_expect(absf(p.position.y-.5)<.05,"returned from upstairs")
+
+
+func _sight_line() -> void:
+	var seat := world.get_node("Settee") as StaticBody3D
+	var door := world.hero.doors.front as Door
+	var start := seat.global_position + Vector3(-.42,1.16,.015)
+	var end := door.to_global(Vector3(.58,1.23,0))
+	var ray := PhysicsRayQueryParameters3D.create(start,end+(end-start).normalized()*.14)
+	var hit := p.get_world_3d().direct_space_state.intersect_ray(ray)
+	var obj: Node = hit.get("collider")
+	_expect(obj != null and (obj == door or door.is_ancestor_of(obj)), "seated sight line from sofa reaches closed front door")
 
 
 func _check_garage() -> void:
@@ -177,7 +217,7 @@ func _run() -> void:
 		Game.finish(1)
 		return
 	if Game.opts.has("storeys_only"):
-		_place(Vector3(1.93,.51,12.15),0.,-10.)
+		_place(Vector3(1.93,.51,12.87),0.,-10.)
 		await get_tree().create_timer(.75).timeout
 		await _floors()
 		print("RESULT / failures = ",failures)
@@ -211,7 +251,7 @@ func _run() -> void:
 	await _shot("07-entrance")
 	await _walk_to(12.21)
 	_expect(p.global_position.z < 12.50 and p.is_on_floor(),"entered house")
-	_footing(&"tile")
+	_footing(&"wood" if Game.reconstruction else &"tile")
 	p.hud.view.showing = false
 	p.set_look(-31,-9)
 	await _shot("09-foyer")
@@ -224,16 +264,25 @@ func _run() -> void:
 	await get_tree().create_timer(1.15).timeout
 	_expect(not door.is_open,"close door from inside")
 	if not Game.opts.has("fast"): await _floors()
-	p.set_look(0,-7)
-	await _walk_to(6.21)
-	_footing(&"wood")
-	await _stride(0,-1.0)
-	p.set_look(60,-16)
-	await _shot("08-living",1.2)
-	p.set_look(0,-11)
-	await _walk_to(4.08)
-	if Game.reconstruction: p.set_look(119,-15)
-	else: p.set_look(86,-42)
+	if Game.reconstruction:
+		await _stride(0,3.17)
+		p.set_look(0,-7)
+		await _walk_to(6.36)
+		_footing(&"wood")
+		p.set_look(-83,-16)
+		await _shot("08-living",1.2)
+		await get_tree().physics_frame
+		_sight_line()
+	else:
+		p.set_look(0,-7)
+		await _walk_to(6.21)
+		_footing(&"wood")
+		await _stride(0,-1.0)
+		p.set_look(60,-16)
+		await _shot("08-living",1.2)
+		p.set_look(0,-11)
+		await _walk_to(4.08)
+		p.set_look(86,-42)
 	p.hud.view.showing = true
 	await _shot("10-evidence",0.7)
 	if Game.reconstruction:

@@ -13,11 +13,12 @@ func build(root: Node3D, long_seat := false, opposite := false) -> void:
 	body.rotation_degrees.y = -90.0
 	if long_seat:
 		body.name = "Settee"
-		body.position = Vector3(-2.72,.5,5.26)
+		body.position = Vector3(4.81,.5,4.85)
+		body.rotation_degrees.y = 0.
 	elif opposite:
 		body.name = "Companion"
-		body.position = Vector3(-6.15,.5,4.56)
-		body.rotation_degrees.y = 90
+		body.position = Vector3(5.24,.5,7.21)
+		body.rotation_degrees.y = 180
 	var bounds := BoxShape3D.new()
 	bounds.size = Vector3(1.57147,.79652,.65801)
 	if long_seat: bounds.size.x *= 1.31
@@ -43,6 +44,8 @@ func build(root: Node3D, long_seat := false, opposite := false) -> void:
 			"Fringe": part.material_override = tassels
 			"Pillows": part.material_override = _fabric("rough_linen",id,Vector2(.271,.271))
 			_: part.material_override = _fabric("poly_wool_herringbone",id,Vector2(.27,.276))
+		if (long_seat or opposite) and part.material_override is ShaderMaterial:
+			part.material_override.set_shader_parameter("period",true)
 		if opposite and part.material_override is ShaderMaterial:
 			part.material_override.set_shader_parameter("plain",true)
 	var ground := MeshInstance3D.new()

@@ -30,12 +30,12 @@ button{width:42px;height:36px;font-size:21px;border:1px solid var(--line)}
 #roll a{flex:0 0 130px;position:relative;opacity:.53}
 #roll a:hover,#roll a[aria-current=true]{opacity:1}
 #roll a[aria-current=true]{box-shadow:0 0 0 2px var(--gold)}
-#roll img{display:block;width:100%;aspect-ratio:16/9}
+#roll img{display:block;object-fit:cover;width:100%;aspect-ratio:16/9}
 #roll span{position:absolute;bottom:0;left:0;right:0;padding:18px 6px 4px;font:11px Consolas,monospace;color:#fff;background:linear-gradient(transparent,#000b)}
 footer{justify-content:space-between;font-size:12px;color:var(--ash);margin-top:11px}
 @media(max-width:800px){
  main{padding:0 12px}header{height:auto;padding:14px 0;flex-wrap:wrap;gap:8px}nav{width:100%;justify-content:space-between}nav a{padding:5px 8px}
- #large{height:auto;aspect-ratio:16/9}section{gap:8px;padding:10px 0}#original{display:none}#text{display:block;margin:3px 0 0}
+ #large{height:auto;aspect-ratio:3/2}section{gap:8px;padding:10px 0}#original{display:none}#text{display:block;margin:3px 0 0}
  footer{align-items:start;flex-wrap:wrap;gap:10px}h1{font-size:16px}.index{font-size:11px}button{width:35px}
 }
 section{min-height:88px}
@@ -43,12 +43,33 @@ section{min-height:88px}
 #text{display:block;margin:4px 0 0;line-height:1.65}
 #large{height:clamp(32vh,calc(100dvh - 345px),51vw)}
 @media(max-width:800px){#large{height:auto}section{flex-wrap:wrap}.index{display:none}section div{min-width:190px}}
+
+#layout,#dismiss{width:auto;height:auto;padding:6px 12px;color:var(--gold);font-size:14px;border-color:#66583f;border-radius:3px}
+#layout:hover,#dismiss:hover{background:#392f21}
+dialog{background:#161b1c;color:inherit;border:1px solid #4e5858;padding:24px;width:min(96vw,1050px);max-width:96vw;max-height:90dvh}
+dialog::backdrop{background:rgba(5,8,9,.82)}
+#dismiss{float:right}
+dialog h2{margin:0 0 6px;font-size:21px;font-weight:500;letter-spacing:.08em}
+dialog p{font-size:13px;color:var(--ash);line-height:1.7;margin:4px 0 14px}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.plans article{border-top:1px solid var(--line);padding-top:16px}
+.plans svg{display:block;width:100%;background:#101516;margin:12px 0;border:1px solid var(--line);fill:none;stroke:#697575;stroke-width:1}
+.plans svg a{color:#92aaa8;fill:#293336;stroke:currentColor}
+.plans svg text{font:12px 'Microsoft YaHei UI',sans-serif;fill:#f4f3e9;text-anchor:middle;stroke:none}
+.plans svg a:hover,.plans svg a:focus-visible,.plans svg a[aria-current=true]{color:#f3c980;fill:#58412b}
+.plans .room{display:block;letter-spacing:.05em}
+.room small{margin-right:12px}
+.plans svg .outline{stroke:#b0b7b3;stroke-width:3}
+.plans svg .loose{stroke-dasharray:4 5}
+.plans svg .wide{stroke:none;fill:#121a1b}
+@media(max-width:760px){.plans{grid-template-columns:1fr}dialog{padding:16px}#layout{margin-left:auto}#layout+.movie{display:none}}
 </style>
 <main>
 <header>
  <div class="location"><strong>余光</strong><small>TRACE 17　/　08 NOV 2010</small></div>
+ <button id="layout" aria-haspopup="dialog" aria-controls="plan">家具布置图</button>
  <a class="movie" href="index.html#facade">查看傍晚模式 ↗</a>
- <nav aria-label="机位分组"><a href="#screening">地下室</a><a href="#living">一楼</a><a href="#stairs">二楼</a><a href="#front">屋外</a></nav>
+ <nav aria-label="机位分组"><a href="#screening">地下室</a><a href="#parlour">一楼</a><a href="#stairs">二楼</a><a href="#front">屋外</a></nav>
 </header>
 <a id="open" href="period/screening.png" target="_blank" rel="noopener"><img id="large" alt="地下室影音区" src="period/screening.png"></a>
 <section>
@@ -58,33 +79,79 @@ section{min-height:88px}
  <button aria-label="上一张" id="prev">←</button><button aria-label="下一张" id="next">→</button>
 </section>
 <div id="roll" role="navigation" aria-label="全部机位"></div>
-<footer><span>万锦市　·　238 Helen Avenue　/　住宅复原，部分布局推定。外部资料可能涉及案件细节。</span><span>Godot 4.8 实机截图　·　1600 × 900　·　方向键切换</span><a href="../CREDITS.md">来源与范围 ↗</a></footer>
+<footer><span>万锦市　·　238 Helen Avenue　/　住宅复原，部分布局推定。外部资料可能涉及案件细节。</span><span>Godot 4.8 实机截图　·　3:2 与 16:9　·　方向键切换</span><a href="../CREDITS.md">来源与范围 ↗</a></footer>
 </main>
+<dialog id="plan" aria-labelledby="plan-title">
+<button id="dismiss">关闭 ×</button>
+<h2 id="plan-title">家具布置</h2>
+<p>按游戏场景绘制的局部示意。三幅图比例各异，虚线代表开放的一侧。点击家具或房间名查看实机画面。尚未找到原宅同期平面图。</p>
+<div class="plans">
+<article><a class="room" href="#screening"><small>01</small> 地下室影音区 ↗</a>
+<svg viewBox="0 0 300 320" aria-label="影音区家具示意">
+<path class="outline" d="M23 281V23H277V281"/><path class="loose" d="M23 281H277"/>
+<a href="#corner"><g transform="translate(79 75) rotate(-49)"><rect x="-35" y="-17" width="70" height="34"/><path d="M-32 13H32"/><text y="4">电视</text></g>
+<rect x="39" y="116" width="23" height="22" transform="rotate(-38 50 127)"/><rect x="117" y="34" width="20" height="25"/>
+<rect x="140" y="29" width="61" height="31"/><text x="170" y="49">音响架</text></a>
+<a href="#seats"><path d="M219 41H268Q274 41 274 48V165Q270 215 224 260L178 220Q211 180 212 144V48Q212 41 219 41Z"/><path d="M256 42V156Q256 203 207 245M212 94H274M212 149H274M202 191L254 220"/>
+<circle cx="227" cy="94" r="4"/><circle cx="241" cy="94" r="4"/><circle cx="215" cy="198" r="4"/><circle cx="228" cy="205" r="4"/>
+<text x="235" y="179">躺椅</text></a>
+<a href="#recliner"><rect x="167" y="103" width="46" height="39" rx="6"/><text x="190" y="127">脚托</text></a>
+<a href="#screening"><path d="M68 198l17-31 29 4 17 23-9 32-32-8-26 6Z"/><text x="99" y="200">织物</text>
+<path d="M161 281l-26-21h52Z"/><text x="161" y="303">全景</text></a>
+</svg><p>两张照片可比对电视朝向、音箱和连排皮椅。最靠近画面边缘的一席为补全。</p></article>
+<article><a class="room" href="#parlour"><small>02</small> 一楼客餐厅 ↗</a>
+<svg viewBox="0 0 300 320" aria-label="客餐厅家具示意">
+<path class="outline" d="M23 280V23H88M159 23H277V280"/><path class="loose" d="M23 280H277M88 23H159"/>
+<a href="#stairs"><rect x="30" y="87" width="49" height="139"/><path d="M30 98H79M30 109H79M30 120H79M30 131H79M30 142H79M30 181H79M30 192H79M30 203H79M30 214H79"/><text x="54" y="165">楼梯</text></a>
+<a href="#dining"><rect x="164" y="26" width="86" height="16"/><rect x="163" y="83" width="82" height="39"/><text x="204" y="107">餐桌</text>
+<rect x="167" y="63" width="20" height="19" rx="3"/><rect x="194" y="63" width="20" height="19" rx="3"/><rect x="221" y="63" width="20" height="19" rx="3"/><rect x="167" y="123" width="20" height="19" rx="3"/><rect x="194" y="123" width="20" height="19" rx="3"/><rect x="221" y="123" width="20" height="19" rx="3"/></a>
+<a href="#china"><rect x="254" y="108" width="20" height="63"/><text x="264" y="124"><tspan>展</tspan><tspan x="264" dy="14">示</tspan><tspan x="264" dy="14">柜</tspan></text></a>
+<a href="#keys"><rect x="245" y="180" width="29" height="71"/><path d="M252 185V247"/><rect x="222" y="196" width="15" height="37"/><text x="263" y="211">钢<tspan x="263" dy="15">琴</tspan></text></a>
+<a href="#parlour"><path d="M181 280l-26-20h52Z"/><text x="181" y="303">前厅视角</text></a>
+</svg><p>楼梯、餐椅、展示柜和钢琴的相对位置参考黑白照片。木材颜色、通道宽度和照明为推定。</p></article>
+<article><a class="room" href="#family"><small>03</small> 一楼电视间 ↗</a>
+<svg viewBox="0 0 300 320" aria-label="电视间家具示意">
+<path class="outline" d="M23 159V23H277V280H115M53 280H23V225"/><path class="loose" d="M53 280H115M23 159V225"/>
+<a href="#family"><rect x="85" y="31" width="128" height="26"/><rect x="89" y="73" width="139" height="52" rx="7"/><path d="M92 86H225M138 86V125M182 86V125"/><text x="159" y="109">长沙发</text>
+<rect x="238" y="124" width="35" height="77"/><text x="256" y="160">电<tspan x="256" dy="15">视</tspan></text></a>
+<a href="#basin"><rect x="138" y="154" width="70" height="34"/><circle cx="96" cy="147" r="16"/><text x="173" y="175">茶几</text><text x="96" y="151">盆</text></a>
+<a href="#doorway"><rect x="137" y="219" width="101" height="51" rx="6"/><path d="M141 257H234M188 219V257"/><text x="187" y="242">双人沙发</text>
+<path d="M133 115L81 276" stroke-dasharray="5 4"/><path d="M81 277l-4-14 15 5Z"/><text x="82" y="303">望向前门</text></a>
+</svg><p>证词转述支持两组沙发相对和坐着可望见前门。电视柜靠窗和茶几朝向为游戏里的布置。</p></article>
+</div>
+</dialog>
 <script>
 const photos=[
  [
   "screening",
   "地下室影音区",
-  "照片参照",
-  "从电视、音响架和皮座的相对位置对齐视角。色彩按低分辨率现场照片估计。",
+  "彩色照片",
+  "参照照片中电视柜的斜角、音箱间距和躺椅排列重建。红褐色木地板和皮面的色调按原图估计。",
   "photo"
  ],
  [
   "corner",
-  "靠墙的躺椅",
-  "照片参照",
-  "电视斜对着一排躺椅。保留展开的脚托、读物和地上两条毯子，画面外的坐席为补全。",
-  "photo"
+  "电视与音响架",
+  "黑白照片",
+  "参考机顶摆件、花瓶和音响层架的位置。带透明罩的器材按唱机建模，机型无法辨认。",
+  "press"
  ],
  [
   "seats",
-  "皮革与杯座",
-  "照片参照",
-  "分段靠背之间是宽扶手，黑色杯座向下凹。靠垫图案、褶皱及皮革质地为推定。",
+  "连排皮躺椅",
+  "彩色照片",
+  "靠背分段，座位之间留出带杯座的宽扶手。近处皮纹、靠垫褶皱和画面外的座位为推定。",
   "photo"
  ],
  [
   "recliner",
+  "伸展脚托与杯座",
+  "黑白照片",
+  "依照照片中伸出的座垫和浅色花纹织物调整脚托高度。具体花样和支架结构为补全。",
+  "press"
+ ],
+ [
+  "massage",
   "按摩椅和健身球",
   "证词转述",
   "勘查员的证词提及黑色按摩椅和健身球。所在墙面、相距多远及球的颜色均未确定。",
@@ -98,18 +165,46 @@ const photos=[
   "lower"
  ],
  [
-  "living",
-  "一楼电视间",
-  "证词转述",
-  "根据旁听者记录，将长短沙发相对摆放。电视机型、屏幕内容和靠垫颜色为模拟。",
-  "blog"
+  "parlour",
+  "一楼客餐厅",
+  "黑白照片",
+  "从前厅朝里看，木楼梯在左，餐椅、玻璃柜和钢琴靠右。室内颜色和吊灯亮度为推定。",
+  "press"
+ ],
+ [
+  "keys",
+  "立式钢琴",
+  "黑白照片",
+  "参照照片右侧琴身与琴凳的比例，补上黑色漆面、键盘和踏板。品牌、尺寸和漆面状态不详。",
+  "press"
+ ],
+ [
+  "china",
+  "玻璃展示柜",
+  "黑白照片",
+  "浅色柜体与顶部陈列物参照原图，瓷盘、杯具和奖杯的具体款式为补全。",
+  "press"
+ ],
+ [
+  "dining",
+  "餐桌与吊灯",
+  "黑白照片",
+  "以吊灯、椅背、后墙餐边柜为参照，调整三者距离。六席排列、壁画和台面物品为推定。",
+  "press"
  ],
  [
   "family",
-  "电视与过道",
-  "布局推定",
-  "从门厅一侧看向两组座位。房间尺寸、木柜和茶几的摆向均为推定。",
+  "一楼电视间",
+  "庭审旁听",
+  "根据庭审旁听记录，长沙发和双人沙发相对放置。电视、木柜、地毯和灯光按年代与空间设计。",
   "blog"
+ ],
+ [
+  "doorway",
+  "从长沙发望向前门",
+  "庭审报道",
+  "从坐姿高度检查门洞和前门之间的视线。报道能支持这个视线关系，无法据此确定隔墙和门洞尺寸。",
+  "line"
  ],
  [
   "basin",
@@ -117,6 +212,13 @@ const photos=[
   "证词转述",
   "当晚有边看电视边泡脚的描述。盆的颜色、毛巾与茶几物品是根据生活习惯补足的。",
   "blog"
+ ],
+ [
+  "living",
+  "西侧起居区",
+  "同街房源",
+  "同街房源将家庭厅和会客空间分开列出。这里的家具、朝向与隔墙是游戏中的一种推测。",
+  "comparable"
  ],
  [
   "table",
@@ -135,9 +237,9 @@ const photos=[
  [
   "foyer",
   "玄关",
-  "布局推定",
-  "从前门走向起居区，左侧可通车库。该处通行宽度和楼梯朝向按游戏空间安排。",
-  "court"
+  "黑白照片",
+  "沿楼梯右侧进入客餐厅。梯口、前门与车库通道的距离按通行需要推定。",
+  "press"
  ],
  [
   "garage",
@@ -148,10 +250,10 @@ const photos=[
  ],
  [
   "stairs",
-  "楼梯栏杆",
-  "案卷记载",
-  "案卷提及楼上走廊及栏杆。款式、颜色和照片墙均为设计补全。",
-  "court"
+  "木楼梯",
+  "黑白照片",
+  "木扶手、深色立柱和楼梯侧板参考一楼照片。上层平台及梯段转向没有同期图纸确认。",
+  "press"
  ],
  [
   "landing",
@@ -211,6 +313,9 @@ const photos=[
  ]
 ];
 const sources={
+ "press":"https://www.thepaper.cn/newsDetail_forward_12818411",
+ "line":"https://info.51.ca/articles/333035",
+ "comparable":"https://www.gta-homes.com/markham-real-estate/262-helen-avenue/",
  "court": "https://www.scc-csc.ca/pdf/case-documents/40839/FM020_Respondent_Appellant-Cross-Appeal_Jennifer-Pan.pdf#page=13",
  "blog": "https://jenniferpantrial.wordpress.com/2014/12/06/crowns-closing-at-pan-trial-part-1-all-accused-are-guilty-beyond-a-reasonable-doubt/",
  "photo": "https://jenniferpantrial.wordpress.com/2014/09/24/pan-on-the-stand-day-7-testimony-wraps-defense-case-for-pan-closed-co-accused-up-next/",
@@ -224,6 +329,13 @@ const sources={
 };
 const q=s=>document.getElementById(s), num=n=>String(n).padStart(2,'0');
 const roll=q('roll'), groups=[...document.querySelectorAll('nav a')];
+const plan=q('plan');
+q('layout').onclick=()=>plan.showModal();
+q('dismiss').onclick=()=>plan.close();
+plan.addEventListener('click',e=>{
+ const a=e.target.closest('a');
+ if(a){e.preventDefault();location.hash=a.getAttribute('href');plan.close()}
+});
 let current=0;
 for(const [i,[id,title]] of photos.entries()){
  const a=document.createElement('a'),img=document.createElement('img'),idx=document.createElement('span');
@@ -239,14 +351,15 @@ function show(){
  q('count').textContent=num(current+1)+' / '+num(photos.length);
  document.title=title+' · 余光 2010 住宅复原';
  for(const [i,item] of Array.from(roll.children).entries())item.setAttribute('aria-current',String(i===current));
- const group=current<5?0:current<12?1:current<19?2:3;
+ const group=groups.findLastIndex(a=>photos.findIndex(p=>p[0]===a.hash.slice(1))<=current);
  groups.forEach((a,i)=>a.setAttribute('aria-current',String(i===group)));
+ for(const a of plan.querySelectorAll('a'))a.setAttribute('aria-current',String(a.getAttribute('href')==='#'+id));
  const target=roll.children[current];roll.scrollLeft=target.offsetLeft-roll.offsetLeft-(roll.clientWidth-target.offsetWidth)/2;
 }
 function step(d){location.hash=photos[(current+d+photos.length)%photos.length][0]}
 q('prev').onclick=()=>step(-1);q('next').onclick=()=>step(1);
 window.addEventListener('keydown',e=>{
- if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(plan.open||e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
 });
 window.addEventListener('hashchange',show);window.addEventListener('resize',show);show();

@@ -13,9 +13,14 @@ Godot Engine 使用 MIT 许可。引擎说明见 [Godot License](https://godoten
 | 区域 | 可查信息 | 游戏中的推定 |
 | --- | --- | --- |
 | 时间和住宅 | [安大略省上诉法院 2023 ONCA 362](https://www.minicounsel.ca/oca/2023/362) 记载 2010 年 11 月 8 日晚的时间顺序。[公开房产页](https://www.redfin.ca/on/markham/238-Helen-Ave-L3R-1K1/home/150954592)标明独栋，未列有效房间数量、面积或同期图纸。 | 22:14 是进入夜景的时间锚点。玩家看到的陈设综合了不同时刻的资料。灯具、天气、建筑进深、车库坡道和房间尺寸未经实测。 |
-| 一楼 | [2014 年 12 月庭审旁听](https://jenniferpantrial.wordpress.com/2014/12/06/crowns-closing-at-pan-trial-part-1-all-accused-are-guilty-beyond-a-reasonable-doubt/)提到电视间的长沙发、相对的双人沙发、泡脚、厨房手袋，以及车库内两辆车。 | 沙发布料、电视机型、模拟节目、盆、手袋形状及落点、餐具、家具朝向和两辆车的外观。 |
+| 一楼客餐厅 | [澎湃号转载的黑白庭审图片](https://www.thepaper.cn/newsDetail_forward_12818411)可见画面左侧的木楼梯和护栏、前后延伸的木地板、深色高背餐椅、多臂吊灯、餐边柜、玻璃展示柜及右侧钢琴。 | 参考图像关系建立前后两厅，将镜头方向推定为从前往后。楼梯上段曲率、上下层衔接、门洞后的房间、六席数量、颜色、柜内器物和灯光未经图纸确认。装框图画使用下列公开馆藏。 |
+| 一楼电视间 | [2014 年 12 月庭审旁听](https://jenniferpantrial.wordpress.com/2014/12/06/crowns-closing-at-pan-trial-part-1-all-accused-are-guilty-beyond-a-reasonable-doubt/)提到电视间的长沙发、相对的双人沙发、泡脚、厨房手袋，以及车库内两辆车。[2014 年 3 月庭审报道](https://info.51.ca/articles/333035)转述一楼北侧座位能看见前门的说法。 | 游戏让长沙发背后留有空隙，坐姿可望向门厅。沙发布料、电视机型、模拟节目、盆、手袋形状及落点、餐具、家具朝向和两辆车的外观。 |
 | 二楼 | [加拿大最高法院公开案卷中答辩方书状第 31–33 段](https://www.scc-csc.ca/pdf/case-documents/40839/FM020_Respondent_Appellant-Cross-Appeal_Jennifer-Pan.pdf#page=13)引用楼上走廊、主卧及栏杆等有关证词。[九月庭审旁听](https://jenniferpantrial.wordpress.com/2014/09/)和[十二月记录](https://jenniferpantrial.wordpress.com/2014/12/06/crowns-closing-at-pan-trial-part-1-all-accused-are-guilty-beyond-a-reasonable-doubt/)提到书房、电脑和牛仔裤。 | 三卧、书房及卫浴的具体划分，窗向、床和办公用具的摆法。打开的抽屉是对主卧曾被翻动这一描述的表现。 |
-| 地下室 | [九月旁听文章中的现场照片](https://jenniferpantrial.wordpress.com/2014/09/24/pan-on-the-stand-day-7-testimony-wraps-defense-case-for-pan-closed-co-accused-up-next/)可见皮质躺椅、杯座、脚托、电视、音响、花瓶、毯子与红褐色地板。[勘查员证词的旁听转述](https://jenniferpantrial.wordpress.com/2014/10/14/defence-for-mylvaganam-blood-and-scars/)另提及黑色按摩椅与健身球。 | 依照片相对比例建模。相片边缘以外的第四席、按摩椅和球的位置、洗衣及储物区为补全。未表现伤亡者和伤情。 |
+| 地下室 | [九月旁听文章中的现场照片](https://jenniferpantrial.wordpress.com/2014/09/24/pan-on-the-stand-day-7-testimony-wraps-defense-case-for-pan-closed-co-accused-up-next/)可见皮质躺椅、杯座、脚托、电视、音响、花瓶、毯子与红褐色地板。[勘查员证词的旁听转述](https://jenniferpantrial.wordpress.com/2014/10/14/defence-for-mylvaganam-blood-and-scars/)另提及黑色按摩椅与健身球。[转载的较完整黑白照片](https://www.thepaper.cn/newsDetail_forward_12818411)补充了机顶摆饰、音响架附近的带罩物件和浅色小花纹。 | 依照片相对比例建模，透明罩唱机、纸册或织物、小摆件等是对模糊物体的解读。相片边缘以外的第四席、按摩椅和球的位置、洗衣及储物区为补全。未表现伤亡者和伤情。 |
+
+**邻宅只用于比较尺度。** 未找到 238 号同期室内图纸。[218 Helen 的房间表](https://www.zolo.ca/markham-real-estate/218-helen-avenue)将家庭厅列为 3.40 × 4.83 米。[262 Helen 的房间表](https://www.gta-homes.com/markham-real-estate/262-helen-avenue/)将家庭厅列为 4.57 × 3.47 米、地下室娱乐区列为 4.57 × 3.82 米。两处都将家庭厅与会客、餐饮空间分别列出。复原中的电视间约 4.28 × 4.20 米，地下室影音角约 4.32 × 4.43 米，尺寸为游戏取值。没有将邻宅的壁炉、地下室隔间或翻新后的装修当作本宅事实。
+
+**图像与时间。** 转载图片和旁听记录并非完整原始勘查档案。黑白图用于核对明暗关系和遮挡，低清彩照辅助判断地板、座面与被面色相。灯光按模拟夜景设置，拍照时的曝光、闪光及现场灯具状态均不可考。游戏不复制人物、伤情、勘查标注或真实照片。
 
 [警方问询录像的公开转载](https://www.youtube.com/watch?v=CfnEO-6Ca7U)及 [TIME 对纪录片素材的报道](https://time.com/6965523/6965523/)不能用来测量各房间。此次未核实完整的警方室内勘查录像，也没有把影视重演当成现场照片。卫星底图用于定位，年代与夜景时点不同。
 

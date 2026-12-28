@@ -7,7 +7,7 @@ var b := MeshBuilder.new()
 var rng := RandomNumberGenerator.new()
 
 
-func build(root: Node3D) -> void:
+func build(root: Node3D, period := false) -> void:
 	b.collide = false
 	b.bevel = .00084
 	rng.seed = 17107
@@ -22,9 +22,9 @@ func build(root: Node3D) -> void:
 	_stack(Vector3(-2.506, 1.051, 6.674), [73, 74], .72, true)
 	# Re-mat the existing two frames, then hang prints on the two bare walls.
 	_frame(Vector3(-6.05,2.272,3.12),0,Vector2(.544,.75),11306,true)
-	_frame(Vector3(-6.8,2.035,6.674),90,Vector2(.593,.808),11322,true)
+	if not period: _frame(Vector3(-6.8,2.035,6.674),90,Vector2(.593,.808),11322,true)
 	_frame(Vector3(.28,1.957,7.8),180,Vector2(.544,.75),441104,true)
-	_frame(Vector3(.999,2.071,5.664),-90,Vector2(1.032,.73),11311)
+	if not period: _frame(Vector3(.999,2.071,5.664),-90,Vector2(1.032,.73),11311)
 	_frame(Vector3(4.01,2.068,1.479),180,Vector2(.693,.56),435883)
 	_frame(Vector3(5.968,2.044,1.479),180,Vector2(.808,.577),11227)
 	b.xf = Transform3D.IDENTITY

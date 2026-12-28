@@ -47,7 +47,7 @@ func record_room(p: Vector3) -> void:
 	var context := "立面参考公开街景照片。邻宅、车道上的车辆和路灯照明均为模拟。"
 	if p.y < -.35:
 		title = "地下室"
-		context = "照片可见浅棕色皮座、杯架和背投电视。照片以外的隔断与洗衣区为推定。"
+		context = "现场照片可见皮座与脚托、成对杯座、电视、花瓶、带罩器材和印花被。物件细节、第四席及隔墙为推定。"
 	elif p.y >= 2.65:
 		if p.z > 8.1 and p.x < -1.25:
 			title = "二楼书房"
@@ -65,12 +65,18 @@ func record_room(p: Vector3) -> void:
 		elif p.x<1.04 and p.z<3.06:
 			title = "餐厨区"
 			context = "庭审旁听记录提到厨房有一只手袋。餐桌、橱柜和包的款式及位置为推定。"
-		elif p.x<1.04 and p.z<7.83:
+		elif p.x>2.46 and p.z>3.54 and p.z<7.83:
 			title = "电视间"
-			context = "庭审记录描述了看电视、泡脚的情景。两组沙发相对，颜色、款式与朝向为推定。"
+			context = "据庭审记录，两组沙发相对，座位可望见前门。电视、沙发、脚盆的样式和朝向根据这些线索推定。"
+		elif p.z>=7.83:
+			title = "一楼客餐厅"
+			context = "公开黑白照片可见左侧楼梯、餐桌、多臂吊灯、玻璃柜和钢琴。色彩、楼梯转折和后方门洞去向为推定。"
+		elif p.x<1.04:
+			title = "西侧起居区"
+			context = "同街房源常有独立会客和家庭起居空间。此处隔间和家具是推定布景。"
 		else:
 			title = "一楼"
-			context = "门厅与起居区相通。楼梯形状、过道、侧室和装饰采用推定设计。"
+			context = "此处连接餐厨、起居与侧室。通道宽度和房间用途未经原图纸验证。"
 	if view.photos.size() == total_evidence:
 		for i in range(1, total_evidence):
 			view.photos[i] = view.photos[i+1]

@@ -30,6 +30,7 @@ var _surfaces := PackedVector4Array()
 const Exterior := preload("res://scripts/world/field_house.gd")
 var exterior := Exterior.new()
 var doors := {}
+var period := false
 
 
 static func op(s0: float, s1: float, y0: float, y1: float, kind := "win") -> Dictionary:
@@ -48,10 +49,10 @@ func build(root: Node3D, kit_: HouseKit, include_doors := true) -> void:
 	_floors_ceiling()
 	_back_steps()
 	preload("res://scripts/world/helen_exterior.gd").new().build(root,kit)
-	preload("res://scripts/world/helen_levels.gd").new().build(root,kit)
+	preload("res://scripts/world/helen_levels.gd").new().build(root,kit,period)
 	preload("res://scripts/world/helen_garage.gd").new().build(root,kit)
-	preload("res://scripts/world/helen_lower.gd").new().build(root,kit)
-	preload("res://scripts/world/helen_upper.gd").new().build(root,kit)
+	preload("res://scripts/world/helen_lower.gd").new().build(root,kit,period)
+	preload("res://scripts/world/helen_upper.gd").new().build(root,kit,period)
 	_entry_finish(root)
 	if kit.b.has_meta("ramp"):
 		root.add_child(kit.b.get_meta("ramp"))
@@ -158,17 +159,23 @@ func _walls() -> void:
 	# 外墙（pos = 室外）
 	# 原正立面改为车库与主体之间的隔墙，玄关通向中廊。
 	var plaster := Mats.pbr("beige_wall_001",2.2,Color("dbcfb9"))
+	var cuts := [op(7.92,9.20,Y0,2.76,"arch")]
+	if period:
+		# The front parlour opens onto the family room, alongside the garage passage.
+		cuts = [op(9.43,10.83,Y0,2.66,"arch")]
+		for sign_ in [-1.,1.]:
+			kit.inner_casing(Vector3(3.33,1.58,7.9),Vector3.RIGHT,Vector3.BACK*sign_,1.4,2.16,.2)
 	kit.wall(Vector2(-6.8,7.9),Vector2(6.8,7.9),Y0,TOP,.2,
-		[op(7.92,9.20,Y0,2.76,"arch")],[plaster,Color.WHITE,false,true],
+		cuts,[plaster,Color.WHITE,false,true],
 		[plaster,Color.WHITE,false,true],kit.enamel)
-	kit.inner_casing(Vector3(1.76,1.63,8.),Vector3.RIGHT,Vector3.BACK,1.28,2.26,.002)
+	if not period: kit.inner_casing(Vector3(1.76,1.63,8.),Vector3.RIGHT,Vector3.BACK,1.28,2.26,.002)
 	_seg_wall(Vector2(7.0, -1.9), Vector2(-7.0, -1.9), EXT_T, Y0, TOP,
 			[[4.54, BED], [5.94, HALL], [14.0, KITCHEN]],
 			[op(1.4, 3.2, wy0, wy1), op(8.0, 8.9, Y0, dh, "door"), op(10.4, 11.6, 1.55, wy1)], true)
 	_seg_wall(Vector2(-6.9, -1.8), Vector2(-6.9, 7.8), EXT_T, Y0, TOP,
 			[[4.86, KITCHEN], [9.6, LIVING]], [op(1.4, 2.8, wy0, wy1),op(7.5,8.92,wy0,wy1)], true)
 	_seg_wall(Vector2(6.9, 7.8), Vector2(6.9, -1.8), EXT_T, Y0, TOP,
-			[[4.26, STUDY], [6.26, BATH], [9.6, BED]],
+			[[4.26, LIVING if period else STUDY], [6.26, BATH], [9.6, BED]],
 			[op(1.4, 2.6, wy0, wy1), op(4.9, 5.6, 1.85, 2.55), op(7.0, 8.4, wy0, wy1)], true)
 	# 内墙
 	_seg_wall(Vector2(-6.8, 3.06), Vector2(1.0, 3.06), INT_T, FL, CEIL,
@@ -177,9 +184,9 @@ func _walls() -> void:
 			[[4.86, KITCHEN, HALL], [9.6, LIVING, HALL]],
 			[op(1.8, 2.7, FL, dh, "arch"), op(5.4, 9.18, FL, 2.70, "arch")], false)
 	_seg_wall(Vector2(2.46, -1.8), Vector2(2.46, 7.8), INT_T, FL, CEIL,
-			[[3.34, HALL, BED], [5.34, HALL, BATH], [9.6, HALL, STUDY]],
-			[op(1.2, 2.06, FL, dh, "door"), op(3.9, 4.66, FL, dh, "door"), op(6.8, 7.66, FL, dh, "door")], false)
-	_seg_wall(Vector2(2.52, 3.54), Vector2(6.8, 3.54), INT_T, FL, CEIL, [[4.28, STUDY, BATH]], [], false)
+			[[3.34, HALL, BED], [5.34, HALL, BATH], [9.6, HALL, LIVING if period else STUDY]],
+			[op(1.2, 2.06, FL, dh, "door"), op(3.9, 4.66, FL, dh, "door"), op(6.8, 7.66, FL, dh, "arch" if period else "door")], false)
+	_seg_wall(Vector2(2.52, 3.54), Vector2(6.8, 3.54), INT_T, FL, CEIL, [[4.28, LIVING if period else STUDY, BATH]], [], false)
 	_seg_wall(Vector2(2.52, 1.54), Vector2(6.8, 1.54), INT_T, FL, CEIL, [[4.28, BATH, BED]], [], false)
 
 
@@ -226,7 +233,7 @@ func _floors_ceiling() -> void:
 	var y := FL + 0.002
 	b.quad(tile, Vector3(-6.8, y, -1.8), Vector3(1.0, y, -1.8), Vector3(1.0, y, 3.0), Vector3(-6.8, y, 3.0), up)
 	b.quad(bath_tile, Vector3(2.52, y, 1.6), Vector3(6.8, y, 1.6), Vector3(6.8, y, 3.48), Vector3(2.52, y, 3.48), up)
-	b.quad(carpet, Vector3(2.52, y, 3.6), Vector3(6.8, y, 3.6), Vector3(6.8, y, 7.8), Vector3(2.52, y, 7.8), up)
+	if not period: b.quad(carpet, Vector3(2.52, y, 3.6), Vector3(6.8, y, 3.6), Vector3(6.8, y, 7.8), Vector3(2.52, y, 7.8), up)
 	for room: Rect2 in ROOMS:
 		var r := room.grow(0.008)
 		b.quad(ceiling, Vector3(r.position.x, CEIL, r.position.y), Vector3(r.end.x, CEIL, r.position.y),
@@ -285,6 +292,7 @@ func build_doors(root: Node3D, reconstruction := false) -> void:
 		["study", Vector3(2.46, FL, 5.01), -90.0, 0.84, Color(0.88, 0.87, 0.84), "six_panel", false, 62.0],
 	]
 	for s in specs:
+		if reconstruction and s[0] == "study": continue
 		var d := Door.new()
 		d.name = "Door_" + s[0]
 		d.width = s[3]

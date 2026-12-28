@@ -28,7 +28,11 @@ var lit := Mats.solid(Color("fdf5df"),.47,0.,{"emit":Color("ffdaaa"),"energy":1.
 var hairline := Mats.solid(Color("42362b"),.74)
 
 
-func build(root: Node3D, kit_: HouseKit) -> void:
+var historical := false
+
+
+func build(root: Node3D, kit_: HouseKit, period := false) -> void:
+	historical = period
 	home = Node3D.new()
 	home.name = "UpperFloor"
 	root.add_child(home)
@@ -72,8 +76,12 @@ func _structure() -> void:
 	var tiles := Mats.pbr("marble_tiles_02",1.92,Color(.98,.97,.98),{"rough":.69})
 	var ceiling := Mats.pbr("ceiling_interior",1.55,Color(1.59,1.57,1.52),{"normal":.45})
 	# Finish flush to the landing, leaving the full clear flight above the stairs.
-	for r: Rect2 in [Rect2(-6.8,-1.8,13.6,10.55),Rect2(-6.8,8.75,10.35,3.73),
-			Rect2(5.05,8.75,1.75,3.73),Rect2(-6.8,12.48,13.6,1.32)]:
+	var panels := [Rect2(-6.8,-1.8,13.6,10.55),Rect2(-6.8,8.75,10.35,3.73),
+			Rect2(5.05,8.75,1.75,3.73),Rect2(-6.8,12.48,13.6,1.32)]
+	if historical:
+		panels = [Rect2(-6.8,-1.8,13.6,11.3), Rect2(-6.8,9.5,7.88,3.12),
+			Rect2(2.22,9.50,4.58,3.12), Rect2(-6.8,12.62,13.6,1.18)]
+	for r: Rect2 in panels:
 		var c := r.get_center()
 		b.box({"py":floorboards,"*":kit.enamel},Vector3(c.x,F-.05,c.y),Vector3(r.size.x,.10,r.size.y))
 		_solid(Vector3(c.x,F-.05,c.y),Vector3(r.size.x,.1,r.size.y))
@@ -152,6 +160,8 @@ func _rails() -> void:
 	# Rounded hardwood caps, painted spindles and square newels. Use a continuous
 	# collision guard on each edge so a moving capsule never catches a picket.
 	var path := [Vector3(3.50,F,8.79),Vector3(3.50,F,12.53),Vector3(5.10,F,12.53),Vector3(5.10,F,8.79)]
+	if historical:
+		path = [Vector3(1.095,F,12.65),Vector3(1.095,F,9.45),Vector3(2.27,F,9.45),Vector3(2.27,F,12.65)]
 	for at: Vector3 in path:
 		b.bbox(walnut,at+Vector3.UP*.523,Vector3(.11,1.046,.11),Basis.IDENTITY,Color.WHITE,.005)
 		for y: float in [.10,.95,1.04]:
@@ -206,7 +216,7 @@ func _rooms() -> void:
 	Props.spawn(home,"wooden_bookshelf_worn",Vector3(-6.45,F,9.25),Vector3(0,90,0),.91)
 	Props.spawn(home,"book_encyclopedia_set_01",Vector3(-4.48,F+.874,8.45),Vector3(0,-4,0),.61,[],false)
 	Props.spawn(home,"potted_plant_02",Vector3(.23,F,-1.26),Vector3(0,39,0),.83)
-	Props.spawn(home,"potted_plant_02",Vector3(1.81,F,13.12),Vector3(0,-36,0),.85)
+	if not historical: Props.spawn(home,"potted_plant_02",Vector3(1.81,F,13.12),Vector3(0,-36,0),.85)
 	Props.spawn(home,"wooden_bookshelf_worn",Vector3(4.89,F,3.73),Vector3(0,180,0),.91)
 	# A narrow woven runner picks out the landing without snagging the capsule.
 	_rug(Vector3(.12,F+.005,6.14),Vector2(1.46,4.33),90.)

@@ -22,7 +22,7 @@ func build(root: Node3D) -> void:
 	patina.uv1_triplanar_sharpness = 5.0
 	for part in side.find_children("*","MeshInstance3D",true,false):
 		part.material_override = patina
-	preload("res://scripts/world/reading_room.gd").new().build(root)
+	preload("res://scripts/world/reading_room.gd").new().build(root,archive)
 
 
 func _finish(id: String, meters: float, tint: Color, roughness: float) -> StandardMaterial3D:

@@ -27,6 +27,10 @@ var _slice_started := 0
 var _slice_frame := -1
 
 
+func arrival_path() -> String:
+	return "res://scenes/helen.scn" if reconstruction else "res://scenes/arrival.scn"
+
+
 # Share a CPU budget across all procedural builders during the map shot.
 func yield_build() -> bool:
 	if not assembling: return false

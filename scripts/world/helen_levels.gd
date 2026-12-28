@@ -18,7 +18,11 @@ var diffuser := Mats.solid(Color("fff5e3"),.29,.01,{"emit":Color("ffd7a8"),"ener
 var fill := Mats.solid(Color("322e2b"),.89)
 
 
-func build(root:Node3D,kit:HouseKit) -> void:
+var historical := false
+
+
+func build(root:Node3D,kit:HouseKit,period := false) -> void:
+	historical = period
 	k=kit
 	b=k.b
 	var prior := b.bevel
@@ -26,9 +30,14 @@ func build(root:Node3D,kit:HouseKit) -> void:
 	b.collide=true
 	_envelope()
 	_entry()
-	_flight(root,3.55,5.05,true)
-	_flight(root,5.19,6.67,false)
-	_finish(root)
+	if historical:
+		preload("res://scripts/world/helen_hall.gd").new().build(root,k)
+		preload("res://scripts/world/helen_piano.gd").new().build(root)
+		preload("res://scripts/world/helen_dining.gd").new().build(root)
+	else:
+		_flight(root,3.55,5.05,true)
+		_flight(root,5.19,6.67,false)
+		_finish(root)
 	b.collide=true
 	b.bevel=prior
 
@@ -40,7 +49,12 @@ func _envelope() -> void:
 		b.box(k.foundation,Vector3(x,.196,10.9),Vector3(.2,.5,5.8))
 		var z0 := 8. if x < 0. else 13.8
 		var z1 := 13.8 if x < 0. else 8.
-		k.wall(Vector2(x,z0),Vector2(x,z1),.445,3.2,.20,[],
+		var cuts := []
+		if historical and x > 0.:
+			cuts.append({"s0":4.0,"s1":5.45,"y0":1.23,"y1":2.62})
+			k.window_real(Vector3(x,1.925,9.075),Vector3.FORWARD,Vector3.RIGHT,1.45,1.39,.2)
+			b.collide = true
+		k.wall(Vector2(x,z0),Vector2(x,z1),.445,3.2,.20,cuts,
 			[k.brick,Color.WHITE,false],[plaster,Color.WHITE,false,true],k.enamel)
 		var windows: Array = []
 		for z:float in [1.,5.6,10.35]:
@@ -82,6 +96,18 @@ func _entry() -> void:
 	for side:float in [-1.,1.]:
 		k.inner_casing(Vector3(.69,1.53,8.91),Vector3.BACK,Vector3.RIGHT*side,.94,2.06,.2)
 	_slab(stone,.50,.59,.79,8.44,9.38,.10)
+	if historical:
+		var oak := Mats.pbr("wood_floor",1.58,Color("dbccbb"),{"normal":.62,"rough":.65})
+		_slab(oak,.50,.79,6.8,8.,9.1,.1)
+		_slab(oak,.50,.79,2.22,9.1,9.5,.1)
+		_slab(oak,.50,2.22,6.8,9.1,12.22,.1)
+		_slab(oak,.50,.79,6.8,12.22,13.8,.1)
+		b.uv_rot=false
+		_slab(plaster_top,3.10,-6.8,1.08,8.,13.8,.1)
+		_slab(plaster_top,3.10,2.22,6.8,8.,13.8,.1)
+		_slab(plaster_top,3.10,1.08,2.22,8.,9.50,.1)
+		_slab(plaster_top,3.10,1.08,2.22,12.62,13.8,.1)
+		return
 	_slab(stone,.50,.79,5.19,8.,13.8,.10)
 	_slab(stone,.50,5.19,6.8,8.,END,.10)
 	_slab(stone,.50,5.19,6.8,START,13.8,.10)

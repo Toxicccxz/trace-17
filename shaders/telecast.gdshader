@@ -15,5 +15,5 @@ void fragment() {
 	if(abs(uv.y-.81)<.007) col = vec3(.87,.64,.16);
 	float scan = .95+.05*cos(uv.y*850.0);
 	float edge = 1.-smoothstep(.49,.51,max(abs(uv.x-.5),abs(uv.y-.5)));
-	ALBEDO = 2.7*col*edge*scan*(1.-dot(p,p)*1.16);
+	ALBEDO = 1.38*col*edge*scan*(1.-dot(p,p)*1.16);
 }

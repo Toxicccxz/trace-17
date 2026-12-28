@@ -6,7 +6,7 @@ var resident: Array[Resource] = []
 
 
 func prepare(tree: SceneTree) -> Node3D:
-	var primary := [Game.NEIGHBORHOOD_SCENE, "res://scenes/arrival.scn", "res://scenes/birchwood.scn"]
+	var primary := [Game.NEIGHBORHOOD_SCENE, Game.arrival_path(), "res://scenes/birchwood.scn"]
 	for path in primary:
 		if ResourceLoader.exists(path): Game.preload_threaded(path)
 	var layout: PackedScene

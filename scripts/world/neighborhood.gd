@@ -1,7 +1,6 @@
 extends Node3D
 ## 社区场景：构建黄昏环境与整个街区，然后从云层中下降、一路跟随镜头落到主角眼睛的位置，交还控制权。
 
-const ARRIVAL := "res://scenes/arrival.scn"
 const START_POS := Vector3(1.93, 0.0, 24.0)
 const START_YAW := 0.0
 const START_PITCH := 9.5
@@ -133,8 +132,10 @@ func _ready() -> void:
 	# interactions and room lights are always constructed per game.
 	var kit: HouseKit
 	hero = HeroHouse.new()
-	if not Game.opts.has("bake") and not Game.opts.has("rebuild") and ResourceLoader.exists(ARRIVAL):
-		add_child((load(ARRIVAL) as PackedScene).instantiate())
+	hero.period = Game.reconstruction
+	var arrival := Game.arrival_path()
+	if not Game.opts.has("bake") and not Game.opts.has("rebuild") and ResourceLoader.exists(arrival):
+		add_child((load(arrival) as PackedScene).instantiate())
 		hero.build_doors(self, Game.reconstruction)
 	else:
 		var hb := MeshBuilder.new()
@@ -316,8 +317,13 @@ func _prepare_storeys() -> void:
 			lamp.shadow_caster_mask &= 1|MOTOR
 		else:
 			lamp.shadow_caster_mask &= ~(UPPER|LOWER|MOTOR)
-	for slab in [[-6.74,3.50,-1.76,13.74,3.13],[3.50,6.74,-1.76,8.69,3.13],
-			[.88,5.15,-1.72,13.70,.38],[5.15,6.68,-1.72,8.68,.38],[-6.7,6.7,-1.72,13.73,5.84]]:
+	var slabs := [[-6.74,3.50,-1.76,13.74,3.13],[3.50,6.74,-1.76,8.69,3.13],
+			[.88,5.15,-1.72,13.70,.38],[5.15,6.68,-1.72,8.68,.38],[-6.7,6.7,-1.72,13.73,5.84]]
+	if Game.reconstruction:
+		slabs = [[-6.74,1.,-1.76,13.74,3.13],[1.,6.74,-1.76,9.39,3.13],
+			[2.32,6.74,9.39,13.74,3.13],[.88,6.7,-1.72,9.04,.38],
+			[2.35,6.7,9.04,13.7,.38],[-6.7,6.7,-1.72,13.73,5.84]]
+	for slab in slabs:
 		var occ := OccluderInstance3D.new()
 		var box := BoxOccluder3D.new()
 		box.size=Vector3(slab[1]-slab[0],.045,slab[3]-slab[2])
@@ -559,6 +565,12 @@ func _spawn_player() -> void:
 	var view := String(Game.opts.get("view", ""))
 	if view != "" and VIEWS.has(view):
 		var v: Array = VIEWS[view]
+		if Game.reconstruction:
+			match view:
+				"foyer": v=[Vector3(2.76,.5,13.08),-28.,-12.]
+				"lower": v=[Vector3(1.67,-2.20,6.76),-20.,-11.]
+				"living", "study": v=[Vector3(3.15,.5,7.39),-55.,-15.]
+				"laundry": v=[Vector3(4.68,-2.2,9.06),173.,-9.]
 		player.global_position = Game.opt_vec("pos", v[0])
 		var look := Game.opt_vec("look", Vector3(v[1], v[2], 0))
 		player.set_look(look.x, look.y)

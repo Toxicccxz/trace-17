@@ -8,6 +8,7 @@ uniform vec2 repeat_m;
 uniform bool drape;
 uniform bool accent;
 uniform bool seats;
+uniform bool period = false;
 uniform bool plain = false;
 varying vec3 p;
 varying vec3 axis;
@@ -76,6 +77,14 @@ void fragment(){
 			finish *= vec3(.85,.78,.73);
 		} else {
 			finish *= vec3(.71,1.01,1.15);
+		}
+	}
+	if (period && !drape) {
+		if (!accent) {
+			finish*=vec3(.325,.242,.216);
+		} else {
+			float weave=cos(308.*p.x+cos(p.y*46.))*cos(318.*p.y+p.x*14.);
+			finish*=mix(vec3(.6,.51,.41),vec3(.78,.70,.56),smoothstep(-.32,.19,weave));
 		}
 	}
 	ALBEDO=finish*mix(.40,1.,contact);

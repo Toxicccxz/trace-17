@@ -105,6 +105,12 @@ func _living_room() -> void:
 	preload("res://scripts/world/lounge.gd").new().build(root)
 	if Game.reconstruction:
 		preload("res://scripts/world/television_room.gd").new().build(root,bn)
+		# The informal TV room opens off the dining room. The west bay stays
+		# furnished as a separate sitting area alongside the kitchen.
+		preload("res://scripts/world/sofa.gd").new().build(root)
+		_prop("ArmChair_01",Vector3(-6.02,.5,4.31),Vector3(0,61,0),.975)
+		_prop("mantel_clock_01",Vector3(-5.85,1.45,6.94),Vector3(0,121,0),.86,[],false)
+		_prop("book_encyclopedia_set_01",Vector3(-6.146,1.45,6.31),Vector3(0,116,0),.91,[],false)
 	else:
 		_prop("Television_01", Vector3(-6.5, FL + 0.95, 5.35), Vector3(0, 90, 0), 1.0, [], false)
 		# 电视雪花屏
@@ -143,6 +149,10 @@ func _living_room() -> void:
 		"nap": Mats.tex(Mats.TEX % ["cotton_jersey","cotton_jersey","nor_gl"]),
 		"wear": Mats.tex(Mats.TEX % ["dirty_carpet","dirty_carpet","diff"])
 	})
+	if Game.reconstruction:
+		var runner := rug.duplicate() as ShaderMaterial
+		runner.set_shader_parameter("east_room",true)
+		bn.box(runner, Vector3(5.055,FL+.0055,5.98),Vector3(2.072,.011,1.38))
 	bn.box(rug, Vector3(-4.5, FL + 0.006, 5.4), Vector3(2.6, 0.012, 2.0), Basis(Vector3.UP, deg_to_rad(5)))
 
 
@@ -226,9 +236,7 @@ func _study() -> void:
 	b.box(desk, Vector3(5.6, FL + 0.74, 3.97), Vector3(1.4, 0.04, 0.68))
 	for x in [4.95, 6.25]:
 		b.box(desk, Vector3(x, FL + 0.36, 3.97), Vector3(0.05, 0.72, 0.62))
-	_prop("dining_chair_02", Vector3(5.5, FL, 4.7), Vector3(0, 165, 0))
-	if Game.reconstruction:
-		_prop("book_encyclopedia_set_01",Vector3(5.15,1.26,3.87),Vector3(0,-8,0),.72,[],false)
+	if not Game.reconstruction: _prop("dining_chair_02", Vector3(5.5, FL, 4.7), Vector3(0, 165, 0))
 	# Laptop screen and keycaps in private_rooms.glb need the chassis in both modes.
 	var dark := Mats.solid(Color(0.08, 0.08, 0.09), 0.35, 0.6)
 	var screen := Mats.solid(Color(0.1, 0.12, 0.15), 0.1, 0.0, {"emit": Color(0.55, 0.7, 0.95), "energy": 1.4})
@@ -240,6 +248,7 @@ func _study() -> void:
 	bn.cylinder(brass, Vector3(6.1, FL + 0.76, 3.8), 0.07, 0.02, 16)
 	bn.cylinder(brass, Vector3(6.1, FL + 0.76, 3.8), 0.012, 0.42, 8)
 	bn.cylinder(Mats.solid(Color(0.15, 0.25, 0.18), 0.4, 0.2, {"double": true}), Vector3(6.1, FL + 1.1, 3.8), 0.12, 0.13, 20, Basis.IDENTITY, Color.WHITE, false, true, 0.06)
+	if Game.reconstruction: return
 	_prop("wooden_bookshelf_worn", Vector3(2.85, FL, 6.4), Vector3(0, 90, 0))
 	_prop("cardboard_box_01", Vector3(4.2, FL, 7.3), Vector3(0, -20, 0))
 	_prop("cardboard_box_01", Vector3(4.35, FL + 0.34, 7.25), Vector3(0, 5, 0), 0.9, [], false)
@@ -281,7 +290,7 @@ func _lights() -> void:
 	# 客厅吊灯（暖）
 	_omni(Vector3(-4.55, 2.33, 5.5), Color(1.0, 0.80, 0.61), 0.432 if Game.reconstruction else 0.126, 4.35, true)
 	# 电视雪花光
-	_omni(Vector3(-5.55, FL + 1.2, 6.39) if Game.reconstruction else Vector3(-5.95, FL + 1.2, 5.35), Color(0.7, 0.8, 1.0), 0.081, 3.3, false, "tv")
+	_omni(Vector3(5.969, 1.461, 5.891) if Game.reconstruction else Vector3(-5.95, FL + 1.2, 5.35), Color(0.7, 0.8, 1.0), 0.081, 3.3, false, "tv")
 	# 橱柜底边的暖光只照亮台面，不干扰酒杯和后门。
 	for x in [-6.395, -2.73]:
 		bn.box(rim,Vector3(x,1.932,-1.586),Vector3(0.63,0.023,0.089))
@@ -314,7 +323,18 @@ func _lights() -> void:
 	# 灯罩侧面漏出的一点光，只负责擦亮天花板。
 	_omni(Vector3(-4.0, 2.72, 0.4), Color(1.0, 0.97, 0.91), 0.12, 3.6, false)
 	# 书房台灯
-	_omni(Vector3(6.1, FL + 1.05, 3.85), Color(1.0, 0.72, 0.45), 0.6, 4.0, false)
+	_omni(Vector3(6.1, FL + 1.05, 3.85), Color(1.0, 0.72, 0.45), .38 if Game.reconstruction else .60, 4.0, false)
+	if Game.reconstruction:
+		for px in [3.48,5.857]:
+			for pz in [4.51,6.917]:
+				var can := Vector3(px,2.988,pz)
+				bn.cylinder(rim,can,.075,.012,28)
+				bn.cylinder(bulb,can-Vector3.UP*.004,.061,.009,28)
+		var pool := _omni(Vector3(3.48,2.774,6.91),Color("ffeace"),.625,4.65,true)
+		pool.light_size = .227
+		pool.light_specular = .087
+		var return_light := _omni(Vector3(4.76,2.55,5.35),Color("f2ebe4"),.216,4.5,false)
+		return_light.light_specular = .0
 	# 门廊灯具及门牌由 HeroHouse 装配。
 	_omni(Vector3(3.92,2.13,14.36), Color(1.0, 0.75, 0.48), 1.2, 6.5, true)
 	# 刑侦组的便携照明灯：室内照向血泊，室外照向前门
