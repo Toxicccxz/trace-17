@@ -78,6 +78,15 @@ func _floors() -> void:
 	await _stride(2,2.30)
 	_expect(p.position.y>3.14,"entered primary bedroom")
 	await _stride(2,7.42)
+	if Game.reconstruction:
+		await _stride(0,-1.62)
+		await _stride(2,9.57)
+		await _stride(0,-3.48)
+		await _stride(2,11.45)
+		_expect(p.position.y>3.14 and p.position.x< -3.12,"entered street-facing office")
+		await _stride(2,9.57)
+		await _stride(0,-1.62)
+		await _stride(2,7.42)
 	await _stride(0,4.30)
 	await _stride(2,13.16)
 	_expect(absf(p.position.y-.5)<.05,"returned from upstairs")
@@ -85,6 +94,12 @@ func _floors() -> void:
 	await _stride(2,6.82)
 	_expect(p.is_on_floor() and absf(p.position.y+2.20)<.05,"reached basement")
 	await _stride(0,3.25)
+	if Game.reconstruction:
+		_footing(&"wood")
+		await _stride(0,2.60)
+		await _stride(2,2.40)
+		_expect(p.position.z<2.6,"reached theatre seating")
+		await _stride(2,6.82)
 	await _stride(0,5.92)
 	await _stride(2,13.17)
 	_expect(absf(p.position.y-.5)<.05,"returned from basement")
@@ -121,6 +136,10 @@ func _run() -> void:
 	await get_tree().process_frame
 	var scene := get_tree().current_scene
 	if not Game.opts.has("view"):
+		if Game.opts.has("toggle_case"):
+			_key(KEY_F3)
+			await get_tree().process_frame
+			_expect(not scene._historical,"F3 switches collection")
 		await _shot("01-map",1.4)
 		var pos: Vector2 = scene.marker.position + scene.marker.pivot_offset
 		for down in [true,false]:
@@ -133,7 +152,7 @@ func _run() -> void:
 		await get_tree().process_frame
 		_expect(scene.state in ["preparing","flight"], "map pin accepts click")
 		if scene.state not in ["preparing","flight"]:
-			get_tree().quit(1)
+			Game.finish(1)
 			return
 		if Game.opts.has("fast"):
 			_key(KEY_SPACE)
@@ -155,19 +174,24 @@ func _run() -> void:
 				await _shot("03-aerial",0.3)
 	_expect(p != null and p.enabled, "control transferred")
 	if not p or not p.enabled:
-		get_tree().quit(1)
+		Game.finish(1)
 		return
 	if Game.opts.has("storeys_only"):
 		_place(Vector3(1.93,.51,12.15),0.,-10.)
 		await get_tree().create_timer(.75).timeout
 		await _floors()
 		print("RESULT / failures = ",failures)
-		get_tree().quit(0 if failures == 0 else 1)
+		Game.finish(0 if failures == 0 else 1)
 		return
-	if Game.opts.has("evidence_only"):
+	if Game.opts.has("toggle_case"):
+		_expect(not Game.reconstruction,"rebuild completed before landing")
+	if Game.reconstruction:
+		_expect(p.hud.total_evidence==12 and world.find_children("*","EvidenceMarker",true,false).is_empty(),"reconstruction without fictional markers")
+		_expect(not world.hero.doors.back.is_open,"intact back door")
+	if Game.opts.has("evidence_only") and not Game.reconstruction:
 		await _check_evidence()
 		print("RESULT / failures = ",failures)
-		get_tree().quit(0 if failures == 0 else 1)
+		Game.finish(0 if failures == 0 else 1)
 		return
 	await _shot("04-yard",1.25)
 	_expect(Game.cloud_coverage == 0.0,"cloud cover cleared")
@@ -208,11 +232,15 @@ func _run() -> void:
 	await _shot("08-living",1.2)
 	p.set_look(0,-11)
 	await _walk_to(4.08)
-	p.set_look(86,-42)
+	if Game.reconstruction: p.set_look(119,-15)
+	else: p.set_look(86,-42)
 	p.hud.view.showing = true
 	await _shot("10-evidence",0.7)
-	_expect(p._target is EvidenceMarker,"photo ray at living room marker")
-	if not p._target is EvidenceMarker:
+	if Game.reconstruction:
+		_expect(not p._target,"free camera in television room")
+	else:
+		_expect(p._target is EvidenceMarker,"photo ray at living room marker")
+	if not Game.reconstruction and not p._target is EvidenceMarker:
 		_place(Vector3(-1.44,0.51,4.0),88,-48)
 		await get_tree().create_timer(0.3).timeout
 	_key(KEY_E)
@@ -245,9 +273,16 @@ func _run() -> void:
 	_place(Vector3(-2.8,0.51,1.5),20,-13)
 	_footing(&"tile")
 	# --skip_evidence 与 --evidence_only 可把走查拆成两半同时跑。
-	if not Game.opts.has("skip_evidence"): await _check_evidence()
+	if Game.reconstruction:
+		_expect(p.hud.view.photos.get(1,[""])[0] == "电视间","photograph has period context")
+		for i in 12:
+			p.hud.record_room(p.global_position)
+			await RenderingServer.frame_post_draw
+			await get_tree().process_frame
+		_expect(p.hud.view.photos.size()==12 and p.hud.view.photos[1][0]=="餐厨区","12-photo rolling album")
+	elif not Game.opts.has("skip_evidence"): await _check_evidence()
 	print("RESULT / failures = ",failures)
-	get_tree().quit(0 if failures == 0 else 1)
+	Game.finish(0 if failures == 0 else 1)
 
 
 func _check_evidence() -> void:
@@ -321,4 +356,3 @@ func _reachable() -> Dictionary:
 			queue.append(cell + dir)
 	print("[navigation] reachable cells: ",valid.size())
 	return valid
-

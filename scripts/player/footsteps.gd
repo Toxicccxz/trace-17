@@ -26,9 +26,12 @@ func _ready() -> void:
 
 ## 与 HeroHouse._floors_ceiling()、Suburb 的步道和车道使用同一组边界。
 static func surface_at(p: Vector3) -> StringName:
-	if p.y < -1.98: return &"carpet" if p.z<7.30 else &"tile"
+	if p.y < -1.98: return &"wood" if p.z<7.30 else &"tile"
+	if p.y > 2.9:
+		if p.x< -2.36 and p.z>4.1 and p.z<8.18: return &"tile"
+		if (p.z>8.14 and p.x<1.02) or (p.x>1.02 and p.z<4.12): return &"carpet"
+		return &"wood"
 	if p.z>7.90 and p.z<13.90 and p.x<.74 and p.x> -6.90: return &"concrete"
-	if p.y > 2.9: return &"tile" if p.x< -2.36 and p.z>4.1 and p.z<8.18 else &"wood"
 	if p.z>=7.9 and p.z<13.90 and p.x>.74 and p.x<6.87:
 		return &"wood" if p.x>=3.55 and p.z<12.49 else &"tile"
 	if absf(p.x) < 6.9 and p.z > -1.9 and p.z < 7.9:

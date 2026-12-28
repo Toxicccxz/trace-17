@@ -274,7 +274,7 @@ func _entry_finish(root: Node3D) -> void:
 
 # ------------------------------------------------------------------ 门
 
-func build_doors(root: Node3D) -> void:
+func build_doors(root: Node3D, reconstruction := false) -> void:
 	var specs := [
 		["front", Vector3(1.465, FL, 13.875), 0.0, 0.93, Color("eeeae1"), "entry", false, 0.0],
 		["secondary", Vector3(3.335, FL, 13.875), 180.0, 0.93, Color("eeeae1"), "entry", false, 0.0],
@@ -291,6 +291,9 @@ func build_doors(root: Node3D) -> void:
 		d.height = 2.04
 		d.base_yaw_deg = s[2]
 		d.position = s[1]
+		if reconstruction and s[0] == "back":
+			s[6] = false
+			s[7] = 0.0
 		d.build(s[4], s[5], s[6])
 		if s[0]=="secondary": d.open_deg = -95.0
 		if s[0]=="garage":

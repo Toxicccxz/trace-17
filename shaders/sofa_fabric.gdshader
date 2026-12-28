@@ -8,6 +8,7 @@ uniform vec2 repeat_m;
 uniform bool drape;
 uniform bool accent;
 uniform bool seats;
+uniform bool plain = false;
 varying vec3 p;
 varying vec3 axis;
 void vertex(){
@@ -67,6 +68,14 @@ void fragment(){
 		if(p.z<-.26){
 			float cover=1.-smoothstep(.176,.245,abs(p.x-.19));
 			contact*=1.-.51*cover*smoothstep(.125,.24,p.y);
+		}
+	}
+	if (plain) {
+		if (!accent) {
+			contact = mix(.64,1.,contact);
+			finish *= vec3(.85,.78,.73);
+		} else {
+			finish *= vec3(.71,1.01,1.15);
 		}
 	}
 	ALBEDO=finish*mix(.40,1.,contact);

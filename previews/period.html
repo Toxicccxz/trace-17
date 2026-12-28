@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>余光 · 2010 住宅复原</title>
+<style>
+:root{color-scheme:dark;--gold:#e7bd79;--ash:#acb1b0;--line:#353a3a}
+*{box-sizing:border-box}
+body{margin:0;background:#101314;color:#ebeeec;font:15px/1.5 "Microsoft YaHei UI",sans-serif}
+main{max-width:1680px;margin:auto;padding:0 3vw 12px}
+header,nav,footer,section,.location{display:flex;align-items:center;gap:18px}
+header{height:70px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.movie{font-size:14px;color:var(--gold);white-space:nowrap}.movie:hover{text-decoration:underline}nav{margin-left:auto;gap:6px}
+header strong{font:600 21px Georgia,"SimSun",serif;letter-spacing:3px;white-space:nowrap}
+small,.index{font:12px/1.4 Consolas,monospace;letter-spacing:.1em;color:var(--gold)}
+a,button{color:inherit;background:none;border:0;font:inherit;cursor:pointer;text-decoration:none;padding:0}
+nav a{padding:5px 12px;color:var(--ash);font-size:14px}
+nav a[aria-current=true]{color:var(--gold);box-shadow:inset 0 -2px}
+nav a:hover,button:hover,a:hover{color:var(--gold)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--gold)}
+#open{display:block;cursor:zoom-in}
+#large{width:100%;display:block;height:clamp(36vh,calc(100dvh - 308px),52vw);object-fit:contain;background:#0c0e0f}
+section{min-height:74px}
+section div{flex:1}
+h1{font-size:19px;letter-spacing:.08em;font-weight:500;display:inline;margin:0}
+#text{margin-left:18px;color:var(--ash);font-size:13px}
+#original{color:var(--ash);font-size:13px}
+button{width:42px;height:36px;font-size:21px;border:1px solid var(--line)}
+#roll{overflow-x:auto;display:flex;gap:8px;scrollbar-width:thin;scrollbar-color:#585d5c #151818;padding:3px 0 10px}
+#roll a{flex:0 0 130px;position:relative;opacity:.53}
+#roll a:hover,#roll a[aria-current=true]{opacity:1}
+#roll a[aria-current=true]{box-shadow:0 0 0 2px var(--gold)}
+#roll img{display:block;width:100%;aspect-ratio:16/9}
+#roll span{position:absolute;bottom:0;left:0;right:0;padding:18px 6px 4px;font:11px Consolas,monospace;color:#fff;background:linear-gradient(transparent,#000b)}
+footer{justify-content:space-between;font-size:12px;color:var(--ash);margin-top:11px}
+@media(max-width:800px){
+ main{padding:0 12px}header{height:auto;padding:14px 0;flex-wrap:wrap;gap:8px}nav{width:100%;justify-content:space-between}nav a{padding:5px 8px}
+ #large{height:auto;aspect-ratio:16/9}section{gap:8px;padding:10px 0}#original{display:none}#text{display:block;margin:3px 0 0}
+ footer{align-items:start;flex-wrap:wrap;gap:10px}h1{font-size:16px}.index{font-size:11px}button{width:35px}
+}
+section{min-height:88px}
+#source{margin-left:14px;font-size:13px;display:inline-block}
+#text{display:block;margin:4px 0 0;line-height:1.65}
+#large{height:clamp(32vh,calc(100dvh - 345px),51vw)}
+@media(max-width:800px){#large{height:auto}section{flex-wrap:wrap}.index{display:none}section div{min-width:190px}}
+</style>
+<main>
+<header>
+ <div class="location"><strong>余光</strong><small>TRACE 17　/　08 NOV 2010</small></div>
+ <a class="movie" href="index.html#facade">查看傍晚模式 ↗</a>
+ <nav aria-label="机位分组"><a href="#screening">地下室</a><a href="#living">一楼</a><a href="#stairs">二楼</a><a href="#front">屋外</a></nav>
+</header>
+<a id="open" href="period/screening.png" target="_blank" rel="noopener"><img id="large" alt="地下室影音区" src="period/screening.png"></a>
+<section>
+ <span class="index" id="count"></span>
+ <div aria-live="polite"><h1 id="title"></h1><a id="source" class="movie" target="_blank" rel="noopener noreferrer"></a><span id="text"></span></div>
+ <a id="original" target="_blank" rel="noopener">查看原图 ↗</a>
+ <button aria-label="上一张" id="prev">←</button><button aria-label="下一张" id="next">→</button>
+</section>
+<div id="roll" role="navigation" aria-label="全部机位"></div>
+<footer><span>万锦市　·　238 Helen Avenue　/　住宅复原，部分布局推定。外部资料可能涉及案件细节。</span><span>Godot 4.8 实机截图　·　1600 × 900　·　方向键切换</span><a href="../CREDITS.md">来源与范围 ↗</a></footer>
+</main>
+<script>
+const photos=[
+ [
+  "screening",
+  "地下室影音区",
+  "照片参照",
+  "从电视、音响架和皮座的相对位置对齐视角。色彩按低分辨率现场照片估计。",
+  "photo"
+ ],
+ [
+  "corner",
+  "靠墙的躺椅",
+  "照片参照",
+  "电视斜对着一排躺椅。保留展开的脚托、读物和地上两条毯子，画面外的坐席为补全。",
+  "photo"
+ ],
+ [
+  "seats",
+  "皮革与杯座",
+  "照片参照",
+  "分段靠背之间是宽扶手，黑色杯座向下凹。靠垫图案、褶皱及皮革质地为推定。",
+  "photo"
+ ],
+ [
+  "recliner",
+  "按摩椅和健身球",
+  "证词转述",
+  "勘查员的证词提及黑色按摩椅和健身球。所在墙面、相距多远及球的颜色均未确定。",
+  "lower"
+ ],
+ [
+  "lower",
+  "从楼梯看向后角",
+  "布局推定",
+  "根据对后角第二起居区的描述安排空间。现有资料不能确认侧墙长度和储藏间边界。",
+  "lower"
+ ],
+ [
+  "living",
+  "一楼电视间",
+  "证词转述",
+  "根据旁听者记录，将长短沙发相对摆放。电视机型、屏幕内容和靠垫颜色为模拟。",
+  "blog"
+ ],
+ [
+  "family",
+  "电视与过道",
+  "布局推定",
+  "从门厅一侧看向两组座位。房间尺寸、木柜和茶几的摆向均为推定。",
+  "blog"
+ ],
+ [
+  "basin",
+  "沙发前的水盆",
+  "证词转述",
+  "当晚有边看电视边泡脚的描述。盆的颜色、毛巾与茶几物品是根据生活习惯补足的。",
+  "blog"
+ ],
+ [
+  "table",
+  "厨房和餐桌",
+  "布局推定",
+  "木饰面地柜、瓷砖和日光灯为年代化设计。餐桌朝向和就餐人数没有可靠照片可比较。",
+  "home"
+ ],
+ [
+  "handbag",
+  "厨房里的手袋",
+  "证词转述",
+  "旁听记录提到厨房有一只手袋。游戏把它放在餐桌上，皮革颜色、五金和位置均为推定。",
+  "blog"
+ ],
+ [
+  "foyer",
+  "玄关",
+  "布局推定",
+  "从前门走向起居区，左侧可通车库。该处通行宽度和楼梯朝向按游戏空间安排。",
+  "court"
+ ],
+ [
+  "garage",
+  "车库内景",
+  "证词转述",
+  "庭审旁听记录提到两辆车。这里沿用游戏已有车型，车罩、车辆外观和位置为推定。",
+  "blog"
+ ],
+ [
+  "stairs",
+  "楼梯栏杆",
+  "案卷记载",
+  "案卷提及楼上走廊及栏杆。款式、颜色和照片墙均为设计补全。",
+  "court"
+ ],
+ [
+  "landing",
+  "二楼平台",
+  "案卷记载",
+  "卧室通过过道与楼梯平台相连。门间距、楼梯走向及走廊宽度不是实测数据。",
+  "court"
+ ],
+ [
+  "office",
+  "二楼书房",
+  "证词转述",
+  "按庭审旁听材料布置楼上的书房。临街窗和书桌的相对位置为推定。",
+  "study"
+ ],
+ [
+  "computer",
+  "桌面细节",
+  "年代推定",
+  "电脑有文字记录。液晶屏、有线键鼠、书刊、文件及台灯均按年代设计。",
+  "blog"
+ ],
+ [
+  "master",
+  "主卧",
+  "案卷记载",
+  "公开案卷记录了主卧被翻动的情况。双人床、窗帘与家具的具体摆位由场景设计补足。",
+  "court"
+ ],
+ [
+  "dresser",
+  "被翻动的抽屉",
+  "证词转述",
+  "旁听记录中提到主卧和牛仔裤。散落衣物、纸张与敞开的抽屉为推定。",
+  "blog"
+ ],
+ [
+  "upstairs",
+  "二楼侧卧",
+  "布局推定",
+  "三卧、书房与浴室的组合是游戏中的一种可能布局，公开房产页没有给出同期户型图。",
+  "home"
+ ],
+ [
+  "front",
+  "门廊与车库",
+  "外观参照",
+  "按公开的临街照片重建立面。夜景和门廊灯的明暗为模拟。",
+  "outer"
+ ],
+ [
+  "west",
+  "街道夜色",
+  "环境推定",
+  "游戏使用简化街区。车辆、灯色及路面状态不代表案发时的确切情形。",
+  "outer"
+ ]
+];
+const sources={
+ "court": "https://www.scc-csc.ca/pdf/case-documents/40839/FM020_Respondent_Appellant-Cross-Appeal_Jennifer-Pan.pdf#page=13",
+ "blog": "https://jenniferpantrial.wordpress.com/2014/12/06/crowns-closing-at-pan-trial-part-1-all-accused-are-guilty-beyond-a-reasonable-doubt/",
+ "photo": "https://jenniferpantrial.wordpress.com/2014/09/24/pan-on-the-stand-day-7-testimony-wraps-defense-case-for-pan-closed-co-accused-up-next/",
+ "lower": "https://jenniferpantrial.wordpress.com/2014/10/14/defence-for-mylvaganam-blood-and-scars/",
+ "study": "https://jenniferpantrial.wordpress.com/2014/09/",
+ "home": "https://www.redfin.ca/on/markham/238-Helen-Ave-L3R-1K1/home/150954592",
+ "outer": "https://torontolife.com/city/jennifer-pan-revenge/",
+ "video": "https://www.youtube.com/watch?v=CfnEO-6Ca7U",
+ "reporting": "https://time.com/6965523/6965523/",
+ "record": "https://www.minicounsel.ca/oca/2023/362"
+};
+const q=s=>document.getElementById(s), num=n=>String(n).padStart(2,'0');
+const roll=q('roll'), groups=[...document.querySelectorAll('nav a')];
+let current=0;
+for(const [i,[id,title]] of photos.entries()){
+ const a=document.createElement('a'),img=document.createElement('img'),idx=document.createElement('span');
+ a.href='#'+id;a.title=title;img.src='period/'+id+'.png';img.alt=title;idx.textContent=num(i+1);
+ a.append(img,idx);roll.append(a);
+}
+function show(){
+ current=Math.max(0,photos.findIndex(p=>p[0]===(location.hash.slice(1)||"screening")));
+ const [id,title,reference,detail,key]=photos[current], file='period/'+id+'.png';
+ q('large').src=file;q('large').alt=title;q('open').href=q('original').href=file;
+ q('title').textContent=title;q('text').textContent=detail;
+ q('source').textContent=reference+'　↗';q('source').href=sources[key];
+ q('count').textContent=num(current+1)+' / '+num(photos.length);
+ document.title=title+' · 余光 2010 住宅复原';
+ for(const [i,item] of Array.from(roll.children).entries())item.setAttribute('aria-current',String(i===current));
+ const group=current<5?0:current<12?1:current<19?2:3;
+ groups.forEach((a,i)=>a.setAttribute('aria-current',String(i===group)));
+ const target=roll.children[current];roll.scrollLeft=target.offsetLeft-roll.offsetLeft-(roll.clientWidth-target.offsetWidth)/2;
+}
+function step(d){location.hash=photos[(current+d+photos.length)%photos.length][0]}
+q('prev').onclick=()=>step(-1);q('next').onclick=()=>step(1);
+window.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
+});
+window.addEventListener('hashchange',show);window.addEventListener('resize',show);show();
+</script>
+</html>

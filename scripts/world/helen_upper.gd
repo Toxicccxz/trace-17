@@ -1,6 +1,6 @@
 extends RefCounted
-## Fictional upper storey. The hall connects all three bedrooms and the bath
-## to a single open landing. World-space dimensions stay in metres.
+## Inferred room dimensions. Separate upper study facing the street,
+## three bedrooms, bath and an open stair landing. World units are metres.
 const F := 3.20
 const TOP := 5.80
 const T := .12
@@ -40,6 +40,13 @@ func build(root: Node3D, kit_: HouseKit) -> void:
 	_structure()
 	_rails()
 	_rooms()
+	var shell := b
+	b = MeshBuilder.new()
+	b.collide = false
+	_workstation()
+	_denim()
+	b.commit(home,"UpperFurnishings")
+	b = shell
 	_curtains()
 	_bath()
 	_lights()
@@ -81,7 +88,12 @@ func _structure() -> void:
 	kit.b = b
 	_wall(Vector2(-6.8,REAR),Vector2(6.8,REAR),[-.22,2.28],clay,sage,-1.)
 	_wall(Vector2(1.02,-1.80),Vector2(1.02,REAR-.06),[],sage,mist)
-	_wall(Vector2(-6.8,FRONT),Vector2(1.08,FRONT),[-.22],mist,clay)
+	# Keep the bedroom door opposite the primary bedroom. An offset return
+	# lets both front rooms open directly off the landing, each with a sash.
+	_wall(Vector2(-6.8,FRONT),Vector2(1.08,FRONT),[-1.62,-.22],mist,clay)
+	_wall(Vector2(-.96,FRONT+.06),Vector2(-.96,10.02),[],sage,mist)
+	_wall(Vector2(-2.76,10.08),Vector2(-.9,10.08),[],mist,sage)
+	_wall(Vector2(-2.70,10.14),Vector2(-2.70,13.80),[],sage,mist)
 	_wall(Vector2(1.02,FRONT+.06),Vector2(1.02,13.80),[],mist,clay)
 	_wall(Vector2(BATH,REAR+.06),Vector2(BATH,FRONT-.06),[6.12],mist,clay)
 	kit.b = old
@@ -167,13 +179,11 @@ func _rooms() -> void:
 	# uses common textile meshes but each room has its own width, finish and dye.
 	_bed(Vector3(-3.79,F,4.018),180.,1.10,Color("a59a87"),Color("665846"))
 	_bed(Vector3(1.13,F,.15),90.,.82,Color("45586a"),Color("778787"))
-	_bed(Vector3(-3.68,F,8.247),0.,.94,Color("8a7775"),Color("594f56"))
+	_bed(Vector3(-2.59,F,11.97),90.,.84,Color("8a7775"),Color("594f56"))
 	_cabinet(Vector3(.92,F,.12),-90.,2.34,walnut)
 	_cabinet(Vector3(6.75,F,2.93),-90.,1.78,ivory)
-	_cabinet(Vector3(.92,F,10.93),-90.,2.01,ash)
-	_cabinet(Vector3(-1.64,F,8.05),180.,1.02,ivory)
+	_cabinet(Vector3(.92,F,11.79),-90.,1.88,ash)
 	_desk(Vector3(4.47,F,-1.66),0.)
-	_desk(Vector3(-.90,F,13.66),180.)
 	_desk(Vector3(6.67,F,5.79),-90.)
 	# Over the landing console, the framed prints face the stairs.
 	art._frame(Vector3(3.94,4.77,4.18),0.,Vector2(.54,.71),11306)
@@ -182,23 +192,26 @@ func _rooms() -> void:
 	art._frame(Vector3(1.081,4.78,10.43),90.,Vector2(.72,1.03),441104)
 	art._frame(Vector3(1.081,4.78,11.56),90.,Vector2(.82,.64),435883)
 	art._frame(Vector3(-3.79,5.0,4.058),180.,Vector2(1.00,.63),11311)
-	art._frame(Vector3(-3.67,4.99,8.201),0.,Vector2(.90,.62),11227)
+	art._frame(Vector3(-4.49,4.77,8.201),0.,Vector2(.87,.62),11227)
+	art._frame(Vector3(-2.639,4.99,11.97),90.,Vector2(.85,.62),11311)
+	art._frame(Vector3(-2.761,4.78,11.39),-90.,Vector2(.64,.78),11322)
 	art._frame(Vector3(3.41,4.74,4.059),180.,Vector2(.74,.60),435883)
 	_console(Vector3(4.31,F,4.22),0.,1.58)
-	_console(Vector3(-2.35,F,-1.71),0.,1.55)
-	_console(Vector3(-4.47,F,13.66),180.,1.51)
+	_console(Vector3(-2.35,F,-1.71),0.,1.55,true)
+	_console(Vector3(-4.47,F,8.23),0.,1.51)
 	Props.spawn(home,"ArmChair_01",Vector3(-5.74,F,-.84),Vector3(0,34,0),.98)
 	Props.spawn(home,"Ottoman_01",Vector3(-5.02,F,.11),Vector3(0,14,0),.9)
 	Props.spawn(home,"side_table_01",Vector3(-4.61,F,-1.24),Vector3(0,-9,0),.9)
-	Props.spawn(home,"ArmChair_01",Vector3(-5.71,F,12.74),Vector3(0,141,0),.92)
-	Props.spawn(home,"wooden_bookshelf_worn",Vector3(-6.45,F,9.1),Vector3(0,90,0),.91)
-	Props.spawn(home,"book_encyclopedia_set_01",Vector3(-2.43,F+.874,-1.52),Vector3(0,-4,0),.61,[],false)
+	Props.spawn(home,"ArmChair_01",Vector3(-6.04,F,11.50),Vector3(0,64,0),.89)
+	Props.spawn(home,"wooden_bookshelf_worn",Vector3(-6.45,F,9.25),Vector3(0,90,0),.91)
+	Props.spawn(home,"book_encyclopedia_set_01",Vector3(-4.48,F+.874,8.45),Vector3(0,-4,0),.61,[],false)
 	Props.spawn(home,"potted_plant_02",Vector3(.23,F,-1.26),Vector3(0,39,0),.83)
 	Props.spawn(home,"potted_plant_02",Vector3(1.81,F,13.12),Vector3(0,-36,0),.85)
 	Props.spawn(home,"wooden_bookshelf_worn",Vector3(4.89,F,3.73),Vector3(0,180,0),.91)
 	# A narrow woven runner picks out the landing without snagging the capsule.
 	_rug(Vector3(.12,F+.005,6.14),Vector2(1.46,4.33),90.)
 	_rug(Vector3(-3.65,F+.005,1.43),Vector2(3.40,2.13),0.)
+	_rug(Vector3(-4.52,F+.008,10.43),Vector2(2.37,1.52),0.)
 
 
 func _rug(pos: Vector3, dims: Vector2, yaw: float) -> void:
@@ -324,7 +337,7 @@ func _desk(at: Vector3, yaw: float) -> void:
 	b.xf = Transform3D.IDENTITY
 
 
-func _console(at: Vector3, yaw: float, w: float) -> void:
+func _console(at: Vector3, yaw: float, w: float, disturbed := false) -> void:
 	b.xf = Transform3D(Basis(Vector3.UP,deg_to_rad(yaw)),at)
 	b.bbox(walnut,Vector3(0,.469,.214),Vector3(w,.76,.4),Basis.IDENTITY,Color.WHITE,.008)
 	b.bbox(ash,Vector3(0,.857,.223),Vector3(w+.033,.033,.426),Basis.IDENTITY,Color.WHITE,.006)
@@ -332,9 +345,23 @@ func _console(at: Vector3, yaw: float, w: float) -> void:
 		b.box(walnut,Vector3((w*.5-.076)*d,.049,.205),Vector3(.049,.104,.368))
 		for row in 3:
 			var c := Vector3(d*w*.242,.233+row*.231,.423)
+			if disturbed and ((row == 2 and d > 0) or (row == 1 and d < 0)):
+				var depth := .319 if d > 0 else .143
+				b.box(hairline,c,Vector3(w*.47,.212,.02))
+				b.box(ash,c+Vector3(0,-.084,depth*.5),Vector3(w*.46,.012,depth))
+				for edge: float in [-1.,1.]:
+					b.box(ash,c+Vector3(edge*w*.222,-.011,depth*.5),Vector3(.014,.154,depth))
+				if d > 0:
+					_papers(c+Vector3(-.136,-.078,.158),-.07)
+					art._stack(b.xf*(c+Vector3(.12,-.077,.159)),[41,13,24],.053)
+				c.z += depth
 			b.bbox(ash,c,Vector3(w*.48,.222,.027),Basis.IDENTITY,Color.WHITE,.004)
 			b.bbox(brass,c+Vector3(0,0,.036),Vector3(.145,.014,.028),Basis.IDENTITY,Color.WHITE,.005)
 	_solid(Vector3(0,.44,.22),Vector3(w,.88,.44))
+	if disturbed:
+		_solid(Vector3(.36,.67,.59),Vector3(.72,.19,.319))
+		_papers(Vector3(-.044,.874,.208),.22)
+		_papers(Vector3(-.448,.002,.93),-.51)
 	art._display(home,Art.VASE,b.xf*Vector3(.49,.874,.21),.86,deg_to_rad(yaw)+.23)
 	art._stack(b.xf*Vector3(-.484,.874,.227),[75,2,13],deg_to_rad(yaw)-.085)
 	b.xf = Transform3D.IDENTITY
@@ -475,7 +502,7 @@ func _lights() -> void:
 		sky.shadow_bias = .029
 		sky.shadow_normal_bias = .59
 		_mount(sky,9.7)
-	for spec in [[-3.38,1.435,.142],[3.97,1.21,.161],[-3.56,10.74,.152],
+	for spec in [[-3.38,1.435,.142],[3.97,1.21,.161],[-4.41,10.74,.152],[-.88,11.70,.133],
 			[.08,6.13,.295],[4.31,8.585,.286],[-4.6,6.13,.24]]:
 		var at := Vector3(spec[0],TOP-.106,spec[1])
 		b.cylinder(brass,at+Vector3.UP*.077,.191,.029,40)
@@ -484,3 +511,202 @@ func _lights() -> void:
 		b.cylinder(brass,at-Vector3.UP*.012,.025,.015,24)
 		_light(at-Vector3.UP*.153,Color("ffe2c4"),spec[2],4.25)
 	_light(Vector3(-3.65,F+2.08,4.45),Color("e2edff"),.33,3.8)
+
+
+# The period equipment is a reconstruction. No personal records or readable
+# screen contents are reproduced. The desk faces the left street window.
+func _workstation() -> void:
+	var graphite := Mats.solid(Color("242427"),.36,.09)
+	var rubber := Mats.solid(Color("131417"),.71)
+	var trim := Mats.solid(Color("83858a"),.34,.48)
+	var standby := Mats.solid(Color("e78935"),.35,0.,{"emit":Color("ff7228"),"energy":1.1})
+	var glass := Mats.solid(Color("1c2225"),.28,.24,{"clearcoat":.21})
+	var inset := Mats.solid(Color("404044"),.58)
+	var face := Basis(Vector3.RIGHT,PI*.5)
+	b.xf = Transform3D(Basis(Vector3.UP,PI),Vector3(-4.44,F+.003,13.57))
+	# Unequal pedestal desk. One side has a pull-out stationery drawer.
+	_solid(Vector3(0,.38,.37),Vector3(1.88,.76,.76))
+	b.bbox(walnut,Vector3(0,.737,.37),Vector3(1.88,.046,.76),Basis.IDENTITY,Color.WHITE,.006)
+	b.bbox(ash,Vector3(0,.731,.751),Vector3(1.868,.029,.008),Basis.IDENTITY,Color.WHITE,.003)
+	b.box(walnut,Vector3(.20,.47,.065),Vector3(1.36,.406,.021))
+	for x: float in [-.876,-.459,.876]:
+		b.box(walnut,Vector3(x,.36,.36),Vector3(.031,.716,.66))
+		b.box(rubber,Vector3(x,.006,.36),Vector3(.035,.012,.64))
+	b.box(hairline,Vector3(-.667,.385,.355),Vector3(.41,.656,.635))
+	for h: float in [.184,.39,.598]:
+		b.bbox(ash,Vector3(-.667,h,.68),Vector3(.373,.2,.026),Basis.IDENTITY,Color.WHITE,.003)
+		b.bbox(brass,Vector3(-.667,h,.713),Vector3(.147,.012,.015),Basis.IDENTITY,Color.WHITE,.004)
+		for x: float in [-.721,-.613]:
+			b.cylinder(brass,Vector3(x,h,.69),.006,.024,10,face)
+	# ATX case in the leg well, optical drive, reader slots and front USB pair.
+	var tower := Vector3(.701,.233,.451)
+	b.box(rubber,Vector3(.701,.005,.451),Vector3(.187,.01,.462))
+	b.bbox(graphite,tower,Vector3(.203,.448,.493),Basis.IDENTITY,Color.WHITE,.009)
+	b.bbox(trim,tower+Vector3(0,0,.246),Vector3(.199,.443,.019),Basis.IDENTITY,Color.WHITE,.007)
+	for i in 2:
+		var drive := tower+Vector3(0,.168-.047*i,.258)
+		b.bbox(graphite,drive,Vector3(.167,.043,.01),Basis.IDENTITY,Color.WHITE,.003)
+		b.box(rubber,drive+Vector3(0,.005,.006),Vector3(.142,.018,.003))
+		b.box(trim,drive+Vector3(.058,-.013,.007),Vector3(.015,.005,.004))
+	for i in 17:
+		b.box(rubber,tower+Vector3(0,-.181+i*.006,.257),Vector3(.148,.003,.003))
+	b.cylinder(graphite,tower+Vector3(0,.017,.254),.018,.009,28,face)
+	b.cylinder(trim,tower+Vector3(0,.017,.263),.014,.002,28,face)
+	for d: float in [-1.,1.]:
+		b.box(rubber,tower+Vector3(.017*d,-.038,.256),Vector3(.016,.007,.003))
+	# Heavy 5:4 LCD with a swivelling foot, silver lower chin and two speakers.
+	var base := Vector3(.046,.761,.231)
+	b.cylinder(rubber,base,.128,.018,36,Basis.from_scale(Vector3(1.11,1,.8)))
+	b.cylinder(graphite,base+Vector3.UP*.018,.108,.009,36,Basis.IDENTITY,Color.WHITE,true,true,.092)
+	b.bbox(graphite,base+Vector3(0,.119,-.044),Vector3(.091,.205,.06),Basis.IDENTITY,Color.WHITE,.01)
+	var centre := base+Vector3(0,.257,.013)
+	b.bbox(graphite,centre,Vector3(.432,.367,.071),Basis.IDENTITY,Color.WHITE,.009)
+	b.bbox(rubber,centre+Vector3(0,.009,.036),Vector3(.389,.315,.005),Basis.IDENTITY,Color.WHITE,.002)
+	b.box(glass,centre+Vector3(0,.009,.039),Vector3(.379,.303,.002))
+	b.bbox(trim,centre+Vector3(0,-.166,.036),Vector3(.42,.023,.006),Basis.IDENTITY,Color.WHITE,.002)
+	for i in 5:
+		b.cylinder(graphite,centre+Vector3(.093+.016*i,-.166,.039),.004,.002,12,face)
+	b.cylinder(standby,centre+Vector3(.177,-.166,.039),.002,.002,10,face)
+	for d: float in [-1.,1.]:
+		var sp := base+Vector3(.296*d,.099,.013)
+		b.bbox(graphite,sp,Vector3(.086,.198,.109),Basis.IDENTITY,Color.WHITE,.009)
+		for row: float in [-.026,.047]:
+			var p := sp+Vector3(0,row,.054)
+			var radius := .032 if row < 0 else .017
+			b.cylinder(trim,p,radius,.004,24,face)
+			b.cylinder(rubber,p+Vector3.BACK*.004,radius-.003,.003,24,face)
+			b.cylinder(inset,p+Vector3.BACK*.007,radius*.395,.004,20,face)
+		b.cylinder(trim,sp+Vector3(.02,-.076,.053),.01,.009,20,face)
+	# Wired keyboard with separate function row, navigation block and keypad.
+	var deck := b.xf
+	b.xf = deck*Transform3D(Basis(Vector3.UP,-.074),Vector3(.035,.761,.574))
+	b.bbox(rubber,Vector3(0,.009,0),Vector3(.455,.018,.163),Basis.IDENTITY,Color.WHITE,.006)
+	for row in 6:
+		for col in 23:
+			if col == 15 or col == 18: continue
+			if row == 0 and col in [1,6,11,20,21,22]: continue
+			if row == 5 and col in [5,6,7,8,9]: continue
+			var space := row == 5 and col == 4
+			var pos := Vector3(-.21+.019*col+(.0475 if space else 0.),.022,-.063+.023*row+(.009 if row>0 else 0.))
+			b.bbox(inset,pos,Vector3(.112 if space else .017,.009,.018),Basis.IDENTITY,Color.WHITE,.0014)
+			if not space: b.box(trim,pos+Vector3(-.003,.0046,-.004),Vector3(.0034,.0004,.0022))
+	b.xf = deck
+	b.bbox(inset,Vector3(.408,.763,.538),Vector3(.238,.006,.251),Basis.IDENTITY,Color.WHITE,.003)
+	var mouse := SphereMesh.new()
+	mouse.radial_segments = 20
+	mouse.rings = 10
+	b.append_arrays(graphite,mouse.get_mesh_arrays(),Transform3D(Basis.from_scale(Vector3(.063,.048,.111)),Vector3(.387,.779,.549)))
+	b.bbox(rubber,Vector3(.387,.801,.535),Vector3(.005,.01,.023),Basis.IDENTITY,Color.WHITE,.002)
+	_cord(rubber,Vector3(.387,.782,.501),Vector3(.43,.773,.353),Vector3(.432,.781,.422),Vector3(.462,.767,-.05))
+	_cord(rubber,Vector3(.039,.775,.497),Vector3(.108,.775,.357),Vector3(.371,.76,.424),Vector3(.462,.767,-.05))
+	_cord(rubber,Vector3(.462,.767,-.05),Vector3(.556,.288,-.21),Vector3(.716,.027,-.128),Vector3(.707,.135,.204))
+	_cord(rubber,Vector3(.057,.926,.19),Vector3(.064,.623,-.37),Vector3(.467,.107,-.126),Vector3(.713,.218,.204))
+	_papers(Vector3(-.531,.761,.493),-.174)
+	art._stack(deck*Vector3(.683,.761,.297),[2,49,8],PI-.11)
+	art._display(home,Art.NOTES,deck*Vector3(.71,.761,.583),.89,PI+.18,["binder_notebook_closed"])
+	_table_lamp(Vector3(-.713,.761,.197))
+	_office_chair(deck,graphite,rubber)
+	b.xf = Transform3D.IDENTITY
+
+
+func _cord(mat: Material, a: Vector3, c1: Vector3, c2: Vector3, end: Vector3) -> void:
+	var p := a
+	for k in range(1,21):
+		var q := a.bezier_interpolate(c1,c2,end,k/20.)
+		b.beam(mat,p,q,.003,.003)
+		p = q
+
+
+func _office_chair(deck: Transform3D, frame: Material, rubber: Material) -> void:
+	var cloth := Mats.pbr("cotton_jersey",.32,Color("555958"),{"normal":.68})
+	var turn := deck*Transform3D(Basis(Vector3.UP,-.37),Vector3(-.092,0,1.186))
+	b.xf = turn
+	_solid(Vector3(0,.365,.042),Vector3(.59,.674,.59))
+	b.cylinder(frame,Vector3(0,.067,0),.052,.211,22)
+	b.cylinder(steel,Vector3(0,.274,0),.025,.123,20)
+	for k in 5:
+		b.xf = turn*Transform3D(Basis(Vector3.UP,k*TAU/5.),Vector3.ZERO)
+		b.beam(frame,Vector3(0,.115,0),Vector3(0,.076,.301),.048,.036)
+		b.cylinder(frame,Vector3(0,.028,.293),.016,.052,12)
+		for x: float in [-.02,.004]:
+			b.cylinder(rubber,Vector3(x,.027,.285),.028,.016,16,Basis(Vector3.BACK,-PI*.5))
+	b.xf = turn
+	b.bbox(frame,Vector3(0,.398,0),Vector3(.487,.073,.456),Basis.IDENTITY,Color.WHITE,.032)
+	b.bbox(cloth,Vector3(0,.455,-.006),Vector3(.489,.085,.483),Basis.IDENTITY,Color.WHITE,.037)
+	b.beam(frame,Vector3(0,.377,.221),Vector3(0,.845,.34),.125,.046)
+	for d: float in [-1.,1.]:
+		b.beam(frame,Vector3(d*.19,.388,.128),Vector3(d*.276,.623,.077),.033,.066)
+		b.bbox(frame,Vector3(d*.28,.647,.025),Vector3(.059,.045,.328),Basis.IDENTITY,Color.WHITE,.018)
+	b.bbox(frame,Vector3(0,.807,.306),Vector3(.446,.408,.093),Basis(Vector3.RIGHT,.152),Color.WHITE,.04)
+	b.bbox(cloth,Vector3(0,.81,.258),Vector3(.433,.39,.085),Basis(Vector3.RIGHT,.152),Color.WHITE,.037)
+
+
+func _papers(at: Vector3, angle: float) -> void:
+	var old := b.xf
+	var paper := Mats.solid(Color("e9e4d8"),.86)
+	var ink := Mats.solid(Color("565a63"),.84)
+	for i in 3:
+		b.xf = old*Transform3D(Basis(Vector3.UP,angle+.038*i),at+Vector3(-.007*i,.0018*i,.002*i))
+		b.box(paper,Vector3(0,.0009,0),Vector3(.216,.0018,.279))
+	b.box(ink,Vector3(-.046,.0021,-.106),Vector3(.086,.0004,.008))
+	for i in 19:
+		if i == 4 or i == 12: continue
+		var width := .166 - .007*(i*3%5)
+		if i == 3 or i == 11: width = .067
+		b.box(ink,Vector3(-.088+width*.5,.0021,-.081+.01*i),Vector3(width,.0004,.0019))
+	b.xf = old
+
+
+# Jeans near the primary dresser. Two independent legs continue the same
+# folded yoke at the crotch. A pair of raised patch pockets follows the cloth.
+func _denim() -> void:
+	var denim := Mats.pbr("cotton_jersey",.246,Color("445774"),{"normal":.88,"double":true})
+	var faded := Mats.pbr("cotton_jersey",.235,Color("596b82"),{"normal":.75,"double":true})
+	var thread := Mats.solid(Color("b89362"),.83)
+	var edge := Mats.solid(Color("263347"),.92)
+	b.xf = Transform3D(Basis(Vector3.UP,-.29),Vector3(-2.123,F+.001,-.72))
+	for d: float in [-1.,1.]:
+		for j in 66:
+			var v := j/66.
+			var w := (j+1)/66.
+			for i in 11:
+				var u := i/11.
+				var s := (i+1)/11.
+				var p := _fold(u,v,d)
+				var q := _fold(s,v,d)
+				var r := _fold(s,w,d)
+				var t := _fold(u,w,d)
+				b.quad(faded if j<3 or j>63 else denim,p,q,r,t,Vector3.UP)
+				if j==0 or j==65:
+					var a := p if j==0 else t
+					var z := q if j==0 else r
+					b.quad(edge,a,z,Vector3(z.x,0,z.z),Vector3(a.x,0,a.z),Vector3.FORWARD if j==0 else Vector3.BACK)
+				if i==0 or i==10:
+					var a := q if i==10 else p
+					var z := r if i==10 else t
+					b.quad(edge,a,z,Vector3(z.x,0,z.z),Vector3(a.x,0,a.z),Vector3.RIGHT*d if i==10 else Vector3.LEFT*d)
+			b.beam(thread,_fold(.959,v,d)+Vector3.UP*.001,_fold(.959,w,d)+Vector3.UP*.001,.0013,.0014)
+		for i in 9:
+			var a := .21+i*.069
+			var z := a+.069
+			var p := _fold(a,.10,d)+Vector3.UP*.005
+			var q := _fold(z,.10,d)+Vector3.UP*.005
+			var r := _fold(z,.231-absf(z-.52)*.081,d)+Vector3.UP*.006
+			var t := _fold(a,.231-absf(a-.52)*.081,d)+Vector3.UP*.006
+			b.quad(faded,p,q,r,t,Vector3.UP)
+			b.beam(thread,p,q,.0015,.0015)
+			b.beam(thread,t,r,.0015,.0015)
+		for u: float in [.21,.83]:
+			b.cylinder(brass,_fold(u,.10,d)+Vector3.UP*.004,.0035,.003,8)
+			b.beam(denim,_fold(u,0,d)+Vector3.UP*.005,_fold(u,.055,d)+Vector3.UP*.005,.016,.004)
+	b.xf = Transform3D.IDENTITY
+
+
+func _fold(u: float, v: float, d: float) -> Vector3:
+	var bend := smoothstep(.267,.95,v)
+	var x := d*(.221*u + bend*(.174+.036*d-.087*u))+.034*sin(v*11.)*bend
+	var z := v*(.933+.046*d*bend)+.012*d*u*cos(v*12.)
+	var wrinkle := sin(v*58.+d*u*4.)+.42*cos(v*93.+u*8.)
+	var knee := exp(-pow((v-.61)*8.,2.))
+	var y := .022+.006*sin(u*TAU+d*v*5.)+(.004+.009*knee)*wrinkle+.021*knee
+	return Vector3(x,y,z)

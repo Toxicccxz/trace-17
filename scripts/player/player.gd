@@ -132,6 +132,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact"):
 		if _target and is_instance_valid(_target):
 			_target.interact(self)
+		elif Game.reconstruction and captured():
+			hud.record_room(global_position)
 
 
 func _physics_process(delta: float) -> void:

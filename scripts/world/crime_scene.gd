@@ -23,7 +23,7 @@ func build(root_: Node3D, hud_: Node) -> void:
 	bn.collide = false
 	_living_room()
 	if Game.yield_build(): await root.get_tree().process_frame
-	_kitchen()
+	await _kitchen()
 	if Game.yield_build(): await root.get_tree().process_frame
 	_bedroom()
 	if Game.yield_build(): await root.get_tree().process_frame
@@ -37,9 +37,12 @@ func build(root_: Node3D, hud_: Node) -> void:
 	if Game.yield_build(): await root.get_tree().process_frame
 	b.commit(root, "Furnishings", true)
 	bn.commit(root, "Details", true)
-	await _decals()
-	await _tape()
-	_evidence()
+	if Game.reconstruction:
+		hud.total_evidence = 12
+	else:
+		await _decals()
+		await _tape()
+		_evidence()
 
 
 func _prop(id: String, pos: Vector3, rot := Vector3.ZERO, scl := 1.0, keep: Array = [], collide := true) -> Node3D:
@@ -63,6 +66,7 @@ func _fine_details() -> void:
 		"led": Mats.solid(Color.WHITE, 0.35, 0.0, {"emit": Color(1, 0.98, 0.92), "energy": 7.0})
 	}
 	for section in ["foyer", "curtains", "lights", "evidence", "private_rooms"]:
+		if section in ["evidence","lights"] and Game.reconstruction: continue
 		var scene: PackedScene = load("res://assets/trace_interiors/%s.glb" % section)
 		var model := scene.instantiate()
 		model.name = "Interior_" + section
@@ -86,6 +90,12 @@ func _fine_details() -> void:
 	body.position = Vector3(-0.56, FL + 0.413, 3.385)
 	root.add_child(body)
 	# 布罩内的散射光不投射支架硬阴影。
+	if Game.reconstruction:
+		# Indirect return from the light-painted ceiling, with no extra highlights.
+		var fill := _omni(Vector3(-3.9,2.71,5.61),Color("ffecdb"),.183,4.65,false)
+		fill.light_specular = 0.
+		var corridor := _omni(Vector3(1.75,2.39,6.51),Color("eedacc"),.19,2.99,false)
+		corridor.light_specular = 0.
 	_omni(Vector3(-1.044, 1.765, 3.41), Color(1.0, 0.66, 0.39), 0.42, 2.25, false)
 
 
@@ -93,34 +103,38 @@ func _fine_details() -> void:
 
 func _living_room() -> void:
 	preload("res://scripts/world/lounge.gd").new().build(root)
-	_prop("Television_01", Vector3(-6.5, FL + 0.95, 5.35), Vector3(0, 90, 0), 1.0, [], false)
-	# 电视雪花屏
-	var scr := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.4, 0.3)
-	scr.mesh = qm
-	scr.material_override = Mats.shader_mat("res://shaders/tv_static.gdshader")
-	scr.position = Vector3(-6.255, FL + 0.95 + 0.25, 5.35)
-	scr.rotation_degrees = Vector3(0, 90, 0)
-	root.add_child(scr)
-	_prop("book_encyclopedia_set_01", Vector3(-6.43, FL + 0.95, 5.88), Vector3(0, 90, 0), 0.68, [], false)
-	_prop("mantel_clock_01", Vector3(-6.45, FL + 0.95, 4.85), Vector3(0, 77, 0), 0.5, [], false)
-	preload("res://scripts/world/sofa.gd").new().build(root)
-	# 翻倒的扶手椅（仰面倒地）
-	_prop("ArmChair_01", Vector3(-5.55, FL + 0.385, 7.05), Vector3(-90, 35, 0))
-	_prop("Ottoman_01", Vector3(-3.7, FL, 7.05), Vector3(0, 22, 0))
-	_floor_lamp_fallen(Vector3(-3.027, FL, 7.023), -66.0)
+	if Game.reconstruction:
+		preload("res://scripts/world/television_room.gd").new().build(root,bn)
+	else:
+		_prop("Television_01", Vector3(-6.5, FL + 0.95, 5.35), Vector3(0, 90, 0), 1.0, [], false)
+		# 电视雪花屏
+		var scr := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.4, 0.3)
+		scr.mesh = qm
+		scr.material_override = Mats.shader_mat("res://shaders/tv_static.gdshader")
+		scr.position = Vector3(-6.255, FL + 0.95 + 0.25, 5.35)
+		scr.rotation_degrees = Vector3(0, 90, 0)
+		root.add_child(scr)
+		_prop("book_encyclopedia_set_01", Vector3(-6.43, FL + 0.95, 5.88), Vector3(0, 90, 0), 0.68, [], false)
+		_prop("mantel_clock_01", Vector3(-6.45, FL + 0.95, 4.85), Vector3(0, 77, 0), 0.5, [], false)
+		preload("res://scripts/world/sofa.gd").new().build(root)
+		# 翻倒的扶手椅（仰面倒地）
+		_prop("ArmChair_01", Vector3(-5.55, FL + 0.385, 7.05), Vector3(-90, 35, 0))
+		_prop("Ottoman_01", Vector3(-3.7, FL, 7.05), Vector3(0, 22, 0))
+		_floor_lamp_fallen(Vector3(-3.027, FL, 7.023), -66.0)
 	_prop("wooden_bookshelf_worn", Vector3(-2.42, FL, 7.47), Vector3(0, 180, 0))
 	_prop("book_encyclopedia_set_01", Vector3(-2.5, FL + 0.06, 7.45), Vector3(0, 180, 0), 1.0, [], false)
-	_prop("potted_plant_02", Vector3(-6.3, FL, 7.35), Vector3(0, 30, 0), 0.9)
+	_prop("potted_plant_02", Vector3(-4.89 if Game.reconstruction else -6.3, FL, 7.35), Vector3(0, 30, 0), 0.9)
 	var pendant := _prop("modern_ceiling_lamp_01", Vector3(-4.55, CEIL_Y - 0.57, 5.5), Vector3.ZERO, 0.6, [], false)
 	Props.set_shadows(pendant, false)
 	bn.cylinder(Mats.solid(Color(0.14, 0.13, 0.11), 0.5), Vector3(-4.55, 2.727, 5.5), 0.005, 0.27, 12)
-	# 铝制棒球棒
-	var bat := _prop("baseball_bat", Vector3(-3.05, FL + 0.035, 3.72), Vector3(0, 28, 90), 1.0, [], false)
-	# 血迹贴花只投到第 1 图层。球棒压在血泊上，不应被整片染红。
-	for part in bat.find_children("*", "MeshInstance3D", true, false):
-		(part as MeshInstance3D).layers = 2
+	if not Game.reconstruction:
+		# 铝制棒球棒
+		var bat := _prop("baseball_bat", Vector3(-3.05, FL + 0.035, 3.72), Vector3(0, 28, 90), 1.0, [], false)
+		# 血迹贴花只投到第 1 图层。球棒压在血泊上，不应被整片染红。
+		for part in bat.find_children("*", "MeshInstance3D", true, false):
+			(part as MeshInstance3D).layers = 2
 	# 碎屏手机、撞落的相框与茶几上的物件均在 evidence.glb 中。
 	# 地毯
 	var rug := Mats.shader_mat("res://shaders/rug.gdshader", {
@@ -174,7 +188,7 @@ func _floor_lamp_fallen(pos: Vector3, yaw: float) -> void:
 # ------------------------------------------------------------------ 厨房 / 餐厅
 
 func _kitchen() -> void:
-	preload("res://scripts/world/kitchen.gd").new().build(root)
+	await preload("res://scripts/world/kitchen.gd").new().build(root)
 
 
 func _bedroom() -> void:
@@ -213,14 +227,15 @@ func _study() -> void:
 	for x in [4.95, 6.25]:
 		b.box(desk, Vector3(x, FL + 0.36, 3.97), Vector3(0.05, 0.72, 0.62))
 	_prop("dining_chair_02", Vector3(5.5, FL, 4.7), Vector3(0, 165, 0))
-	# 笔记本电脑（屏幕亮着）
+	if Game.reconstruction:
+		_prop("book_encyclopedia_set_01",Vector3(5.15,1.26,3.87),Vector3(0,-8,0),.72,[],false)
+	# Laptop screen and keycaps in private_rooms.glb need the chassis in both modes.
 	var dark := Mats.solid(Color(0.08, 0.08, 0.09), 0.35, 0.6)
 	var screen := Mats.solid(Color(0.1, 0.12, 0.15), 0.1, 0.0, {"emit": Color(0.55, 0.7, 0.95), "energy": 1.4})
 	bn.box(dark, Vector3(5.5, FL + 0.77, 4.05), Vector3(0.34, 0.016, 0.24))
 	var sb := Basis(Vector3.RIGHT, deg_to_rad(-15))
 	bn.box(dark, Vector3(5.5, FL + 0.88, 3.92), Vector3(0.34, 0.23, 0.01), sb)
 	bn.box(screen, Vector3(5.5, FL + 0.88, 3.927), Vector3(0.31, 0.2, 0.004), sb)
-	# 台灯
 	var brass := Mats.solid(Color(0.5, 0.42, 0.28), 0.3, 1.0)
 	bn.cylinder(brass, Vector3(6.1, FL + 0.76, 3.8), 0.07, 0.02, 16)
 	bn.cylinder(brass, Vector3(6.1, FL + 0.76, 3.8), 0.012, 0.42, 8)
@@ -264,9 +279,9 @@ func _lights() -> void:
 	bn.box(bulb, Vector3(3.7, 2.625, 3.39), Vector3(0.744, 0.055, 0.044))
 	_omni(Vector3(3.7, 2.58, 3.23), Color(0.88, 0.95, 1.0), 0.73, 4.1, true)
 	# 客厅吊灯（暖）
-	_omni(Vector3(-4.55, 2.33, 5.5), Color(1.0, 0.80, 0.61), 0.126, 4.35, true)
+	_omni(Vector3(-4.55, 2.33, 5.5), Color(1.0, 0.80, 0.61), 0.432 if Game.reconstruction else 0.126, 4.35, true)
 	# 电视雪花光
-	_omni(Vector3(-5.95, FL + 1.2, 5.35), Color(0.7, 0.8, 1.0), 0.081, 3.3, false, "tv")
+	_omni(Vector3(-5.55, FL + 1.2, 6.39) if Game.reconstruction else Vector3(-5.95, FL + 1.2, 5.35), Color(0.7, 0.8, 1.0), 0.081, 3.3, false, "tv")
 	# 橱柜底边的暖光只照亮台面，不干扰酒杯和后门。
 	for x in [-6.395, -2.73]:
 		bn.box(rim,Vector3(x,1.932,-1.586),Vector3(0.63,0.023,0.089))
@@ -303,9 +318,9 @@ func _lights() -> void:
 	# 门廊灯具及门牌由 HeroHouse 装配。
 	_omni(Vector3(3.92,2.13,14.36), Color(1.0, 0.75, 0.48), 1.2, 6.5, true)
 	# 刑侦组的便携照明灯：室内照向血泊，室外照向前门
-	_tripod_light(Vector3(-0.55, FL, 6.9), Vector3(-4.0, FL, 4.1), 0.64)
+	if not Game.reconstruction: _tripod_light(Vector3(-0.55, FL, 6.9), Vector3(-4.0, FL, 4.1), 0.64)
 	_omni(Vector3(2.4,2.92,14.90),Color("ffdfb5"),.48,3.8,true)
-	_tripod_light(Vector3(5.9,0.,19.64), Vector3(2.4,1.74,14.),1.66)
+	if not Game.reconstruction: _tripod_light(Vector3(5.9,0.,19.64), Vector3(2.4,1.74,14.),1.66)
 
 
 ## 面光源的阴影图是抛物面投影，只变换顶点。整面墙若只有一个四边形，墙角会漏出月牙形的光。
@@ -356,9 +371,9 @@ func _window(center: Vector3, inward: Vector3, size: Vector2, sky: Color, energy
 	l.basis = Basis.looking_at(inward, Vector3.UP)
 	l.area_size = size
 	l.area_range = reach
-	l.light_color = sky
-	l.light_energy = energy
-	l.light_specular = 0.36
+	l.light_color = Color("98b1e0") if Game.reconstruction else sky
+	l.light_energy = energy * (.061 if Game.reconstruction else 1.)
+	l.light_specular = 0.0 if Game.reconstruction else 0.36
 	l.light_volumetric_fog_energy = 0.05
 	l.shadow_enabled = true
 	l.shadow_caster_mask = ~DRAPERY
@@ -370,6 +385,7 @@ func _window(center: Vector3, inward: Vector3, size: Vector2, sky: Color, energy
 
 
 func _skylight_lobe(origin: Vector3, point: Vector3, color: Color, energy: float) -> void:
+	if Game.reconstruction: return
 	var s := SpotLight3D.new()
 	s.name = "ExteriorDaylight"
 	s.position = origin
@@ -458,6 +474,7 @@ func _exterior() -> void:
 	for i in 2:
 		var stair_h := 0.16*(2-i)
 		bn.box(Mats.pbr("concrete_pavement",1.8,Color(0.98, 1.08, 1.24)), Vector3(-1.45,stair_h*0.5,-3.10-i*0.4),Vector3(1.40,stair_h,0.4))
+	if Game.reconstruction: return
 	_glass_shards(Vector3(-1.45, 0.485, -2.35), 0.45, 26, 1)
 	_glass_shards(Vector3(-1.5, 0.01, -4.35), 0.6, 10, 2)
 	_glass_shards(Vector3(-1.45, FL + 0.004, -1.55), 0.18, 4, 3)

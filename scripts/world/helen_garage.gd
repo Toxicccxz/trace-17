@@ -178,8 +178,6 @@ func _storage() -> void:
 	for j in 8:
 		var mid := foot+v*(.086+.12*j)
 		b.box(steel,mid,Vector3(.078,.033,.442),Basis(Z,.131))
-	Props.spawn(home,"cardboard_box_01",Vector3(-2.29,F,9.328),Vector3(0,12,0),1.123)
-	Props.spawn(home,"cardboard_box_01",Vector3(-2.316,F+.382,9.31),Vector3(0,-8,0),.937,[],false)
 
 
 func _workbench() -> void:

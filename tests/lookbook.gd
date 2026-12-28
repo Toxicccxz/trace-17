@@ -1,12 +1,24 @@
 extends Node
 ## Fixed viewpoints for checking assets, local shadows, LOD and exposure in the running scene.
 const FRAMES := {
-	"garage": [-1.91,.072,12.63,53,-10],
+	"garage": [-.66,.072,13.45,51,-13],
+	"bays": [-.48,.49,9.21,128,-17],
 	"foyer": [2.08,0.5,13.1,-18,-7],
 	"stairs": [2.1,0.5,12.87,-43,2],
 	"landing": [4.36,3.2,7.24,85,-7],
 	"master": [-0.22,3.2,0.72,115,-10],
-	"upstairs": [-0.22,3.2,12.02,63,-10],
+	"upstairs": [-.09,3.2,10.06,142,-13],
+	"screening": [2.51,-2.2,2.17,-11,-33],
+	"recliner": [4.14,-2.2,5.78,58,-23],
+	"seats": [2.01,-2.2,.04,-98,-18],
+	"corner": [1.38,-2.2,2.74,-29,-21],
+	"office": [-3.30,3.2,10.54,158,-14],
+	"computer": [-5.40,3.2,12.30,-132,-32],
+	"dresser": [-1.02,3.2,.25,38,-32],
+	"handbag": [-2.86,.5,1.70,68,-32],
+	"family": [-1.45,.5,4.05,119,-15],
+	"basin": [-4.9,.5,6.77,-67,-29],
+	"television": [-3.68,.5,4.52,125,-10],
 	"lower": [5.88,-2.2,6.7,24,-12],
 	"laundry": [3.87,-2.2,9,160,-12],
 	"sofa": [-5.89,0.51,4.56,-105,-20],
@@ -70,5 +82,4 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		var err := get_viewport().get_texture().get_image().save_png(dir.path_join(title + ".png"))
 		print(title," ",error_string(err)," ",Engine.get_frames_per_second()," fps ",p.global_position," tris ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
-	get_tree().quit()
-
+	Game.finish()

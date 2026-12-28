@@ -120,6 +120,7 @@ void vertex() {
 	obj_n = normalize(VERTEX);
 }
 
+uniform float archive_blend = 0.0;
 void fragment() {
 	vec3 N = normalize(obj_n);
 	vec2 uv = sphere_uv(N);
@@ -164,5 +165,5 @@ void fragment() {
 	// 整体轻微大气蓝调
 	col += rim_color * 0.018 * smoothstep(-0.1, 0.5, ndl);
 
-	ALBEDO = col * exposure;
+	ALBEDO = col * exposure * mix(vec3(1.0),vec3(.085,.126,.205),archive_blend);
 }

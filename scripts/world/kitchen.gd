@@ -57,6 +57,7 @@ func build(root: Node3D) -> void:
 	linen.set_shader_parameter("arm", Mats.tex(Mats.TEX % ["cotton_jersey", "cotton_jersey", "arm"]))
 	var towel := linen.duplicate() as ShaderMaterial
 	towel.set_shader_parameter("hanging", true)
+	linen.set_shader_parameter("period_table", Game.reconstruction)
 	var counter := ShaderMaterial.new()
 	counter.shader = preload("res://shaders/kitchen_slab.gdshader")
 	counter.set_shader_parameter("pattern", Mats.tex(Mats.TEX % ["granite_tile", "granite_tile", "diff"]))
@@ -102,6 +103,14 @@ func build(root: Node3D) -> void:
 		for child in model.find_children("*", "MeshInstance3D", true, false):
 			var mesh := child as MeshInstance3D
 			var finish := String(mesh.name).trim_prefix(section + "_")
+			if Game.reconstruction and section == "supper":
+				# Remove the scripted 2017 bottle, wine, label and cutlery as one set.
+				# The table base and cork details share the walnut surface.
+				if finish not in ["oak", "walnut", "linen", "seams"]:
+					mesh.visible = false
+					continue
+				if finish == "walnut":
+					_table_base(mesh)
 			if finishes.has(finish):
 				mesh.material_override = finishes[finish]
 			if finish in ["glass", "velvet", "screen"]:
@@ -128,6 +137,25 @@ func build(root: Node3D) -> void:
 	Props.spawn(root, "dining_chair_02", Vector3(-4.85, 0.5, 2.05), Vector3(0, 180, 0))
 	Props.spawn(root, "dining_chair_02", Vector3(-3.65, 0.5, 2.35), Vector3(0, 140, 0))
 	Props.spawn(root, "cardboard_box_01", Vector3(-6.3, 0.5, 2.5), Vector3(0, 15, 0), 0.9)
+	if Game.reconstruction:
+		await preload("res://scripts/world/kitchen_period.gd").new().build(root)
+
+
+func _table_base(part: MeshInstance3D) -> void:
+	# Work on an instance-local index buffer, never mutate the cached scene.
+	var data := part.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+	var kept := PackedInt32Array()
+	for i in range(0,indices.size(),3):
+		if vertices[indices[i]].y < 1.305:
+			kept.append(indices[i])
+			kept.append(indices[i+1])
+			kept.append(indices[i+2])
+	data[Mesh.ARRAY_INDEX] = kept
+	var base := ArrayMesh.new()
+	base.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	part.mesh = base
 
 
 func _wood(id: String, size_m: float, tint: Color, rough: float, detail: float) -> StandardMaterial3D:

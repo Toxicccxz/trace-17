@@ -20,7 +20,9 @@ var ui_font_bold: SystemFont
 var mono_font: SystemFont
 
 var opts := {}
+var reconstruction := true
 var assembling := false
+var _closing := false
 var _slice_started := 0
 var _slice_frame := -1
 
@@ -54,7 +56,9 @@ var cloud_speed := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().auto_accept_quit = false
 	_parse_args()
+	reconstruction = not opts.has("fiction")
 	_setup_input()
 	_setup_fonts()
 	_setup_overlays()
@@ -102,6 +106,7 @@ func _setup_input() -> void:
 	_add_keys("album", [KEY_TAB])
 	_add_keys("instructions", [KEY_F1])
 	_add_keys("performance", [KEY_F2])
+	_add_keys("collection", [KEY_F3])
 	_add_keys("fullscreen", [KEY_F11])
 	_add_keys("skip", [KEY_SPACE, KEY_ENTER])
 	_add_keys("ui_cancel_mouse", [KEY_ESCAPE])
@@ -240,4 +245,20 @@ func _run_capture() -> void:
 		var q := float(opts["quit"]) * 1000.0
 		while Time.get_ticks_msec() - t0 < q:
 			await get_tree().process_frame
-		get_tree().quit()
+		finish()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree():
+		finish()
+
+
+func finish(status := 0) -> void:
+	if _closing: return
+	_closing = true
+	# Release long-running loops while the mixer can process the stop request.
+	var tree := get_tree()
+	if tree.has_group(&"field_audio"):
+		tree.call_group(&"field_audio",&"silence")
+		await tree.create_timer(.14,true,false,true).timeout
+	tree.quit(status)

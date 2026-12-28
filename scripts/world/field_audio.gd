@@ -30,6 +30,7 @@ func setup(player: Player) -> void:
 
 
 func _prepare() -> void:
+	add_to_group(&"field_audio")
 	_random.randomize()
 	_air = _bed(AIR)
 	_trees = _bed(TREES)
@@ -59,6 +60,13 @@ func _bed(source: AudioStreamWAV) -> AudioStreamPlayer:
 	add_child(channel)
 	channel.play()
 	return channel
+
+
+func silence() -> void:
+	set_process(false)
+	for channel in get_children():
+		if channel is AudioStreamPlayer or channel is AudioStreamPlayer3D:
+			channel.stop()
 
 
 func shutter() -> void:

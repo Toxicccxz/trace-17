@@ -71,14 +71,14 @@ func _physics_process(_d: float) -> void:
 			indoor = smoothstep(-.3,.62,edge) * (1.0-smoothstep(5.80,6.2,eye.y))
 			# Meter off the window side of the room. Reserve headroom for the
 			# lit fabric and glazed surfaces without dimming the street.
-			_lens.auto_exposure_scale = _meter * lerpf(1.0,.74,indoor)
+			_lens.auto_exposure_scale = _meter * (lerpf(.69,.89,indoor) if Game.reconstruction else lerpf(1.0,.74,indoor))
 			env.ssao_intensity = lerpf(1.5,2.28,indoor)
 			env.sdfgi_energy = lerpf(.83,.71,indoor)
 		var aerial := smoothstep(2.2,19.,alt)
 		if player and not player.enabled:
 			# Retain the low sun, but expose for the roofs before tilting up
 			# towards the much brighter sky at the fence.
-			_lens.auto_exposure_scale = _meter * lerpf(1.,.62,aerial)
+			_lens.auto_exposure_scale = _meter * (lerpf(.69,.97,aerial) if Game.reconstruction else lerpf(1.,.62,aerial))
 		env.adjustment_contrast = lerpf(1.062,1.127,aerial)
 		sun.directional_shadow_max_distance = clampf(alt*1.87+33.,55.,340.)
 		env.fog_density = lerpf(.0012,.00065,aerial)
@@ -135,13 +135,14 @@ func _ready() -> void:
 	hero = HeroHouse.new()
 	if not Game.opts.has("bake") and not Game.opts.has("rebuild") and ResourceLoader.exists(ARRIVAL):
 		add_child((load(ARRIVAL) as PackedScene).instantiate())
-		hero.build_doors(self)
+		hero.build_doors(self, Game.reconstruction)
 	else:
 		var hb := MeshBuilder.new()
 		hb.bevel = .006
 		var hg := MeshBuilder.new()
 		kit = HouseKit.new(hb, hg)
-		hero.build(self, kit)
+		hero.build(self, kit, false)
+		hero.build_doors(self, Game.reconstruction)
 		hb.commit(self, "HeroHouse", true)
 		hg.commit(self, "HeroGlass", false).layers = 8
 	_stamp("house")
@@ -193,6 +194,8 @@ func _district(kit: HouseKit, cache_path: String) -> void:
 	if Game.opts.has("bake"):
 		for child in block.find_children("*", "Node", true, false):
 			if not child.is_queued_for_deletion():
+				# Pack meshes once, rather than re-instancing the source glTF over them.
+				child.scene_file_path = ""
 				child.owner = block
 		var packed := PackedScene.new()
 		var result := packed.pack(block)
@@ -207,7 +210,6 @@ func _finish_build(t0: int, warm: Camera3D, indirect: bool) -> void:
 			vehicle.queue_free()
 	await preload("res://scripts/world/landscape.gd").new().build(get_node("Birchwood"))
 	_stamp("plants")
-	if warm: warm.cull_mask = 0xfffff
 	await preload("res://scripts/world/season.gd").new().build(self)
 	get_node("Birchwood").position.z = 6.0
 	_stamp("grass")
@@ -215,12 +217,17 @@ func _finish_build(t0: int, warm: Camera3D, indirect: bool) -> void:
 	# 现场
 	var scene := CrimeScene.new()
 	await scene.build(self, hud)
+	if Game.reconstruction:
+		_night_lighting()
 	_prepare_storeys()
 	_stamp("scene")
 	if warm:
-		env.sdfgi_enabled = indirect and not _performance
+		# Spread the first full shadow pass, GI buffers and probe captures
+		# over separate frames, keeping the same camera until the handoff.
+		warm.cull_mask = 0xfffff
 		await RenderingServer.frame_post_draw
-		warm.queue_free()
+		env.sdfgi_enabled = indirect and not _performance
+		for i in 3: await RenderingServer.frame_post_draw
 	# Window fill and practical lamps inside the walls do not need to
 	# rasterise garden foliage. Keep sunlight and the yard floodlight intact.
 	for lamp in find_children("*", "Light3D", true, false):
@@ -236,6 +243,7 @@ func _finish_build(t0: int, warm: Camera3D, indirect: bool) -> void:
 		probe.enable_shadows = true
 		probe.max_distance = 18.0
 		add_child(probe)
+		if warm: await RenderingServer.frame_post_draw
 	# Each front sash reflects the actual trees and opposite homes. Exclude
 	# the glass layer and limit each capture to the outside of the opening.
 	for x in [-4.45,3.93]:
@@ -248,6 +256,7 @@ func _finish_build(t0: int, warm: Camera3D, indirect: bool) -> void:
 		glazing.enable_shadows = true
 		glazing.intensity = 1.02
 		add_child(glazing)
+		if warm: await RenderingServer.frame_post_draw
 	# Capture the street from each bonnet. The car itself lives on visual
 	# layer 2 so that the cubemap never samples the inside of the bodywork.
 	for x in [-14.5,15.5]:
@@ -259,6 +268,7 @@ func _finish_build(t0: int, warm: Camera3D, indirect: bool) -> void:
 		street.enable_shadows = true
 		street.intensity = 1.0
 		add_child(street)
+		if warm: await RenderingServer.frame_post_draw
 	print("[build] 场景生成完成 ", Time.get_ticks_msec() - t0, " ms")
 	_bounds()
 	if Game.opts.has("noshadows"):
@@ -276,6 +286,7 @@ func _finish_build(t0: int, warm: Camera3D, indirect: bool) -> void:
 		var shadowed := lights.filter(func(l): return l.shadow_enabled)
 		print("[stats] lights=", lights.size(), " shadowed=", shadowed.size())
 	_spawn_player()
+	if warm: warm.queue_free()
 	if Game.opts.has("inventory") and not OS.has_feature("template"):
 		preload("res://tools/arrival_inventory.gd").save()
 
@@ -356,6 +367,8 @@ func _build_env() -> void:
 	sky_mat.shader = load("res://shaders/hdri_sky.gdshader")
 	sky_mat.set_shader_parameter("pano", load(HDRI))
 	sky_mat.set_shader_parameter("energy", float(Game.opts.get("skyenergy", "1.34")))
+	if Game.reconstruction:
+		sky_mat.set_shader_parameter("night",true)
 	sky_mat.set_shader_parameter("yaw", yaw)
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
@@ -459,7 +472,67 @@ func _build_env() -> void:
 	sun.directional_shadow_blend_splits = true
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	sun.light_volumetric_fog_energy = 1.0
+	if Game.reconstruction:
+		# City skyglow outside, practical lights and their indirect bounce inside.
+		# Limit gain to keep a dark street from metering like a late afternoon.
+		sun.light_color = Color("afc8ee")
+		sun.light_energy = .078
+		sun.basis = Basis.looking_at(Vector3(.56,-.53,-.65).normalized(),Vector3.UP)
+		sun.light_volumetric_fog_energy = .2
+		env.fog_light_color = Color("546687")
+		env.fog_light_energy = .068
+		env.fog_sun_scatter = .04
+		env.glow_intensity = .23
+		env.adjustment_saturation = .89
+		ca.auto_exposure_speed = 1.94
+		ca.auto_exposure_max_sensitivity = 615.
+		_meter = .278
 	add_child(sun)
+
+
+func _night_lighting() -> void:
+	var street := get_node("Birchwood")
+	for l: OmniLight3D in street.find_children("*","OmniLight3D",true,false):
+		if absf(l.position.y - 4.45)>.05: continue
+		l.light_color = Color("ffc588")
+		l.light_energy = 6.7
+		l.omni_attenuation = .95
+		l.position.y = 4.08
+		l.light_specular = .5
+		l.light_volumetric_fog_energy = .26
+		l.light_size = .19
+		l.omni_range = 13.6
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 42.
+		l.distance_fade_length = 15.
+		var glass := MeshInstance3D.new()
+		var lens := SphereMesh.new()
+		lens.radius = .114
+		lens.height = .31
+		lens.radial_segments = 10
+		lens.rings = 5
+		glass.mesh = lens
+		glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		glass.material_override = Mats.solid(Color("ffd6a6"),.43,0.,{"emit":Color("ffcc81"),"energy":5.1})
+		glass.position.y = .37
+		l.add_child(glass)
+	for light: AreaLight3D in find_children("*","AreaLight3D",true,false):
+		if absf(light.global_position.y-4.70)<.03:
+			light.light_color = Color("9db7de")
+			light.light_energy = .11
+			light.light_specular = 0.
+	for lamp: OmniLight3D in find_children("*","OmniLight3D",true,false):
+		if lamp.global_position.y<0:
+			lamp.light_energy *= 1.23
+		elif lamp.global_position.y>3.2 and lamp.global_position.z<14.:
+			if lamp.global_position.y>5.38:
+				lamp.light_energy *= 2.57
+				lamp.light_size = .207
+				lamp.light_specular = .082
+				lamp.omni_range += 1.0
+			else:
+				lamp.light_specular = .028
+				lamp.light_energy *= 1.04
 
 
 func _bounds() -> void:

@@ -55,7 +55,7 @@ func _process(_delta: float) -> void:
 	if _control >= 0 and now - _control >= 3000000:
 		set_process(false)
 		_report()
-		get_tree().quit()
+		Game.finish()
 
 
 func _summary(phase: String, values: Array) -> void:

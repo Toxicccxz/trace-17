@@ -14,7 +14,8 @@ func build(root: Node3D) -> void:
 		"maple": Mats.pbr("romantic_veneer", 1.22, Color(.86, .71, .52), {"rough": .73}),
 	}
 	_place(root, COFFEE, finishes, Vector3(-4.55, 0.512, 5.55), 104, Vector3(1.57, 0.524, 0.79))
-	_place(root, CONSOLE, finishes, Vector3(-6.45, 0.5, 5.35), 90, Vector3(1.74, 0.95, 0.59))
+	var archive := Game.reconstruction
+	_place(root, CONSOLE, finishes, Vector3(-6.0, .5, 6.72) if archive else Vector3(-6.45, 0.5, 5.35), 116 if archive else 90, Vector3(1.74, 0.95, 0.59))
 	var side := Props.spawn(root,"side_table_01",Vector3(-2.55,.5,6.65),Vector3(0,8,0))
 	var patina := _finish("wood_table_worn", .92, Color(.75,.66,.58), .92)
 	patina.uv1_triplanar = true

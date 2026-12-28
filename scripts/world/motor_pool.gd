@@ -17,7 +17,13 @@ const DRIVE := 0.012
 
 
 func build(root: Node3D) -> void:
-	_park(root, AUDI, Vector3(-5.05, DRIVE, 11.32), -88.3, Color("353941"))
+	if Game.reconstruction:
+		# A second vehicle is reported in the garage. Its make is a stand-in.
+		var garage := root.get_node_or_null("StaticArrival/GarageInterior") as Node3D
+		if not garage: garage = root.get_node("GarageInterior")
+		_park(garage, SEDAN, Vector3(-2.647,.072,11.20),90.,Color("777c80"),true)
+	else:
+		_park(root, AUDI, Vector3(-5.05, DRIVE, 11.32), -88.3, Color("353941"))
 	_park(root, PATROL, Vector3(-14.5, ASPHALT, 19.85), 178.7, Color("22262b"))
 	_park(root, SEDAN, Vector3(15.5, ASPHALT, 19.8), 180.6, Color("66717c"))
 	_park(root, AUDI, Vector3(-25.5, DRIVE, 12.9), -91.3, Color("897a72"))
@@ -28,14 +34,14 @@ func build(root: Node3D) -> void:
 	_park(root, SEDAN, Vector3(83.0, ASPHALT, 24.13), 1.6, Color("8d837b"))
 
 
-func _park(root: Node3D, model: PackedScene, at: Vector3, yaw: float, paint: Color) -> void:
+func _park(root: Node3D, model: PackedScene, at: Vector3, yaw: float, paint: Color, indoor := false) -> void:
 	var car := model.instantiate() as Node3D
-	at.z += 6.0
+	if not indoor: at.z += 6.0
 	car.position = at
 	car.rotation_degrees.y = yaw
 	for child in car.find_children("*", "MeshInstance3D", true, false):
 		var part := child as MeshInstance3D
-		part.layers = 2
+		part.layers = 128 if indoor else 2
 		part.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		if model == PATROL:
 			_county(car, part)
@@ -106,6 +112,17 @@ func _park(root: Node3D, model: PackedScene, at: Vector3, yaw: float, paint: Col
 	contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	contact.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	car.add_child(contact)
+	if indoor:
+		contact.layers = 128
+		car.scale = Vector3(.88,.98,.96)
+		var body := StaticBody3D.new()
+		var hit := CollisionShape3D.new()
+		var bounds := BoxShape3D.new()
+		bounds.size = Vector3(5.18,1.39,1.88)
+		hit.shape = bounds
+		hit.position.y = .704
+		body.add_child(hit)
+		car.add_child(body)
 	root.add_child(car)
 
 
@@ -170,4 +187,3 @@ class Beacon extends Node3D:
 		lens.set_shader_parameter("flash",flash)
 		red.light_energy = flash.x*.94
 		blue.light_energy = flash.y*1.16
-

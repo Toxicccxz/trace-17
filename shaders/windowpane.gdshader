@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, blend_mix, depth_prepass_alpha;
+render_mode cull_disabled, specular_disabled, blend_mix, depth_prepass_alpha;
 // Let the environment supply the highlights. Trace dust only where the
 // cloth misses the glazing bead and the corners of each window.
 uniform sampler2D residue : source_color, filter_linear_mipmap, repeat_enable;

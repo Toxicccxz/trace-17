@@ -4,7 +4,20 @@
 
 门锁及室内装配使用本项目的 `tools/entry.mjs`、`tools/build_interiors.mjs` 生成入口、玄关、灯具及室内小物。`tools/bedroom.mjs`、`tools/lounge.mjs`、`tools/kitchen.mjs` 生成床品、家具、厨具。街边车辆及植物用 `tools/vehicle_fit.mjs`、`tools/vehicle_district.mjs` 和 `tools/field_trees.mjs` 加工下列作者作品。车辆标字及车牌也使用下方的 Helvetiker Regular。模型中的门牌与室内小字来自 Three.js 0.180.0 所附 Gentilis Bold 和 Helvetiker Regular 字形，许可随附在 [门牌字形](assets/entry/Gentilis-OFL.txt) 和 [室内文字](assets/trace_interiors/Helvetiker-License.txt)。`tools/render_field_audio.mjs` 合成气流、树叶与远处车声、室内环境和机械快门。界面调用系统字体。
 
-Godot Engine 使用 MIT 许可。引擎说明见 [Godot License](https://godotengine.org/license/)。地球与区域定位采用真实遥感影像。门牌与地图定位参考 [York Region](https://ww4.yorkmaps.ca/locateit/AddressDirectory/Markham/Helen-Avenue/238.html)。临街外观参考 [Toronto Life 的公开照片](https://torontolife.com/city/jennifer-pan-revenge/)，未复制照片到工程。门廊、立面、楼梯、楼层和室内细节由 `scripts/world/helen_*.gd` 及室内生成器搭建。室内动线、现场和案情由游戏创作，不能据此判断实际住宅内部情况。
+Godot Engine 使用 MIT 许可。引擎说明见 [Godot License](https://godotengine.org/license/)。地球与区域定位采用真实遥感影像。门牌与地图定位参考 [York Region](https://ww4.yorkmaps.ca/locateit/AddressDirectory/Markham/Helen-Avenue/238.html)。临街外观参考 [Toronto Life 的公开照片](https://torontolife.com/city/jennifer-pan-revenge/)，未复制照片到工程。门廊、立面、楼梯、楼层和室内细节由 `scripts/world/helen_*.gd` 及室内生成器搭建。复原模式从公开材料提取部分家具、空间关系和年代信息。勘查模式的案情与证物为创作。
+
+## 2010 年住宅复原依据
+
+下表区分可核对的细节与为步行体验补足的部分。网页和档案只作研究参考，未把案卷影像、照片或录音嵌入工程。外部报道可能含案件细节。
+
+| 区域 | 可查信息 | 游戏中的推定 |
+| --- | --- | --- |
+| 时间和住宅 | [安大略省上诉法院 2023 ONCA 362](https://www.minicounsel.ca/oca/2023/362) 记载 2010 年 11 月 8 日晚的时间顺序。[公开房产页](https://www.redfin.ca/on/markham/238-Helen-Ave-L3R-1K1/home/150954592)标明独栋，未列有效房间数量、面积或同期图纸。 | 22:14 是进入夜景的时间锚点。玩家看到的陈设综合了不同时刻的资料。灯具、天气、建筑进深、车库坡道和房间尺寸未经实测。 |
+| 一楼 | [2014 年 12 月庭审旁听](https://jenniferpantrial.wordpress.com/2014/12/06/crowns-closing-at-pan-trial-part-1-all-accused-are-guilty-beyond-a-reasonable-doubt/)提到电视间的长沙发、相对的双人沙发、泡脚、厨房手袋，以及车库内两辆车。 | 沙发布料、电视机型、模拟节目、盆、手袋形状及落点、餐具、家具朝向和两辆车的外观。 |
+| 二楼 | [加拿大最高法院公开案卷中答辩方书状第 31–33 段](https://www.scc-csc.ca/pdf/case-documents/40839/FM020_Respondent_Appellant-Cross-Appeal_Jennifer-Pan.pdf#page=13)引用楼上走廊、主卧及栏杆等有关证词。[九月庭审旁听](https://jenniferpantrial.wordpress.com/2014/09/)和[十二月记录](https://jenniferpantrial.wordpress.com/2014/12/06/crowns-closing-at-pan-trial-part-1-all-accused-are-guilty-beyond-a-reasonable-doubt/)提到书房、电脑和牛仔裤。 | 三卧、书房及卫浴的具体划分，窗向、床和办公用具的摆法。打开的抽屉是对主卧曾被翻动这一描述的表现。 |
+| 地下室 | [九月旁听文章中的现场照片](https://jenniferpantrial.wordpress.com/2014/09/24/pan-on-the-stand-day-7-testimony-wraps-defense-case-for-pan-closed-co-accused-up-next/)可见皮质躺椅、杯座、脚托、电视、音响、花瓶、毯子与红褐色地板。[勘查员证词的旁听转述](https://jenniferpantrial.wordpress.com/2014/10/14/defence-for-mylvaganam-blood-and-scars/)另提及黑色按摩椅与健身球。 | 依照片相对比例建模。相片边缘以外的第四席、按摩椅和球的位置、洗衣及储物区为补全。未表现伤亡者和伤情。 |
+
+[警方问询录像的公开转载](https://www.youtube.com/watch?v=CfnEO-6Ca7U)及 [TIME 对纪录片素材的报道](https://time.com/6965523/6965523/)不能用来测量各房间。此次未核实完整的警方室内勘查录像，也没有把影视重演当成现场照片。卫星底图用于定位，年代与夜景时点不同。
 
 ## 客厅、厨房与卧室
 

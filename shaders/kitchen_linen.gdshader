@@ -5,6 +5,7 @@ uniform sampler2D cloth : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D fibers : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D arm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool hanging = false;
+uniform bool period_table = false;
 varying vec2 textile;
 varying float layer;
 
@@ -50,14 +51,24 @@ void fragment() {
 	float ripple=sin(74.*textile.x+sin(18.*textile.y))*sin(31.*textile.y-5.3*textile.x);
 	float creases=exp(-d*18.)*ripple;
 	if (!hanging) {
-		shade *= contact(textile - vec2(-0.10, -0.25), 0.039, 0.35);
-		shade *= contact(textile - vec2(0.45, 0.25), 0.039, 0.35);
-		shade *= contact(textile - vec2(0.25, -0.10), 0.045, 0.59);
-		shade *= contact(textile - vec2(-0.49, -0.265), 0.123, 0.53);
-		shade *= contact(textile - vec2(-0.38, 0.258), 0.123, 0.53);
-		shade *= contact((textile-vec2(.03,.07))*vec2(.60,1.3),.017,.51);
-		shade *= contact((textile-vec2(.62,-.15))*vec2(.80,1.0),.063,.35);
-		shade *= contact(textile-vec2(.26,-.091),.058,.31);
+		if (period_table) {
+			vec2 p = textile - vec2(.47, .02);
+			vec2 local = mat2(vec2(.704, .710), vec2(-.710, .704)) * p;
+			float bag = length(max(abs(local) - vec2(.118,.023), vec2(0.)));
+			shade *= mix(.37,1.,smoothstep(.026,.064,bag));
+			shade *= contact(textile - vec2(-.48,-.21),.045,.57);
+			shade *= contact(textile - vec2(-.38,.23),.048,.55);
+			shade *= contact(textile - vec2(-.07,-.20),.037,.48);
+		} else {
+			shade *= contact(textile - vec2(-0.10, -0.25), 0.039, 0.35);
+			shade *= contact(textile - vec2(0.45, 0.25), 0.039, 0.35);
+			shade *= contact(textile - vec2(0.25, -0.10), 0.045, 0.59);
+			shade *= contact(textile - vec2(-0.49, -0.265), 0.123, 0.53);
+			shade *= contact(textile - vec2(-0.38, 0.258), 0.123, 0.53);
+			shade *= contact((textile-vec2(.03,.07))*vec2(.60,1.3),.017,.51);
+			shade *= contact((textile-vec2(.62,-.15))*vec2(.80,1.0),.063,.35);
+			shade *= contact(textile-vec2(.26,-.091),.058,.31);
+		}
 		shade *= .93 + .07 * maps.r + .042*creases;
 		fiber.x += .12*creases+.035*ripple;
 		if (layer > 1.312 && abs(textile.y) < 0.35) {

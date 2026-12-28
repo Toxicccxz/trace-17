@@ -29,6 +29,7 @@ var _shade: GradientTexture2D
 
 
 func _ready() -> void:
+	if Game.reconstruction: clock = 22*3600 + 14*60
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_shade = GradientTexture2D.new()
@@ -49,7 +50,7 @@ func _process(delta: float) -> void:
 			if not _entered and player.position.z < 7.8 and player.position.y > 0.38:
 				_entered = true
 				caption_left = 0
-				toast("对准黄色编号牌，按 E 拍照记录。按 Tab 回看照片。", 6.5)
+				toast("左键拍照，按 Tab 回看照片和复原依据。" if Game.reconstruction else "对准黄色编号牌，按 E 拍照记录。按 Tab 回看照片。", 6.5)
 	queue_redraw()
 
 
@@ -81,7 +82,7 @@ func take_photo(num: int, title: String, body: String) -> void:
 		shutter = 0.17
 		caption_left = 0.0
 		notice_left = 0.0
-		if first and photos.size() == total:
+		if not Game.reconstruction and first and photos.size() == total:
 			toast("勘查完成   /   11 处痕迹已记录。按 Tab 复核全部照片。", 8.0)
 	else:
 		toast("照片读取失败，请再次拍摄。", 3.0)
@@ -170,7 +171,7 @@ func _draw() -> void:
 		var origin := Vector2(74,size.y-210)
 		_print_at(origin,"ON–017   /   MARKHAM, ON",22,Color(AMBER,a),true)
 		_print_at(origin + Vector2(0,59),"238 Helen Avenue",42,Color(INK,a))
-		_print_at(origin + Vector2(0,105),"走上右侧门廊，按 E 推开白色前门。",21,Color(INK,a))
+		_print_at(origin + Vector2(0,105),"按 E 开门，左键拍照。按 Tab 查看复原依据。" if Game.reconstruction else "走上右侧门廊，按 E 推开白色前门。",21,Color(INK,a))
 	if not focus and (help_left > 0 or not player.captured()):
 		var text := "WASD  移动    Shift  快走    C  蹲下    F  手电    右键  近看    E  交互    H  隐藏    F1  帮助    F2  流畅模式    F11  全屏    Esc  释放鼠标"
 		if not player.captured(): text = "单击画面继续勘查        /        Tab  查看现场照片        /        Alt + F4  退出"
@@ -211,8 +212,8 @@ func _album() -> void:
 	else:
 		_print_at(Vector2(edge, sheet.get_center().y),"尚未拍摄照片",30,GREY,false,HORIZONTAL_ALIGNMENT_CENTER,sheet.size.x)
 		var p := Vector2(sheet.end.x+50,sheet.position.y+82)
-		_print_at(p,"现场勘查",32)
-		draw_multiline_string(Game.ui_font,p+Vector2(0,76),"在客厅、厨房和卧室寻找黄色编号牌。走近后按 E 拍摄。按住右键可用滚轮变焦。重复拍摄会替换同一编号的照片。",HORIZONTAL_ALIGNMENT_LEFT,size.x-edge-p.x,24,9,INK)
+		_print_at(p,"住宅复原" if Game.reconstruction else "现场勘查",32)
+		draw_multiline_string(Game.ui_font,p+Vector2(0,76),"左键或 E 拍照，对准房门时优先开关门。按住右键可用滚轮变焦。相册保留最近 12 张照片，并按拍摄位置说明复原依据。" if Game.reconstruction else "在客厅、厨房和卧室寻找黄色编号牌。走近后按 E 拍摄。按住右键可用滚轮变焦。重复拍摄会替换同一编号的照片。",HORIZONTAL_ALIGNMENT_LEFT,size.x-edge-p.x,24,9,INK)
 	var width := (size.x-edge*2)/maxi(total,1)
 	for i in range(1,total+1):
 		var r := Rect2(edge + (i-1)*width,row,width-10,(width-10)*0.563)
@@ -223,4 +224,3 @@ func _album() -> void:
 			_hitboxes.append([r,i])
 		if active == i: draw_rect(r, AMBER,false,2)
 		_print_at(r.position + Vector2(0,r.size.y+32), "%02d" % i, 20, AMBER if i==active else GREY,true)
-
