@@ -41,7 +41,7 @@
 ## 画面与范围
 
 - 地球使用 NASA 日夜影像及署名云图。近地农田、房屋和路网由程序生成。两段三维镜头在云层中衔接，最后使用玩家相机直接接管视角。无需地图服务或网络。
-- 本机原有的 `crime-scene-demo` 提供基础社区、住宅、勘查机制和扫描素材。参照 `no-ararat` 的 Pump Deep / Ultra 做法，重新制作入口和室内精细装配。可近看卧室的分层被褥、敞开抽屉及地上的衣物，客厅的胡桃木柜、书刊和音响，以及餐桌上的玻璃杯、杯内液面及织物。网格按材质合并，碰撞单独设置。
+- 基础社区、住宅、勘查机制和扫描素材沿用作者早先的场景原型，入口和室内精细装配为本项目重新制作。可近看卧室的分层被褥、敞开抽屉及地上的衣物，客厅的胡桃木柜、书刊和音响，以及餐桌上的玻璃杯、杯内液面及织物。网格按材质合并，碰撞单独设置。
 - 近景保留树木的树干、细枝与带透明遮罩的叶片。为适应实时渲染，部分枝叶经过精简，远端街区沿用单面树木影像。草坪混合草皮、露土和独立植株，落叶来自实拍图集。轿车使用摄影测量辅助制作的模型。两款 SUV 使用手工车身和重采样的扫描轮胎。车辆及其他素材的详细来源见 [CREDITS.md](CREDITS.md)。
 - 室内采用灰泥和乳胶漆表面纹理。天光由与窗洞同尺寸的矩形面光源提供，厨房灯管也是面光源，和室内灯具、动态全局光照配合。真实太阳光仍经过窗框和百叶投影。地板与台面使用屏幕空间反射。车窗、漆面和室内玻璃使用局部反射探针。按住右键近摄时，相机会根据准星处碰撞面调整背景虚化。F2 流畅模式关闭景深、屏幕空间反射和天空反射。
 - 脚步声按木地板、瓷砖、地毯、混凝土和草地分别合成，边界见 `scripts/player/footsteps.gd`。
@@ -55,7 +55,7 @@
 - 住宅与房门分别由 `scripts/world/hero_house.gd` 和 `scripts/interact/door.gd` 控制。现场陈设、灯光、证物位置和文字在 `scripts/world/crime_scene.gd`。相册在 `scripts/ui/field_view.gd`。
 - 模型和声音已随工程提供。需要修改模型时，可用 Node.js 22 和 three 0.180.0 重建。生成器接受本地 three 包文件夹作为参数。音效使用 `node tools/render_field_audio.mjs` 生成。
 - 下列回归走查要使用真实渲染器。它点击地图标记，走上台阶、打开前门、进屋并关门，然后检查拍照、相册、手电和蹲下。最后依据玩家胶囊检查玄关至 11 个取景点的连通性，并分别移到各站位测试射线和拍照。测试图片写入 `previews/check`。加 `--skip_evidence` 或 `--view=street --evidence_only` 可把走查拆成两半同时运行。
-- 本机导出的 Windows 试玩版采用 Godot 4.7.2 的 Debug 模板，已通过整段自动走查并正常退出。同版本 Release 模板曾在关闭游戏时崩溃，原因尚未确认。重新导出时请选 Debug。预设使用本机的 Windows x86-64 模板，换电脑后可清空自定义模板路径并安装对应的默认导出模板。
+- 本机导出的 Windows 试玩版采用 Godot 4.7.2 的 Debug 模板，已通过整段自动走查并正常退出。同版本 Release 模板曾在关闭游戏时崩溃，原因尚未确认。重新导出时请选 Debug。预设使用 Godot 的默认导出模板，导出前请在编辑器的「管理导出模板」中安装与编辑器同版本的模板。
 
 ```powershell
 godot --path . -- --walkthrough --shotdir=res://previews/check --quit=110
@@ -65,8 +65,9 @@ godot --headless --path . --export-debug "Windows Desktop" build/Trace17.exe
 # 修改远景生成器后，重新烘焙街区
 godot --path . -- --view=street --bake --quit=30
 # 仅修改精细装配时才需要重新生成
-node tools/entry.mjs C:\Projects\Godot\no-ararat\three-pump\node_modules\three
-$three = "C:\Projects\Godot\no-ararat\three-pump\node_modules\three"
+npm install --prefix build/three_vendor --ignore-scripts three@0.180.0
+$three = (Resolve-Path .\build\three_vendor\node_modules\three).Path
+node tools/entry.mjs $three
 node tools/build_interiors.mjs $three
 node tools/bedroom.mjs $three
 node tools/kitchen.mjs $three
