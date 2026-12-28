@@ -1,8 +1,8 @@
 # 素材来源与许可
 
-《余光》以本机已有的 `crime-scene-demo` 中的引擎脚本、住宅与社区、地球、扫描资源及相关着色器为基础。下方的素材说明沿用原工程记录。运行时不需要访问原工程。
+《余光》以作者早先的场景原型中的引擎脚本、住宅与社区、地球、扫描资源及相关着色器为基础。下方的素材说明沿用原工程记录。运行时不需要访问原工程。
 
-门廊和室内装配参照本机 `no-ararat` 的 Pump Deep 与 Ultra 工作方式，使用本项目的 `tools/entry.mjs`、`tools/build_interiors.mjs` 生成入口、玄关、灯具及室内小物。`tools/bedroom.mjs`、`tools/lounge.mjs`、`tools/kitchen.mjs` 生成床品、家具、厨具。街边车辆及植物用 `tools/vehicle_fit.mjs` 和 `tools/field_trees.mjs` 加工下列作者作品。车辆标字及车牌也使用下方的 Helvetiker Regular。模型中的门牌与室内小字来自 Three.js 0.180.0 所附 Gentilis Bold 和 Helvetiker Regular 字形，许可随附在 [门牌字形](assets/entry/Gentilis-OFL.txt) 和 [室内文字](assets/trace_interiors/Helvetiker-License.txt)。`tools/render_field_audio.mjs` 合成气流、树叶与远处车声、室内环境和机械快门。界面调用系统字体。
+门廊和室内装配使用本项目的 `tools/entry.mjs`、`tools/build_interiors.mjs` 生成入口、玄关、灯具及室内小物。`tools/bedroom.mjs`、`tools/lounge.mjs`、`tools/kitchen.mjs` 生成床品、家具、厨具。街边车辆及植物用 `tools/vehicle_fit.mjs` 和 `tools/field_trees.mjs` 加工下列作者作品。车辆标字及车牌也使用下方的 Helvetiker Regular。模型中的门牌与室内小字来自 Three.js 0.180.0 所附 Gentilis Bold 和 Helvetiker Regular 字形，许可随附在 [门牌字形](assets/entry/Gentilis-OFL.txt) 和 [室内文字](assets/trace_interiors/Helvetiker-License.txt)。`tools/render_field_audio.mjs` 合成气流、树叶与远处车声、室内环境和机械快门。界面调用系统字体。
 
 Godot Engine 使用 MIT 许可。引擎说明见 [Godot License](https://godotengine.org/license/)。地图下钻时的近地农田、街道、案件人物与地址均为虚构。
 
