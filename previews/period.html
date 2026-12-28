@@ -51,7 +51,7 @@ dialog::backdrop{background:rgba(5,8,9,.82)}
 #dismiss{float:right}
 dialog h2{margin:0 0 6px;font-size:21px;font-weight:500;letter-spacing:.08em}
 dialog p{font-size:13px;color:var(--ash);line-height:1.7;margin:4px 0 14px}
-.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .plans article{border-top:1px solid var(--line);padding-top:16px}
 .plans svg{display:block;width:100%;background:#101516;margin:12px 0;border:1px solid var(--line);fill:none;stroke:#697575;stroke-width:1}
 .plans svg a{color:#92aaa8;fill:#293336;stroke:currentColor}
@@ -62,7 +62,9 @@ dialog p{font-size:13px;color:var(--ash);line-height:1.7;margin:4px 0 14px}
 .plans svg .outline{stroke:#b0b7b3;stroke-width:3}
 .plans svg .loose{stroke-dasharray:4 5}
 .plans svg .wide{stroke:none;fill:#121a1b}
-@media(max-width:760px){.plans{grid-template-columns:1fr}dialog{padding:16px}#layout{margin-left:auto}#layout+.movie{display:none}}
+@media(max-width:1000px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.plans{grid-template-columns:1fr}}
+@media(max-width:760px){dialog{padding:16px}#layout{margin-left:auto}#layout+.movie{display:none}}
 </style>
 <main>
 <header>
@@ -75,6 +77,7 @@ dialog p{font-size:13px;color:var(--ash);line-height:1.7;margin:4px 0 14px}
 <section>
  <span class="index" id="count"></span>
  <div aria-live="polite"><h1 id="title"></h1><a id="source" class="movie" target="_blank" rel="noopener noreferrer"></a><span id="text"></span></div>
+ <a id="relight" class="movie" hidden></a>
  <a id="original" target="_blank" rel="noopener">查看原图 ↗</a>
  <button aria-label="上一张" id="prev">←</button><button aria-label="下一张" id="next">→</button>
 </section>
@@ -84,7 +87,7 @@ dialog p{font-size:13px;color:var(--ash);line-height:1.7;margin:4px 0 14px}
 <dialog id="plan" aria-labelledby="plan-title">
 <button id="dismiss">关闭 ×</button>
 <h2 id="plan-title">家具布置</h2>
-<p>按游戏场景绘制的局部示意。三幅图比例各异，虚线代表开放的一侧。点击家具或房间名查看实机画面。尚未找到原宅同期平面图。</p>
+<p>按游戏场景绘制的局部示意。各图比例不同，虚线代表开放的一侧。点击家具或房间名查看实机画面。尚未找到原宅同期平面图。</p>
 <div class="plans">
 <article><a class="room" href="#screening"><small>01</small> 地下室影音区 ↗</a>
 <svg viewBox="0 0 300 320" aria-label="影音区家具示意">
@@ -118,6 +121,24 @@ dialog p{font-size:13px;color:var(--ash);line-height:1.7;margin:4px 0 14px}
 <a href="#doorway"><rect x="137" y="219" width="101" height="51" rx="6"/><path d="M141 257H234M188 219V257"/><text x="187" y="242">双人沙发</text>
 <path d="M133 115L81 276" stroke-dasharray="5 4"/><path d="M81 277l-4-14 15 5Z"/><text x="82" y="303">望向前门</text></a>
 </svg><p>证词转述支持两组沙发相对和坐着可望见前门。电视柜靠窗和茶几朝向为游戏里的布置。</p></article>
+<article><a class="room" href="#passage"><small>04</small> 二楼卧室与书房 ↗</a>
+<svg viewBox="0 0 300 320" aria-label="推定的二楼格局，临街面在下方">
+<rect class="outline" x="27" y="12" width="245" height="281"/>
+<a href="#master"><rect x="28" y="13" width="139" height="105"/><text x="98" y="66">主卧</text></a>
+<a href="#dresser"><rect x="64" y="18" width="64" height="20"/><text x="96" y="32">柜斗</text></a>
+<a href="#frame"><rect x="40" y="53" width="40" height="42"/><path d="M46 53V95"/><text x="61" y="78">床</text></a>
+<a href="#rear"><rect x="169" y="13" width="102" height="105"/><text x="220" y="54">后侧卧室</text></a>
+<a href="#sports"><rect x="197" y="73" width="46" height="22" rx="5"/><text x="220" y="88">旅行包</text></a>
+<path d="M28 119H107V191H28M271 119H192V191H271"/><text x="67" y="159">衣帽间</text><text x="232" y="159">浴室</text>
+<a href="#passage"><rect x="108" y="120" width="83" height="70"/><text x="138" y="160">走廊</text></a>
+<a href="#threshold"><path d="M136 114H154V124H136ZM136 186H154V196H136Z" fill="#cfab6d"/></a>
+<a href="#office"><path d="M28 192H131V225H100V292H28Z"/><text x="65" y="223">书房</text></a>
+<a href="#computer"><rect x="42" y="262" width="43" height="24"/><text x="64" y="278">书桌</text></a>
+<a href="#upstairs"><path d="M133 192H167V292H102V227H133Z"/><text x="135" y="251">前卧</text></a>
+<a href="#landing"><rect x="169" y="192" width="102" height="100"/><text x="231" y="230">平台</text></a>
+<a href="#railing"><path d="M172 216H194V272H172ZM172 224H194M172 232H194M172 240H194M172 248H194M172 256H194M172 264H194"/></a>
+<text x="150" y="312">临街面</text>
+</svg><p>金色标记对应主卧与前卧的门口，点击可查看穿过走廊的视线。各房间方位及家具为推定。</p></article>
 </div>
 </dialog>
 <script>
@@ -259,43 +280,148 @@ const photos=[
   "landing",
   "二楼平台",
   "案卷记载",
-  "卧室通过过道与楼梯平台相连。门间距、楼梯走向及走廊宽度不是实测数据。",
+  "平台连着楼梯和卧室过道。门的间距、转角与平台宽度按游戏通行需要推定。",
   "court"
  ],
  [
-  "office",
-  "二楼书房",
-  "证词转述",
-  "按庭审旁听材料布置楼上的书房。临街窗和书桌的相对位置为推定。",
-  "study"
+  "railing",
+  "楼梯井与木栏杆",
+  "住宅照片",
+  "参照车库内门照片中的木栏杆和门五金。二楼栏杆的转角、雕花与漆色为推定。",
+  "line"
  ],
  [
-  "computer",
-  "桌面细节",
-  "年代推定",
-  "电脑有文字记录。液晶屏、有线键鼠、书刊、文件及台灯均按年代设计。",
-  "blog"
+  "passage",
+  "走廊 · 顶灯关闭",
+  "庭审报道",
+  "采用父亲所述的走廊灯未开、卧室和楼下有光。这一说法在庭审时受到质疑。",
+  "line"
+ ],
+ [
+  "passage_lit",
+  "走廊 · 手动开灯",
+  "灯光对照",
+  "与上一张机位相同。开灯用于观察卧室门洞、墙面、踢脚线和木地板。",
+  "line"
+ ],
+ [
+  "threshold",
+  "从主卧望向前卧",
+  "庭审报道",
+  "按证词中提到的隔走廊视线安排两扇门。房间方向和视距未经实测。",
+  "line"
  ],
  [
   "master",
   "主卧",
   "案卷记载",
-  "公开案卷记录了主卧被翻动的情况。双人床、窗帘与家具的具体摆位由场景设计补足。",
+  "书状提及主卧被翻动。床架、地毯、窗户的位置和家具样式均为推定。",
+  "court"
+ ],
+ [
+  "frame",
+  "床垫和床架",
+  "节目转述",
+  "床垫侧翻的描述来自播客转写。床垫的倾角、绗缝、床架和床品落点由场景设计补足。",
+  "tape"
+ ],
+ [
+  "bedside",
+  "主卧床头",
+  "陈设推定",
+  "床头柜、眼镜、木饰面和相框用于表现住宅的日常使用痕迹。案卷未说明这些细节。",
   "court"
  ],
  [
   "dresser",
-  "被翻动的抽屉",
-  "证词转述",
-  "旁听记录中提到主卧和牛仔裤。散落衣物、纸张与敞开的抽屉为推定。",
+  "被翻动的柜斗",
+  "旁听记录",
+  "旁听笔记提到主卧和牛仔裤。衣物、纸张和抽屉的具体位置无法确认。",
   "blog"
  ],
  [
   "upstairs",
-  "二楼侧卧",
-  "布局推定",
-  "三卧、书房与浴室的组合是游戏中的一种可能布局，公开房产页没有给出同期户型图。",
-  "home"
+  "前侧卧室",
+  "旁听记录",
+  "参考关于床尾柜和浅蓝色背包的陈述。卧室临街、窗户宽度和床的方向均为推定。",
+  "room"
+ ],
+ [
+  "satchel",
+  "浅蓝色背包",
+  "旁听记录",
+  "背包颜色来自陈述。面料、拉链、缝边和摆放角度由场景设计补足。",
+  "room"
+ ],
+ [
+  "nightstand",
+  "床尾柜与电视",
+  "资料转述",
+  "柜子参考庭审旁听，电视参考节目转述。电视画面和柜面物品为年代布景。",
+  "tape"
+ ],
+ [
+  "rear",
+  "后侧卧室",
+  "旁听记录",
+  "根据旁听笔记中提到的后侧房间和凌乱床单布置。此处保留较低的夜间照度。",
+  "bed"
+ ],
+ [
+  "rear_lit",
+  "后卧床品 · 手动开灯",
+  "陈设推定",
+  "开灯后从床侧查看织物和床单褶皱。颜色、枕头数量与摆放方式未经照片确认。",
+  "bed"
+ ],
+ [
+  "sports",
+  "旅行包 · 手动开灯",
+  "陈设推定",
+  "旅行包、篮球及书架为游戏添加的生活物件。",
+  "bed"
+ ],
+ [
+  "office",
+  "临街书房 · 顶灯关闭",
+  "旁听记录",
+  "据旁听笔记，街对面监控曾拍到二楼书房短暂亮灯。默认场景选取关灯状态。",
+  "desk"
+ ],
+ [
+  "office_lit",
+  "临街书房 · 手动开灯",
+  "灯光对照",
+  "与上一张机位相同。庭审笔记记载约 22:02 曾亮灯约一分钟，室内亮度和色温均为模拟。",
+  "desk"
+ ],
+ [
+  "computer",
+  "书桌与有线键鼠",
+  "旁听记录",
+  "父亲在书房用电脑有文字记载。液晶屏、键鼠、纸张与台灯按年代设计。",
+  "blog"
+ ],
+ [
+  "studywide",
+  "文件柜 · 手动开灯",
+  "陈设推定",
+  "从窗边回望书房门口。文件柜、书架和地毯的位置由场景设计补足。",
+  "blog"
+ ],
+ [
+  "shelves",
+  "书柜与日历",
+  "陈设推定",
+  "书籍、文件夹、日历及木柜细节用于表现日常使用的书房。",
+  "blog"
+ ],
+ [
+  "scanner",
+  "打印机与文件",
+  "陈设推定",
+  "打印机、托盘和纸张为年代布景，外观与摆放均未经同期照片确认。",
+  "blog"
  ],
  [
   "front",
@@ -313,6 +439,10 @@ const photos=[
  ]
 ];
 const sources={
+ "room": "https://jenniferpantrial.wordpress.com/2014/09/07/jennifer-pan-recounts-her-version-of-november-8-2010/",
+ "bed": "https://jenniferpantrial.wordpress.com/2014/12/03/final-submission-of-jennifer-pan-part-two-many-refused-to-give-jennifer-pan-a-fighting-chance/",
+ "desk": "https://jenniferpantrial.wordpress.com/2014/12/09/crowns-closing-at-pan-trial-part-2-convict-co-accused-of-first-degree-murder/",
+ "tape": "https://podscribe.app/feeds/https-audioboomcom-channels-4940872rss/episodes/e4e3cadb0a256ca5b1db8e9e2f2e1988",
  "press":"https://www.thepaper.cn/newsDetail_forward_12818411",
  "line":"https://info.51.ca/articles/333035",
  "comparable":"https://www.gta-homes.com/markham-real-estate/262-helen-avenue/",
@@ -348,6 +478,10 @@ function show(){
  q('large').src=file;q('large').alt=title;q('open').href=q('original').href=file;
  q('title').textContent=title;q('text').textContent=detail;
  q('source').textContent=reference+'　↗';q('source').href=sources[key];
+ const other={passage:'passage_lit',passage_lit:'passage',office:'office_lit',office_lit:'office'}[id];
+ const relight=q('relight');
+ relight.hidden=!other;
+ if(other){relight.href='#'+other;relight.textContent=other.endsWith('_lit')?'同机位开灯':'同机位关灯'}
  q('count').textContent=num(current+1)+' / '+num(photos.length);
  document.title=title+' · 余光 2010 住宅复原';
  for(const [i,item] of Array.from(roll.children).entries())item.setAttribute('aria-current',String(i===current));

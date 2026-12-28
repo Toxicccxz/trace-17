@@ -5,9 +5,25 @@ const FRAMES := {
 	"bays": [-.48,.49,9.21,128,-17],
 	"foyer": [2.45,0.5,13.1,-33,-9],
 	"stairs": [3.66,0.5,8.65,141,8],
-	"landing": [4.59,3.2,8.21,128,-15],
-	"master": [-0.22,3.2,0.72,115,-10],
-	"upstairs": [-.09,3.2,10.06,142,-13],
+	"landing": [4.93,3.2,9.51,125,-12,1.52,58],
+	"passage": [1.67,3.2,8.825,19,-8,1.45,65],
+	"threshold": [-.22,3.2,3.164,-180,-8,1.58,61],
+	"railing": [2.958,3.2,12.956,24,-26,1.48,62],
+	"bedside": [-1.397,3.2,2.174,131,-14,1.316,55],
+	"frame": [-2.04,3.2,.82,152,-16,1.52,55],
+	"rear": [1.848,3.2,3.172,-31,-16,1.41,68],
+	"rear_lit": [4.998,3.2,2.821,51,-15,1.45,60],
+	"passage_lit": [1.67,3.2,8.825,19,-8,1.45,65],
+	"office_lit": [-3.135,3.2,10.377,153,-13,1.472,58],
+	"studywide": [-5.58,3.2,12.37,-28,-12,1.50,68],
+	"suite": [-5.96,3.2,4.61,-139,-12,1.552,64],
+	"sports": [3.087,3.2,2.41,-43,-28,1.127,54],
+	"satchel": [-.357,3.2,9.925,161,-28,1.034,54],
+	"nightstand": [-2.017,3.2,10.601,-127,-20,1.427,62],
+	"shelves": [-4.13,3.2,10.66,8,-10,1.49,55],
+	"scanner": [-3.96,3.2,9.57,27,-22,1.33,49],
+	"master": [-.626,3.2,1.225,116,-13,1.508,59],
+	"upstairs": [.35,3.2,9.48,147,-17,1.51,65],
 	"screening": [3.464,-2.20,3.003,6.4,-26.81,1.593,57.7],
 	"parlour": [4.87,.5,13.71,7.24,-8.4,1.45,68.2],
 	"keys": [4.13,.5,11.08,-115,-19,1.44,47],
@@ -18,9 +34,9 @@ const FRAMES := {
 	"recliner": [2.18,-2.2,1.37,-63,-23,1.18,43],
 	"seats": [2.12,-2.2,-.41,-113,-13,1.05,53],
 	"corner": [3.58,-2.2,.91,36,-12,1.1,51],
-	"office": [-3.30,3.2,10.54,158,-14],
+	"office": [-3.135,3.2,10.377,153,-13,1.472,58],
 	"computer": [-5.40,3.2,12.30,-132,-32],
-	"dresser": [-1.02,3.2,.25,38,-32],
+	"dresser": [-.69,3.2,1.006,35,-25,1.425,62],
 	"handbag": [-2.86,.5,1.70,68,-32],
 	"family": [3.05,.5,7.52,-56,-14,1.51,55],
 	"basin": [3.31,.5,6.52,-42,-26,1.31,48],
@@ -81,6 +97,9 @@ func _run() -> void:
 	for title in FRAMES:
 		if picks.size() > 0 and picks[0] in FRAMES and not title in picks: continue
 		var f: Array = FRAMES[title]
+		var switches := {"passage_lit":"LandingSwitch","office_lit":"StudySwitch","rear_lit":"BackSwitch","sports":"BackSwitch","studywide":"StudySwitch"}
+		var plate: Node = world.find_child(switches[title],true,false) if Game.reconstruction and title in switches else null
+		if plate: plate.interact(p)
 		p.set_physics_process(f.size()<6)
 		p.head.position=Vector3.UP*(f[5] if f.size()>5 else Player.EYE)
 		p.cam.fov=f[6] if f.size()>6 else 58.
@@ -90,5 +109,6 @@ func _run() -> void:
 		await get_tree().create_timer(float(Game.opts.get("settle","1.65"))).timeout
 		await RenderingServer.frame_post_draw
 		var err := get_viewport().get_texture().get_image().save_png(dir.path_join(title + ".png"))
+		if plate: plate.interact(p)
 		print(title," ",error_string(err)," ",Engine.get_frames_per_second()," fps ",p.global_position," tris ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	Game.finish()

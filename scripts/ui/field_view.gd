@@ -213,7 +213,7 @@ func _album() -> void:
 		_print_at(Vector2(edge, sheet.get_center().y),"尚未拍摄照片",30,GREY,false,HORIZONTAL_ALIGNMENT_CENTER,sheet.size.x)
 		var p := Vector2(sheet.end.x+50,sheet.position.y+82)
 		_print_at(p,"住宅复原" if Game.reconstruction else "现场勘查",32)
-		draw_multiline_string(Game.ui_font,p+Vector2(0,76),"左键或 E 拍照，对准房门时优先开关门。按住右键可用滚轮变焦。相册保留最近 12 张照片，并按拍摄位置说明复原依据。" if Game.reconstruction else "在客厅、厨房和卧室寻找黄色编号牌。走近后按 E 拍摄。按住右键可用滚轮变焦。重复拍摄会替换同一编号的照片。",HORIZONTAL_ALIGNMENT_LEFT,size.x-edge-p.x,24,9,INK)
+		draw_multiline_string(Game.ui_font,p+Vector2(0,76),"对准房门或二楼墙上的开关，按 E 互动。其他位置用左键或 E 拍照，按住右键滚轮变焦。相册保留最近 12 张照片和复原依据。" if Game.reconstruction else "在客厅、厨房和卧室寻找黄色编号牌。走近后按 E 拍摄。按住右键可用滚轮变焦。重复拍摄会替换同一编号的照片。",HORIZONTAL_ALIGNMENT_LEFT,size.x-edge-p.x,24,9,INK)
 	var width := (size.x-edge*2)/maxi(total,1)
 	for i in range(1,total+1):
 		var r := Rect2(edge + (i-1)*width,row,width-10,(width-10)*0.563)

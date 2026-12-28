@@ -28,7 +28,7 @@ func _ready() -> void:
 static func surface_at(p: Vector3) -> StringName:
 	if p.y < -1.98: return &"wood" if p.z<7.30 else &"tile"
 	if p.y > 2.9:
-		if p.x< -2.36 and p.z>4.1 and p.z<8.18: return &"tile"
+		if p.z>4.12 and p.z<8.14 and (p.x>2.35 if Game.reconstruction else p.x< -2.36): return &"tile"
 		if (p.z>8.14 and p.x<1.02) or (p.x>1.02 and p.z<4.12): return &"carpet"
 		return &"wood"
 	if p.z>7.90 and p.z<13.90 and p.x<.74 and p.x> -6.90: return &"concrete"

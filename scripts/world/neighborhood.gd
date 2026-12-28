@@ -528,6 +528,7 @@ func _night_lighting() -> void:
 			light.light_energy = .11
 			light.light_specular = 0.
 	for lamp: OmniLight3D in find_children("*","OmniLight3D",true,false):
+		if lamp.has_meta("base_energy"): continue
 		if lamp.global_position.y<0:
 			lamp.light_energy *= 1.23
 		elif lamp.global_position.y>3.2 and lamp.global_position.z<14.:
@@ -569,7 +570,11 @@ func _spawn_player() -> void:
 			match view:
 				"foyer": v=[Vector3(2.76,.5,13.08),-28.,-12.]
 				"lower": v=[Vector3(1.67,-2.20,6.76),-20.,-11.]
-				"living", "study": v=[Vector3(3.15,.5,7.39),-55.,-15.]
+				"living": v=[Vector3(3.15,.5,7.39),-55.,-15.]
+				"study": v=[Vector3(-3.14,3.2,10.44),153.,-14.]
+				"landing": v=[Vector3(4.93,3.2,9.51),125.,-12.]
+				"upstairs": v=[Vector3(.35,3.2,9.48),147.,-18.]
+				"master": v=[Vector3(-.626,3.2,1.225),116.,-14.]
 				"laundry": v=[Vector3(4.68,-2.2,9.06),173.,-9.]
 		player.global_position = Game.opt_vec("pos", v[0])
 		var look := Game.opt_vec("look", Vector3(v[1], v[2], 0))

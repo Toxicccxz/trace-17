@@ -117,24 +117,66 @@ func _period_stairs() -> void:
 	await _stride(2,13.17)
 	_expect(p.is_on_floor() and absf(p.position.y-3.2)<.05,"reached upstairs")
 	await _stride(0,3.15)
+	await _stride(2,8.82)
+	await _upper_rooms()
+	await _stride(2,13.17)
+	await _stride(0,1.68)
+	await _stride(2,8.91)
+	_expect(absf(p.position.y-.5)<.05,"returned from upstairs")
+
+
+func _switch(id:String,initial:bool) -> void:
+	var sw: Node3D = world.find_child(id,true,false)
+	_expect(sw != null and sw.get("on")==initial,id+" initial state")
+	if not sw: return
+	var bulb := sw.get_node("Pendant0/Light") as OmniLight3D
+	var delta := sw.global_position-p.cam.global_position
+	p.set_look(rad_to_deg(atan2(-delta.x,-delta.z)),rad_to_deg(asin(delta.normalized().y)))
+	await get_tree().create_timer(.29).timeout
+	_expect(p._target==sw,id+" reachable switch")
+	if p._target != sw: return
+	for expected in [not initial,initial]:
+		_key(KEY_E)
+		await get_tree().create_timer(.16).timeout
+		_expect(sw.get("on")==expected and (bulb.light_energy>.01)==expected,id+" toggle "+str(expected))
+
+
+func _upper_rooms() -> void:
+	await _stride(0,1.27)
 	await _stride(2,7.43)
+	await _switch("LandingSwitch",false)
+	await _stride(2,6.12)
+	await _switch("BathSwitch",false)
+	await _stride(0,3.44)
+	_footing(&"tile")
+	await _stride(0,1.65)
+	await _stride(2,2.8)
+	_footing(&"carpet")
+	await _switch("BackSwitch",false)
+	await _stride(2,6.57)
 	await _stride(0,-.22)
 	await _stride(2,2.30)
 	_expect(p.position.y>3.14,"entered primary bedroom")
+	_footing(&"wood")
+	await _switch("PrimarySwitch",true)
+	var sight := PhysicsRayQueryParameters3D.create(Vector3(-.22,4.78,3.56),Vector3(-.22,4.68,9.),1,[p.get_rid()])
+	_expect(p.get_world_3d().direct_space_state.intersect_ray(sight).is_empty(),"open view across the upper hall")
+	await _stride(2,9.69)
+	_footing(&"carpet")
+	await _switch("FrontSwitch",true)
 	await _stride(2,7.42)
 	await _stride(0,-1.62)
 	await _stride(2,9.57)
 	await _stride(0,-3.48)
+	await _switch("StudySwitch",false)
 	await _stride(2,11.45)
 	_expect(p.position.y>3.14 and p.position.x< -3.12,"entered street-facing office")
 	await _stride(2,9.57)
 	await _stride(0,-1.62)
 	await _stride(2,7.42)
+	await _stride(0,1.38)
+	await _stride(2,8.82)
 	await _stride(0,3.15)
-	await _stride(2,13.17)
-	await _stride(0,1.68)
-	await _stride(2,8.91)
-	_expect(absf(p.position.y-.5)<.05,"returned from upstairs")
 
 
 func _sight_line() -> void:
@@ -215,6 +257,13 @@ func _run() -> void:
 	_expect(p != null and p.enabled, "control transferred")
 	if not p or not p.enabled:
 		Game.finish(1)
+		return
+	if Game.opts.has("upper_only"):
+		_place(Vector3(3.15,3.23,8.82),0.,-10.)
+		await get_tree().create_timer(.75).timeout
+		await _upper_rooms()
+		print("RESULT / failures = ",failures)
+		Game.finish(0 if failures == 0 else 1)
 		return
 	if Game.opts.has("storeys_only"):
 		_place(Vector3(1.93,.51,12.87),0.,-10.)
