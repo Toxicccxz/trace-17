@@ -1,0 +1,279 @@
+class_name Door
+extends Node3D
+## 可开关的门。节点原点 = 合页轴（门底），关闭时门板沿局部 +X 展开。
+## 入户门合页位于室内，门挡限制门扇只能内开。其余门向远离玩家的方向推开。
+
+signal opened
+
+var width := 0.9
+var height := 2.03
+var thick := 0.045
+var locked := false
+var locked_msg := "门锁着。"
+var open_deg := 98.0
+var label_open := "开门"
+var label_close := "关门"
+var is_open := false
+var _angle := 0.0
+var _tween: Tween
+var _body: AnimatableBody3D
+var _audio: AudioStreamPlayer3D
+var _lever: Node3D
+const CLOSE_TIME := 0.90
+
+
+## style: "entry" | "six_panel" | "half_lite"（上半玻璃）；broken: 玻璃破碎（只剩边角碎片）
+func build(paint: Color, style := "six_panel", broken := false, knob_metal := Color(0.72, 0.6, 0.38)) -> void:
+	_body = AnimatableBody3D.new()
+	_body.sync_to_physics = false
+	add_child(_body)
+	var b := MeshBuilder.new()
+	b.collide = false
+	var paint_m := Mats.solid(paint, 0.42, 0.0, {"clearcoat": 0.3})
+	var knob_m := Mats.solid(knob_metal, 0.25, 1.0)
+	var w := width
+	var h := height
+	var t := thick
+	var c := Vector3(w * 0.5, h * 0.5, 0)
+	if style == "entry":
+		_build_entry(b, paint)
+	elif style == "half_lite":
+		# 下半实心，上半框 + 玻璃
+		var lite_y0 := h * 0.5
+		b.box(paint_m, Vector3(w * 0.5, lite_y0 * 0.5, 0), Vector3(w, lite_y0, t))
+		b.box(paint_m, Vector3(w * 0.5, h - 0.06, 0), Vector3(w, 0.12, t))
+		b.box(paint_m, Vector3(0.06, (lite_y0 + h) * 0.5, 0), Vector3(0.12, h - lite_y0, t))
+		b.box(paint_m, Vector3(w - 0.06, (lite_y0 + h) * 0.5, 0), Vector3(0.12, h - lite_y0, t))
+		b.box(paint_m, Vector3(w * 0.5, lite_y0 + 0.03, 0), Vector3(w, 0.06, t))
+		for side in [-1.0, 1.0]:
+			b.box(paint_m, Vector3(w * 0.5, lite_y0 * 0.5 - 0.1, side * (t * 0.5 + 0.006)), Vector3(w - 0.24, lite_y0 - 0.45, 0.012))
+		var gb := MeshBuilder.new()
+		gb.collide = false
+		var gx0 := 0.12
+		var gx1 := w - 0.12
+		var gy0 := lite_y0 + 0.06
+		var gy1 := h - 0.12
+		var gm := Mats.glass(Color(0.6, 0.65, 0.66, 0.2))
+		if broken:
+			# 只剩四角的玻璃碎片
+			var cx := (gx0 + gx1) * 0.5
+			var cy := (gy0 + gy1) * 0.5
+			var pts := [Vector3(gx0, gy0, 0), Vector3(gx1, gy0, 0), Vector3(gx1, gy1, 0), Vector3(gx0, gy1, 0)]
+			for i in 4:
+				var p0: Vector3 = pts[i]
+				var p1: Vector3 = pts[(i + 1) % 4]
+				var a := p0.lerp(p1, 0.28)
+				var bb := p0.lerp(Vector3(cx, cy, 0), 0.42)
+				var cc := p0.lerp(pts[(i + 3) % 4], 0.33)
+				gb.tri(gm, p0, a, bb, Vector3.BACK)
+				gb.tri(gm, p0, bb, cc, Vector3.BACK)
+				var d := p1.lerp(p0, 0.18)
+				gb.tri(gm, p1, d, p1.lerp(Vector3(cx, cy, 0), 0.22), Vector3.BACK)
+		else:
+			gb.quad(gm, Vector3(gx0, gy0, 0), Vector3(gx1, gy0, 0), Vector3(gx1, gy1, 0), Vector3(gx0, gy1, 0), Vector3.BACK)
+		gb.commit(_body, "Glass", false)
+	else:
+		b.box(paint_m, c, Vector3(w, h, t))
+		# 六格凸起门板（两面）
+		var cols := [w * 0.27, w * 0.73]
+		var rows := [[0.18, 0.78], [0.92, 1.38], [1.5, 1.92]]
+		for side in [-1.0, 1.0]:
+			for x in cols:
+				for r in rows:
+					var ph: float = r[1] - r[0]
+					b.box(paint_m, Vector3(x, (r[0] + r[1]) * 0.5 * (h / 2.03), side * (t * 0.5 + 0.005)),
+							Vector3(w * 0.34, ph * (h / 2.03), 0.01))
+	if style != "entry":
+		for side in [-1.0, 1.0]:
+			var kp := Vector3(w - 0.075, 0.96, side * (t * 0.5))
+			var kb := Basis(Vector3.RIGHT, Vector3(0, 0, side), Vector3(0, -side, 0))
+			b.cylinder(knob_m, kp, 0.032, 0.012, 16, kb)
+			b.cylinder(knob_m, kp + Vector3(0, 0, side * 0.012), 0.011, 0.045, 10, kb)
+			b.cylinder(knob_m, kp + Vector3(0, 0, side * 0.055), 0.03, 0.03, 16, kb, Color.WHITE, true, true, 0.026)
+		for y in [0.25, h * 0.5, h - 0.25]:
+			b.box(knob_m, Vector3(0.0, y, 0), Vector3(0.02, 0.09, t + 0.004))
+	b.commit(_body, "Panel", true)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(w - 0.02, h, t)
+	cs.shape = bs
+	cs.position = c
+	_body.add_child(cs)
+	_audio = AudioStreamPlayer3D.new()
+	_audio.position = c
+	_audio.unit_size = 4.0
+	add_child(_audio)
+
+
+func _build_entry(b: MeshBuilder, paint: Color) -> void:
+	_body.position.z = 0.026 # 轴心与合页销对齐
+	open_deg = 95.0
+	label_open = "推开前门"
+	label_close = "关上前门"
+	var enamel := Mats.exterior("PaintedWood007A", 0.92, {"paint": paint, "contrast": 0.75,
+			"normal": 0.66, "rough": 0.66, "ground": 0.5, "grime": 0.48})
+	b.bbox(enamel, Vector3(width * 0.5, height * 0.5 + 0.008, 0),
+			Vector3(width, height - 0.016, thick), Basis.IDENTITY, Color.WHITE, 0.003)
+	for side in [-1.0, 1.0]:
+		for x in [0.248, 0.652]:
+			for limits in [Vector2(0.195, 0.766), Vector2(0.89, 1.459), Vector2(1.604, 1.92)]:
+				_fielded_panel(b, enamel, x, limits, side)
+	_body.add_child(preload("res://assets/entry/fittings.glb").instantiate())
+	_lever = preload("res://assets/entry/handles.glb").instantiate() as Node3D
+	_lever.position = Vector3(0.836, 0.963, 0.0)
+	_body.add_child(_lever)
+
+
+## 每圈记录木线内缩量和起伏，四角斜接，纹理沿门板平面连续投射。
+func _fielded_panel(b: MeshBuilder, mat: Material, x: float, span: Vector2, side: float) -> void:
+	var outer: Array[Vector3] = []
+	var direction := Vector3.BACK * side
+	for profile in [Vector2(0, -1), Vector2(0, 2), Vector2(1, 4), Vector2(3, 5), Vector2(6, 5),
+			Vector2(9, 9), Vector2(12, 10), Vector2(15, 10), Vector2(18, 8), Vector2(20, 5),
+			Vector2(21, 2), Vector2(25, 2), Vector2(26, 4), Vector2(42, 11), Vector2(44, 12)]:
+		var inset: float = profile.x * 0.001
+		var half_w := 0.143 - inset
+		var z: float = (thick * 0.5 + profile.y * 0.001) * side
+		var inner: Array[Vector3] = [
+			Vector3(x - half_w, span.x + inset, z), Vector3(x + half_w, span.x + inset, z),
+			Vector3(x + half_w, span.y - inset, z), Vector3(x - half_w, span.y - inset, z)]
+		if not outer.is_empty():
+			for i in 4:
+				var j := (i + 1) % 4
+				var uv := PackedVector2Array()
+				for p in [outer[i], outer[j], inner[j], inner[i]]:
+					uv.append(Vector2(p.x, -p.y))
+				var hint := direction
+				if is_equal_approx(inner[i].x, outer[i].x):
+					hint = [Vector3.DOWN, Vector3.RIGHT, Vector3.UP, Vector3.LEFT][i]
+				b.quad(mat, outer[i], outer[j], inner[j], inner[i], hint, Color.WHITE, uv)
+		outer = inner
+	var front_uv := PackedVector2Array()
+	for p in outer:
+		front_uv.append(Vector2(p.x, -p.y))
+	b.quad(mat, outer[0], outer[1], outer[2], outer[3], direction, Color.WHITE, front_uv)
+
+
+## 门框朝向（关闭时）——由创建者设置，开合角度在此基础上叠加
+var base_yaw_deg := 0.0
+
+
+func set_angle_instant(deg: float) -> void:
+	_angle = deg
+	rotation.y = deg_to_rad(base_yaw_deg + deg)
+	is_open = absf(deg) > 5.0
+
+
+func _ready() -> void:
+	rotation.y = deg_to_rad(base_yaw_deg + _angle)
+
+
+func get_prompt() -> String:
+	if _tween and _tween.is_running():
+		return ""
+	if locked:
+		return "试试开门"
+	return label_close if is_open else label_open
+
+
+func interact(player: Node3D) -> void:
+	if _tween and _tween.is_running():
+		return
+	if locked:
+		if player.has_method("toast"):
+			player.toast(locked_msg)
+		_play_sound(true)
+		return
+	var target := 0.0
+	if _lever:
+		# 以关闭时的局部坐标检查开合扇区，避免在狭窄门槛处把玩家挤进墙。
+		var p := Basis(Vector3.UP, deg_to_rad(_angle)) * to_local(player.global_position)
+		if p.z < 0.28 and p.x > -0.29 and Vector2(p.x, p.z).length() < width + 0.275:
+			if player.has_method("toast"):
+				player.toast("请先让开门前的位置。")
+			return
+	if not is_open:
+		var local := to_local(player.global_position)
+		var sgn := 1.0 if _lever or local.z > 0.0 else -1.0
+		target = open_deg * sgn
+		is_open = true
+		opened.emit()
+	else:
+		target = 0.0
+		is_open = false
+	_tween = create_tween()
+	_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	if _lever and is_open:
+		_tween.tween_property(_lever, "rotation:z", 0.36, 0.13).set_trans(Tween.TRANS_SINE)
+	var dur := 1.1 if target != 0.0 else CLOSE_TIME
+	var ease := Tween.EASE_OUT if is_open else Tween.EASE_IN_OUT
+	_tween.tween_method(_set_angle, _angle, target, dur).set_trans(Tween.TRANS_SINE).set_ease(ease)
+	if _lever and is_open:
+		_tween.parallel().tween_property(_lever, "rotation:z", 0.0, 0.25).set_delay(0.14).set_trans(Tween.TRANS_SINE)
+	_play_sound(false)
+
+
+func _set_angle(deg: float) -> void:
+	_angle = deg
+	rotation.y = deg_to_rad(base_yaw_deg + deg)
+
+
+func _play_sound(rattle: bool) -> void:
+	if _audio == null:
+		return
+	_audio.stream = DoorSound.make(rattle, 0.0 if is_open or rattle else CLOSE_TIME)
+	_audio.play()
+
+
+## 程序化门声：开门时的低频摩擦 + 门闩咔哒；锁门时的把手晃动
+class DoorSound:
+	static var _cache := {}
+
+	static func make(rattle: bool, close_time: float) -> AudioStreamWAV:
+		var key := -1.0 if rattle else close_time
+		if _cache.has(key):
+			return _cache[key]
+		var rate := 22050
+		var dur := 0.45 if rattle else maxf(0.9, close_time + 0.36)
+		var n := int(rate * dur)
+		var data := PackedByteArray()
+		data.resize(n * 2)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7 if rattle else 3
+		var lp := 0.0
+		var ph := 0.0
+		for i in n:
+			var t := float(i) / rate
+			var s := 0.0
+			if rattle:
+				for k in 3:
+					var t0 := 0.03 + k * 0.12
+					if t > t0:
+						s += exp(-(t - t0) * 60.0) * sin((t - t0) * TAU * (900.0 + k * 140.0)) * 0.5
+				s += rng.randf_range(-1, 1) * exp(-t * 20.0) * 0.15
+			else:
+				# 门闩离开或进入扣板的两下弹响，关门时叠加门框的短促低频共振。
+				var u := t - (close_time - 0.038 if close_time > 0.0 else 0.045)
+				for k in 2:
+					var hit := u - k * 0.043
+					if hit >= 0.0 and hit < 0.09:
+						var metal := sin(hit * TAU * (1820.0 - k * 625.0))
+						s += (0.26 * metal + rng.randf_range(-0.46, 0.46)) * exp(-hit * 82.0)
+				if close_time > 0.0 and t >= close_time:
+					var impact := t - close_time
+					var wood := 0.48 * sin(impact * TAU * 92.0) + 0.26 * sin(impact * TAU * 155.5)
+					s += wood * exp(-impact * 19.0)
+				var env := smoothstep(0.02, 0.15, t) * (1.0 - smoothstep(0.5, 0.9, t))
+				ph += TAU * (180.0 + 60.0 * sin(t * 9.0) + 25.0 * sin(t * 31.0)) / rate
+				var creak := sin(ph) * (0.5 + 0.5 * sin(ph * 0.5 + sin(t * 70.0)))
+				lp = lerpf(lp, rng.randf_range(-1, 1), 0.08)
+				s += (creak * 0.12 + lp * 0.35) * env
+			var v := int(clampf(s, -1.0, 1.0) * 30000.0)
+			data.encode_s16(i * 2, v)
+		var w := AudioStreamWAV.new()
+		w.format = AudioStreamWAV.FORMAT_16_BITS
+		w.mix_rate = rate
+		w.stereo = false
+		w.data = data
+		_cache[key] = w
+		return w

@@ -1,0 +1,251 @@
+extends Node
+## 从主场景进入，依次向窗口投递真实按钮事件、按移动方向穿过门洞，再拍摄实机照片。
+var failures := 0
+var world: Node
+var p: Player
+var out: String
+
+
+func _ready() -> void:
+	out = Game.opts.get("shotdir","res://previews/play")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
+	call_deferred("_run")
+
+
+func _footing(expected: StringName) -> void:
+	var found: StringName = Player.Footsteps.surface_at(p.global_position)
+	_expect(found == expected, "footsteps on %s (%s)" % [expected, found])
+
+
+func _expect(ok: bool, msg: String) -> void:
+	if not ok:
+		failures += 1
+		push_error("FAIL / " + msg)
+	else:
+		print("PASS / ",msg)
+
+
+func _shot(id: String, settle := 0.5) -> void:
+	await get_tree().create_timer(settle).timeout
+	await RenderingServer.frame_post_draw
+	var path := out.path_join(id + ".png")
+	var img := get_viewport().get_texture().get_image()
+	_expect(img.save_png(path) == OK, id + " • " + str(Engine.get_frames_per_second()) + " fps")
+
+
+func _key(code: Key) -> void:
+	for down in [true,false]:
+		var key := InputEventKey.new()
+		key.physical_keycode = code
+		key.keycode = code
+		key.pressed = down
+		get_viewport().push_input(key,true)
+
+
+func _walk_to(z: float) -> void:
+	var start := p.global_position
+	Input.action_press("move_forward")
+	var deadline := Time.get_ticks_msec() + 13000
+	while p.global_position.z > z and Time.get_ticks_msec() < deadline:
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	await get_tree().create_timer(0.32).timeout
+	print("walk ",start," -> ",p.global_position)
+	_expect(p.global_position.z <= z + 0.1, "reach z="+str(z))
+
+
+func _place(pos: Vector3, yaw: float, pitch: float) -> void:
+	p.global_position = pos
+	p.velocity = Vector3.ZERO
+	p.set_look(yaw,pitch)
+
+
+func _run() -> void:
+	await get_tree().process_frame
+	var scene := get_tree().current_scene
+	if not Game.opts.has("view"):
+		await _shot("01-map",1.4)
+		var pos: Vector2 = scene.marker.position + scene.marker.pivot_offset
+		for down in [true,false]:
+			var click := InputEventMouseButton.new()
+			click.position = pos
+			click.global_position = pos
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.pressed = down
+			get_viewport().push_input(click,true)
+		await get_tree().process_frame
+		_expect(scene.state == "flight", "map pin accepts click")
+		if scene.state != "flight":
+			get_tree().quit(1)
+			return
+		if Game.opts.has("fast"):
+			_key(KEY_SPACE)
+		else:
+			await _shot("02-orbit",3.4)
+	var deadline := Time.get_ticks_msec() + 55000
+	while Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		world = get_tree().current_scene
+		if not world or world.scene_file_path != Game.NEIGHBORHOOD_SCENE: continue
+		if world.get("player"):
+			p = world.player
+			if p.enabled: break
+			if world._cine and world._cine_t > 3.6 and world._cine_t < 3.8:
+				await _shot("03-aerial",0.3)
+	_expect(p != null and p.enabled, "control transferred")
+	if not p or not p.enabled:
+		get_tree().quit(1)
+		return
+	if Game.opts.has("evidence_only"):
+		await _check_evidence()
+		print("RESULT / failures = ",failures)
+		get_tree().quit(0 if failures == 0 else 1)
+		return
+	await _shot("04-yard",1.25)
+	_expect(Game.cloud_coverage == 0.0,"cloud cover cleared")
+	p.hud.view.showing = false
+	await _shot("05-front",0.12)
+	_footing(&"grass" if p.global_position.z > 17.03 else &"concrete")
+	await _walk_to(9.5)
+	_footing(&"concrete")
+	p.set_look(0,-16)
+	p.hud.view.showing = true
+	await _shot("06-door")
+	var door: Door = world.hero.doors.front
+	_expect(p._target == door, "front door ray")
+	_key(KEY_E)
+	await get_tree().create_timer(1.45).timeout
+	_expect(door.is_open and door._angle > 88, "latch opens")
+	await _shot("07-entrance")
+	await _walk_to(6.22)
+	_expect(p.global_position.z < 7.5 and p.is_on_floor(),"entered house")
+	_footing(&"wood")
+	p.set_look(60,-16)
+	p.hud.view.showing = false
+	await _shot("08-living",1.2)
+	p.set_look(0,-11)
+	await _shot("09-foyer")
+	p.set_look(163,-19)
+	var handle := door.to_global(Vector3(0.4,1.12,0))
+	var d := (handle-p.cam.global_position).normalized()
+	p.set_look(rad_to_deg(atan2(-d.x,-d.z)),rad_to_deg(asin(d.y)))
+	await get_tree().create_timer(0.18).timeout
+	_key(KEY_E)
+	await get_tree().create_timer(1.15).timeout
+	_expect(not door.is_open,"close door from inside")
+	p.set_look(0,-11)
+	await _walk_to(4.08)
+	p.set_look(86,-42)
+	p.hud.view.showing = true
+	await _shot("10-evidence",0.7)
+	_expect(p._target is EvidenceMarker,"photo ray at living room marker")
+	if not p._target is EvidenceMarker:
+		_place(Vector3(-1.44,0.51,4.0),88,-48)
+		await get_tree().create_timer(0.3).timeout
+	_key(KEY_E)
+	await _shot("11-note",0.7)
+	_expect(p.hud.view.photos.size()==1,"in-game capture")
+	_key(KEY_TAB)
+	await _shot("12-album",0.25)
+	_expect(p.in_album and p.hud.view.reviewing,"album open")
+	_key(KEY_TAB)
+	_expect(not p.in_album,"album closes")
+	_key(KEY_F)
+	_expect(p.flashlight.visible,"flashlight on")
+	_key(KEY_F)
+	_key(KEY_F2)
+	_expect(world._performance and get_viewport().scaling_3d_scale < 0.8, "performance mode")
+	await get_tree().create_timer(0.5).timeout
+	_key(KEY_F2)
+	_expect(not world._performance and get_viewport().scaling_3d_scale == 1.0, "native mode")
+	p.hud.view.showing = false
+	_place(Vector3(-2.10,0.51,3.58),52,-47)
+	Input.action_press("crouch")
+	await _shot("13-floor",1.4)
+	_expect(p.head.position.y < 1.08,"crouch")
+	Input.action_release("crouch")
+	_place(Vector3(-2.8,0.51,3.03),20,-13)
+	await _shot("14-kitchen",1.35)
+	_place(Vector3(2.92,0.51,0.65),-62,-15)
+	await _shot("15-bedroom",1.3)
+	_footing(&"wood")
+	_place(Vector3(-2.8,0.51,1.5),20,-13)
+	_footing(&"tile")
+	# --skip_evidence 与 --evidence_only 可把走查拆成两半同时跑。
+	if not Game.opts.has("skip_evidence"): await _check_evidence()
+	print("RESULT / failures = ",failures)
+	get_tree().quit(0 if failures == 0 else 1)
+
+
+func _check_evidence() -> void:
+	# 给每个编号选择一个独立站位。保留碰撞、移动和射线判定。
+	var poses := [Vector2(-2.02,3.81),Vector2(-1.5,4.11),Vector2(-4.71,3.76),
+		Vector2(-4.38,3.87),Vector2(-5.77,4.99),Vector2(-3.59,3.92),
+		Vector2(-2.18,2.43),Vector2(-1.59,-0.16),Vector2(-2.54,1.08),
+		Vector2(-2.33,-0.23),Vector2(3.29,-0.53)]
+	p.hud.view.showing = false
+	world.hero.doors.bedroom.set_angle_instant(96)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var reachable := _reachable()
+	var count := 0
+	for node in world.get_children():
+		if not node is EvidenceMarker: continue
+		var mark := node as EvidenceMarker
+		var pos: Vector2 = poses[mark.number-1]
+		_place(Vector3(pos.x,0.52,pos.y),0,0)
+		await get_tree().create_timer(0.20).timeout
+		var aim := mark.global_position + Vector3.UP*0.067 - p.cam.global_position
+		p.set_look(rad_to_deg(atan2(-aim.x,-aim.z)),rad_to_deg(asin(aim.normalized().y)))
+		await get_tree().create_timer(0.17).timeout
+		var nearest := 9.0
+		for tile: Vector2i in reachable:
+			nearest = minf(nearest, (Vector2(tile)*0.1).distance_to(Vector2(p.position.x,p.position.z)))
+		_expect(nearest <= 0.18, "reachable stance %02d  %.2fm" % [mark.number,nearest])
+		var hit: bool = p._target == mark and p.is_on_floor()
+		_expect(hit, "evidence %02d at %s" % [mark.number,p.global_position])
+		if hit:
+			_key(KEY_E)
+			count += 1
+			await RenderingServer.frame_post_draw
+			await get_tree().process_frame
+		else:
+			await _shot("check-%02d" % mark.number,0.1)
+	_expect(count == 11 and p.hud.view.photos.size() == 11,"all 11 markers photographed")
+	p.hud.view.showing = true
+	p.hud.view.active = 2
+	_key(KEY_TAB)
+	await _shot("16-index",0.3)
+	_key(KEY_TAB)
+	_place(Vector3(-3.62,0.52,5.19),-23,-54)
+	p.focal_mm = 82
+	Input.action_press("crouch")
+	Game.opts["zoom"] = "1"
+	p.hud.view.showing = false
+	await _shot("17-macro",0.8)
+	Game.opts.erase("zoom")
+	Input.action_release("crouch")
+
+
+# 从玄关按 10 厘米网格，以玩家同尺寸的胶囊做连通性检查，排除困在家具里的取景点。
+func _reachable() -> Dictionary:
+	var space := p.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = (p.get_child(0) as CollisionShape3D).shape
+	query.collision_mask = 1
+	var visited := {}
+	var valid := {}
+	var queue := [Vector2i(-10,62)]
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_back()
+		if visited.has(cell): continue
+		visited[cell] = true
+		if abs(cell.x) >= 69 or cell.y < -17 or cell.y >= 77: continue
+		query.transform = Transform3D(Basis.IDENTITY,Vector3(cell.x*0.1,1.42,cell.y*0.1))
+		if not space.intersect_shape(query,1).is_empty(): continue
+		valid[cell] = true
+		for dir in [Vector2i.UP,Vector2i.DOWN,Vector2i.RIGHT,Vector2i.LEFT]:
+			queue.append(cell + dir)
+	print("[navigation] reachable cells: ",valid.size())
+	return valid
+

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>余光 · 天光、混凝土与血迹更新前后实机对比</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141718;color:#e0e2de;font:15px "Microsoft YaHei UI","Noto Sans CJK SC",sans-serif}
+main{margin:0 auto;width:min(1280px,95vw,calc((100vh - 223px)*1.7778));min-width:min(95vw,830px);padding:24px 0 32px}
+header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between}
+header{border-bottom:1px solid #404443;padding-bottom:14px}
+strong{letter-spacing:.14em;font-size:20px;font-weight:550}small{font:12px Consolas,monospace;color:#aeb5ae;letter-spacing:.10em}
+b{color:#ebbd63;font-weight:500}
+nav{margin:14px 0;gap:5px}button,a{color:#bfc6c1;background:none;border:none;font:inherit;font-size:14px;padding:7px 11px;cursor:pointer;text-decoration:none;border-radius:2px}
+button:hover,a:hover{color:white;background:#333838}button[aria-pressed=true]{background:#efc576;color:#1d1f1b;font-weight:600}
+figure{--cut:41%;position:relative;margin:0;aspect-ratio:16/9;background:#0c0d0e;overflow:hidden;isolation:isolate;user-select:none;cursor:ew-resize;touch-action:pan-y}
+img,#drag{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+#old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}#bar{position:absolute;left:var(--cut);top:0;bottom:0;width:2px;background:#f5db99;box-shadow:0 0 3px #0008}
+#bar:after{content:'‹   ›';position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#f5db99;color:#242a2b;font:700 20px Arial;white-space:pre}
+#drag{opacity:0;cursor:ew-resize;margin:0;pointer-events:auto}figure:focus-within{outline:2px solid #f5db99}
+.label{position:absolute;top:14px;background:#0b0d10ce;font-size:13px;padding:5px 10px;border-radius:3px}
+.left{left:15px}.right{right:15px}
+footer{margin-top:13px;gap:5px}footer span{font-size:13px;color:#a8b1ae;line-height:1.8}
+footer div{display:flex;gap:4px}footer a,footer button{border:1px solid #464b48;font-size:13px}
+@media(max-width:720px){main{width:96vw;padding-top:14px}nav{gap:2px}button{padding:6px 9px}footer{gap:10px}small{font-size:10px}}
+</style>
+<main>
+<header><strong>余光　<b>TRACE 17</b></strong><small>OH-017　 /　 GODOT FORWARD+　 /　 1600 × 900</small></header>
+<nav aria-label="选择机位"></nav>
+<figure>
+<img id="fresh" alt="更新后的实机画面"><img id="old" alt="更新前的实机画面">
+<span class="label left">更新前</span><span class="label right">更新后</span>
+<div id="bar"></div><input type="range" min="0" max="100" id="drag" value="41" aria-label="拖动分割线对照">
+</figure>
+<footer><span id="change"></span>
+<div><button type="button" data-p="100">只看旧版</button><button data-p="50">对半</button><button data-p="0">只看新版</button><a id="link" target="_blank">打开新图 ↗</a></div></footer>
+<footer><span>左右拖动分割线。两侧均为游戏实机截图，树叶、警灯与自动曝光会随时间变化。</span><a href="../scans/index.html">查看上一次更新 ↗</a></footer>
+</main>
+<script>
+const scenes={east:"街道向东",west:"街道向西",curb:"警车",front:"前院",garden:"花圃",porch:"门廊",living:"客厅",table:"餐桌",window:"侧窗",galley:"厨房",detail:"杯与餐布",bedwide:"卧室",bed:"床头",study:"书房"};
+const changes={
+ east:"车道、人行道与路缘恢复混凝土应有的明度",
+ west:"人行道不再发黑，树荫下的草地能看清层次",
+ curb:"逆光下的路面、草带和邻居地基",
+ front:"窗户上方屋檐的两块白斑消失，台阶与步道更接近真实混凝土",
+ garden:"窗边外墙不再被室内补光染蓝",
+ porch:"门漆与木墙板的受光更足，阴影不再偏蓝",
+ living:"窗光自然铺开，木地板有了漆面反光，血泊不再像镜子",
+ table:"灯管真正照亮餐桌，餐具有了柔和投影",
+ window:"墙上没有了生硬的光斑边界",
+ galley:"灯管亮度与房间受光一致，右侧不再死黑",
+ detail:"餐布、杯脚与桌面的柔和阴影",
+ bedwide:"窗光从窗口向房间内衰减，墙上不再有假窗格",
+ bed:"墙角、床品与百叶的明暗过渡",
+ study:"保留落日光斑和台灯，暗部仍能看清"
+};
+const get=s=>document.querySelector(s), drag=get('#drag'), nav=get('nav');
+function split(n){
+ drag.value=n;get('figure').style.setProperty('--cut',n+'%');
+ get('.left').hidden=n<13;get('.right').hidden=n>87;get('#bar').hidden=+n===0||+n===100;
+}
+function view(id){
+ if(!Object.hasOwn(scenes,id)) id='galley';
+ get('#change').textContent=changes[id];
+ get('#fresh').alt=scenes[id]+' · 更新后';get('#old').alt=scenes[id]+' · 更新前';
+ get('#link').href=get('#fresh').src='after/'+id+'.png';
+ get('#old').src='before/'+id+'.png';
+ for(const b of nav.children)b.setAttribute('aria-pressed',b.dataset.key===id);
+}
+for(const [id,name] of Object.entries(scenes)){
+ const b=document.createElement('button'); b.textContent=name;b.dataset.key=id;
+ b.onclick=()=>{location.hash=id};nav.append(b);
+}
+drag.oninput=()=>split(drag.value);
+for(const button of document.querySelectorAll('[data-p]'))button.onclick=()=>split(+button.dataset.p);
+window.onhashchange=()=>view(location.hash.slice(1));window.onhashchange();split(41);
+</script>
+</html>
