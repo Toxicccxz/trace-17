@@ -67,6 +67,18 @@ func record_room(p: Vector3) -> void:
 		else:
 			title = "二楼走廊"
 			context = "父亲称走廊灯未开，光来自房间和楼下。庭上有人质疑这段证词。门位、栏杆和光照强度均为推定。"
+	elif p.x> -1.58 and p.x<.6 and p.z>8. and p.z<12.085:
+		title = "车库过道"
+		context = "报道照片可见三级木阶、栏杆、瓷砖、门垫和三扇门。门后通向何处、过道转向和灯光为推定。"
+	elif p.x> -9. and p.x< -6.92 and p.z>=-2.35 and p.z<17.8:
+		title = "车库侧巷"
+		context = "落水管、导流槽、碎石和铺路板参照现场照片。巷道长度、邻屋及夜间明暗为推定。勘查用标牌未放入夜景。"
+	elif p.z< -1.86 and p.z> -2.97 and p.x> -2.44 and p.x<.35:
+		title = "厨房后门"
+		context = "后院照片可见双扇落地玻璃门和竖百叶。滑轨方向、内部连接与厨房陈设为推定。"
+	elif p.z< -1.86:
+		title = "后院"
+		context = "凸窗、弧形台阶、铺砖和叠椅参考报道照片。暗处物件、院落尺度和门灯亮度均有推定。"
 	elif absf(p.x)<6.94 and p.z<13.96 and p.z> -1.87:
 		if p.z>7.83 and p.x<.79:
 			title = "双车库"

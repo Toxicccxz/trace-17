@@ -49,6 +49,8 @@ const VIEWS := {
 	"hall": [Vector3(1.75, 0.5, 7.2), 0.0, -6.0],
 	"bedroom": [Vector3(3.0, 0.5, 1.15), -55.0, -14.0],
 	"study": [Vector3(3.0, 0.5, 7.4), -48.0, -12.0],
+	"lane": [Vector3(-7.811,.1,16.373),1.,-14.],
+	"mudroom": [Vector3(-.47,.5,8.73),-179.,-36.],
 	"backyard": [Vector3(2.0, 0.0, -14.0), 170.0, 2.0],
 	"police": [Vector3(-3.0, 0.0, 17.6), 115.0, -4.0],
 	"facade": [Vector3(-2.4, 0.0, 23.6), -11.0, 9.0],
@@ -338,7 +340,7 @@ func _zone(eye:Vector3) -> void:
 	var garage := internal and eye.z>7.78 and eye.x<.84
 	var cellar := eye.y<1.1 or (internal and near_stairs and eye.y<2.84)
 	var garage_door := hero.doors.garage as Door
-	var see_garage := garage or garage_door.is_open or absf(garage_door._angle)>.1
+	var see_garage := garage or (Game.reconstruction and eye.z>7.8 and eye.z<13.85 and eye.x>-.2 and eye.x<1.35) or garage_door.is_open or absf(garage_door._angle)>.1
 	var up := eye.y>2.59 or not internal or near_stairs
 	var mode := int(see_garage)+2*int(cellar)+4*int(up)
 	if _floor_mode==mode: return
@@ -574,6 +576,7 @@ func _spawn_player() -> void:
 				"study": v=[Vector3(-3.14,3.2,10.44),153.,-14.]
 				"landing": v=[Vector3(4.93,3.2,9.51),125.,-12.]
 				"upstairs": v=[Vector3(.35,3.2,9.48),147.,-18.]
+				"backyard": v=[Vector3(-.724,.041,-10.021),-177.,-6.]
 				"master": v=[Vector3(-.626,3.2,1.225),116.,-14.]
 				"laundry": v=[Vector3(4.68,-2.2,9.06),173.,-9.]
 		player.global_position = Game.opt_vec("pos", v[0])

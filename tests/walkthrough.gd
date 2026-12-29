@@ -200,12 +200,75 @@ func _check_garage() -> void:
 	await get_tree().create_timer(1.27).timeout
 	_expect(door.is_open,"garage door opens")
 	await _stride(0,-1.25)
-	_expect(p.position.x<.45 and p.is_on_floor(),"entered garage")
+	_expect(p.position.x<.45 and p.is_on_floor(),"entered garage corridor")
+	if Game.reconstruction:
+		_footing(&"tile")
+		await _stride(0,-.47)
+		await _stride(2,10.81)
+		_expect(absf(p.position.y-.08)<.05,"descended three oak steps")
+		await _stride(0,-1.06)
+		var motor:=world.hero.doors.motor as Door
+		p.set_look(180.,-19.)
+		await get_tree().create_timer(.35).timeout
+		_expect(p._target==motor,"garage inner door ray")
+		if p._target==motor:
+			_key(KEY_E)
+			await get_tree().create_timer(1.36).timeout
+			_expect(motor.is_open,"garage inner door opens")
+			await _stride(2,13.32)
+			_footing(&"concrete")
+			await _stride(2,10.81)
+			await _aim_door(motor,Vector3(.72,1.,0))
+			_expect(not motor.is_open,"garage door closes after return")
+		await _stride(0,-.47)
+		await _stride(2,8.91)
+		_expect(absf(p.position.y-.5)<.04,"climbed back to upper tile")
 	await _stride(0,1.84)
 	p.set_look(90.,-17.)
 	await get_tree().create_timer(.22).timeout
 	if p._target == door: _key(KEY_E)
 	await get_tree().create_timer(1.1).timeout
+
+
+func _aim_door(door:Door,at:Vector3) -> void:
+	var vector := (door._body.to_global(at)-p.cam.global_position).normalized()
+	p.set_look(rad_to_deg(atan2(-vector.x,-vector.z)),rad_to_deg(asin(vector.y)))
+	await get_tree().create_timer(.32).timeout
+	_expect(p._target==door,"interactive ray at "+door.name)
+	if p._target==door:
+		_key(KEY_E)
+		await get_tree().create_timer(1.32).timeout
+
+
+func _grounds() -> void:
+	_place(Vector3(-7.83,.15,15.94),0.,-12.)
+	await get_tree().create_timer(.66).timeout
+	await _stride(2,8.2)
+	_footing(&"concrete")
+	await _stride(2,-.47)
+	await _stride(2,-6.465)
+	await _stride(0,-1.632)
+	_footing(&"concrete")
+	await _stride(2,-4.85)
+	var slider:=world.hero.doors.back as Door
+	await _aim_door(slider,Vector3(.45,1.12,0))
+	_expect(slider.is_open,"slider opens from patio")
+	if not slider.is_open: return
+	await _stride(2,-1.708)
+	_expect(absf(p.position.y-.502)<.05,"crossed slider track from patio")
+	_footing(&"tile")
+	await _aim_door(slider,Vector3(.164,.94,0))
+	_expect(not slider.is_open,"slider closes from kitchen")
+	await _aim_door(slider,Vector3(.42,1.15,0))
+	_expect(slider.is_open,"slider opens from kitchen")
+	if not slider.is_open: return
+	await _stride(2,-3.011)
+	slider.interact(p)
+	_expect(slider.is_open,"slider waits for person on threshold")
+	await _stride(2,-4.621)
+	_expect(absf(p.position.y-.07)<.05,"walked down fan steps")
+	await _aim_door(slider,Vector3(.18,1.06,0))
+	_expect(not slider.is_open,"slider closes from patio")
 
 
 func _place(pos: Vector3, yaw: float, pitch: float) -> void:
@@ -257,6 +320,14 @@ func _run() -> void:
 	_expect(p != null and p.enabled, "control transferred")
 	if not p or not p.enabled:
 		Game.finish(1)
+		return
+	if Game.opts.has("grounds_only"):
+		_place(Vector3(1.74,.51,8.92),90.,-15.)
+		await get_tree().create_timer(.74).timeout
+		await _check_garage()
+		await _grounds()
+		print("RESULT / failures = ",failures)
+		Game.finish(0 if failures == 0 else 1)
 		return
 	if Game.opts.has("upper_only"):
 		_place(Vector3(3.15,3.23,8.82),0.,-10.)
@@ -378,6 +449,7 @@ func _run() -> void:
 			await RenderingServer.frame_post_draw
 			await get_tree().process_frame
 		_expect(p.hud.view.photos.size()==12 and p.hud.view.photos[1][0]=="餐厨区","12-photo rolling album")
+		if not Game.opts.has("fast"): await _grounds()
 	elif not Game.opts.has("skip_evidence"): await _check_evidence()
 	print("RESULT / failures = ",failures)
 	Game.finish(0 if failures == 0 else 1)

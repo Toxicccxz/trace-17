@@ -13,6 +13,9 @@ func build(parent: Node3D) -> void:
 	_windfall(parent.get_node("Birchwood"))
 	rng.seed = 151
 	_garden(parent.get_node("Birchwood"))
+	if Game.reconstruction:
+		var lane := parent.find_child("WestPassage",true,false)
+		if lane: _side_garden(lane)
 	if not Game.opts.has("nograss"):
 		await _verges(parent)
 
@@ -179,3 +182,59 @@ func _garden(parent: Node3D) -> void:
 			trim.box(stone,Vector3(span.x+step*(k+0.5),rng.randf_range(0.025,0.038),10.92),Vector3(step-0.005,0.09,0.11),Basis(Vector3.UP,rng.randf_range(-0.014,0.014)))
 	trim.commit(parent,"GardenEdging")
 
+
+func _side_garden(lane:Node3D) -> void:
+	preload("res://scripts/world/helen_lane.gd").new().scatter_gravel(lane)
+	const AXIS := -7.83
+	const LEVEL := .092
+	rng.seed = 81113
+	# The game's captured maple atlas has nine different leaves. Windblown
+	# piles gather by the downspouts, with only a few leaves on the slabs.
+	var material := Mats.shader_mat("res://shaders/meadow_cover.gdshader", {
+		"albedo_map": Mats.tex(LEAVES+"Color.jpg"),
+		"normal_map": Mats.tex(LEAVES+"NormalGL.jpg"),
+		"opacity_map": Mats.tex(LEAVES+"Opacity.jpg"),
+		"deciduous":true, "fade_start":16., "fade_end":23.
+	})
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = _leaf(material,1)
+	mm.instance_count = 187
+	for i in mm.instance_count:
+		var x := AXIS + rng.randf_range(-.71,.71)
+		var z := rng.randf_range(-1.02,13.03)
+		var y := LEVEL+.012 if absf(x-AXIS)<.4 else LEVEL+.006
+		if i<87:
+			z = rng.randf_range(14.52,17.36)
+			y = .016 + rng.randf()*.017
+		elif i<120:
+			x = AXIS + (.67 if i%2 else -.67) + rng.randf_range(-.051,.051)
+			z = rng.randf_range(11.77,13.02)
+			y = LEVEL+.008
+		elif i>=154:
+			# A few leaves settle in the border joints of the block paving.
+			x = rng.randf_range(-6.48,6.49)
+			z = rng.randf_range(-8.55,-8.32) if i%4 else rng.randf_range(-7.75,-6.32)
+			y = .074
+		mm.set_instance_transform(i,_wind_pose(x,y,z))
+		mm.set_instance_custom_data(i,Color(rng.randi_range(0,8),0.,0.))
+	var cluster:=MultiMeshInstance3D.new()
+	cluster.name="Maples"
+	cluster.multimesh=mm
+	cluster.visibility_range_end=24.
+	cluster.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cluster.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
+	lane.add_child(cluster)
+	var grass := GrassField.new()
+	grass.rng.seed = 1961
+	var tuft := grass._tuft_mesh()
+	tuft.surface_set_material(0,grass._blade_material())
+	var roots:Array[Transform3D] = []
+	for i in 238:
+		var x := rng.randf_range(-8.691,-7.023)
+		var z := rng.randf_range(14.56,15.327)
+		if x< -8.365 and z<14.879: continue
+		var shape := Vector3(1.,rng.randf_range(.81,1.58),1.)
+		roots.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(shape),Vector3(x,0,z)))
+	grass._add_mm(lane,tuft,roots,16.,false)

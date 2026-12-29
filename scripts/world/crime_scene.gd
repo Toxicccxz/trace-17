@@ -488,13 +488,13 @@ func _exterior() -> void:
 	_prop("metal_trash_can", Vector3(9.60, 0, 22.6), Vector3(0, 10, 0), 1.0, ["metal_trash_can", "metal_trash_can_lid", "metal_trash_can_handle_left", "metal_trash_can_handle_right"])
 	_prop("metal_trash_can", Vector3(9.60, 0, 21.8), Vector3(0, -25, 0), 1.0, ["metal_trash_can_rust", "metal_trash_can_rust_lid", "metal_trash_can_rust_handle_left", "metal_trash_can_rust_handle_right"])
 	_prop("fire_hydrant", Vector3(-11.2, 0, 23.8), Vector3(0, -30, 0), 1.0, ["fire_hydrant", "fire_hydrant_cap_01", "fire_hydrant_cap_02", "fire_hydrant_cap_03", "fire_hydrant_chain"])
+	if Game.reconstruction: return
 	_prop("exterior_aircon_unit", Vector3(-7.55, 0, 0.6), Vector3(0, -90, 0), 1.0, ["exterior_aircon_unit"])
 	# 后门外台阶 + 碎玻璃（玻璃是从屋内打破的，落在门外）
 	b.box(Mats.pbr("concrete_pavement", 1.8, Color(0.98, 1.08, 1.24)), Vector3(-1.45, 0.24, -2.45), Vector3(1.4, 0.48, 0.9))
 	for i in 2:
 		var stair_h := 0.16*(2-i)
 		bn.box(Mats.pbr("concrete_pavement",1.8,Color(0.98, 1.08, 1.24)), Vector3(-1.45,stair_h*0.5,-3.10-i*0.4),Vector3(1.40,stair_h,0.4))
-	if Game.reconstruction: return
 	_glass_shards(Vector3(-1.45, 0.485, -2.35), 0.45, 26, 1)
 	_glass_shards(Vector3(-1.5, 0.01, -4.35), 0.6, 10, 2)
 	_glass_shards(Vector3(-1.45, FL + 0.004, -1.55), 0.18, 4, 3)

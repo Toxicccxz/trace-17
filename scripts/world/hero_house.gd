@@ -44,13 +44,19 @@ func build(root: Node3D, kit_: HouseKit, include_doors := true) -> void:
 	kit.roof = Exterior.roof()
 	kit.foundation = exterior.stone
 	kit.brick = Exterior.surface("brick_wall_006",2.44,Color(.95,.84,.72))
+	if period: kit.brick = preload("res://scripts/world/helen_bay.gd").masonry()
 	_walls()
 	_registers()
 	_floors_ceiling()
-	_back_steps()
+	if period:
+		preload("res://scripts/world/helen_bay.gd").new().build(root,kit)
+		preload("res://scripts/world/helen_patio.gd").new().build(root,kit)
+		preload("res://scripts/world/helen_lane.gd").new().build(root,kit)
+	else:
+		_back_steps()
 	preload("res://scripts/world/helen_exterior.gd").new().build(root,kit)
 	preload("res://scripts/world/helen_levels.gd").new().build(root,kit,period)
-	preload("res://scripts/world/helen_garage.gd").new().build(root,kit)
+	preload("res://scripts/world/helen_garage.gd").new().build(root,kit,period)
 	preload("res://scripts/world/helen_lower.gd").new().build(root,kit,period)
 	preload("res://scripts/world/helen_upper.gd").new().build(root,kit,period)
 	_entry_finish(root)
@@ -171,7 +177,7 @@ func _walls() -> void:
 	if not period: kit.inner_casing(Vector3(1.76,1.63,8.),Vector3.RIGHT,Vector3.BACK,1.28,2.26,.002)
 	_seg_wall(Vector2(7.0, -1.9), Vector2(-7.0, -1.9), EXT_T, Y0, TOP,
 			[[4.54, BED], [5.94, HALL], [14.0, KITCHEN]],
-			[op(1.4, 3.2, wy0, wy1), op(8.0, 8.9, Y0, dh, "door"), op(10.4, 11.6, 1.55, wy1)], true)
+			[op(1.4, 3.2, wy0, wy1), op(6.19,9.19,Y0,2.82,"bay") if period else op(8.0, 8.9, Y0, dh, "door"), op(10.4, 11.6, 1.55, wy1)], true)
 	_seg_wall(Vector2(-6.9, -1.8), Vector2(-6.9, 7.8), EXT_T, Y0, TOP,
 			[[4.86, KITCHEN], [9.6, LIVING]], [op(1.4, 2.8, wy0, wy1),op(7.5,8.92,wy0,wy1)], true)
 	_seg_wall(Vector2(6.9, 7.8), Vector2(6.9, -1.8), EXT_T, Y0, TOP,
@@ -291,20 +297,36 @@ func build_doors(root: Node3D, reconstruction := false) -> void:
 		["bath", Vector3(2.46, FL, 2.11), -90.0, 0.74, Color(0.88, 0.87, 0.84), "six_panel", false, 0.0],
 		["study", Vector3(2.46, FL, 5.01), -90.0, 0.84, Color(0.88, 0.87, 0.84), "six_panel", false, 62.0],
 	]
+	if reconstruction:
+		specs.append(["motor",Vector3(-1.518,.072,12.085),0.,.89,Color("e5e4db"),"six_panel",false,0.0])
 	for s in specs:
 		if reconstruction and s[0] == "study": continue
-		var d := Door.new()
+		var d: Door
+		if reconstruction and s[0]=="back":
+			d=preload("res://scripts/interact/helen_slider.gd").new()
+			s=["back",Vector3(-2.079,.544,-2.945),0.,.947,Color.WHITE,"slider",false,0.]
+		else:
+			d=Door.new()
+		if reconstruction and s[0]=="garage":
+			s[1]=Vector3(.69,FL,8.455)
+			s[2]=-90.
+			d.open_deg=89.
 		d.name = "Door_" + s[0]
 		d.width = s[3]
 		d.height = 2.04
 		d.base_yaw_deg = s[2]
 		d.position = s[1]
 		if reconstruction and s[0] == "back":
-			s[6] = false
-			s[7] = 0.0
+			d.height = 2.018
 		d.build(s[4], s[5], s[6])
 		if s[0]=="secondary": d.open_deg = -95.0
-		if s[0]=="garage":
+		if reconstruction and s[0]=="garage":
+			d.label_open="打开过道门"
+			d.label_close="关上过道门"
+		if s[0]=="motor":
+			d.open_deg=89.
+			preload("res://scripts/world/helen_mudroom.gd").dress(d)
+		if s[0]=="motor" or (s[0]=="garage" and not reconstruction):
 			d.label_open = "打开车库内门"
 			d.label_close = "关上车库内门"
 		if s[7] != 0.0:

@@ -46,12 +46,12 @@ section{min-height:88px}
 
 #layout,#dismiss{width:auto;height:auto;padding:6px 12px;color:var(--gold);font-size:14px;border-color:#66583f;border-radius:3px}
 #layout:hover,#dismiss:hover{background:#392f21}
-dialog{background:#161b1c;color:inherit;border:1px solid #4e5858;padding:24px;width:min(96vw,1050px);max-width:96vw;max-height:90dvh}
+dialog{background:#161b1c;color:inherit;border:1px solid #4e5858;padding:24px;width:min(96vw,1300px);max-width:96vw;max-height:90dvh}
 dialog::backdrop{background:rgba(5,8,9,.82)}
 #dismiss{float:right}
 dialog h2{margin:0 0 6px;font-size:21px;font-weight:500;letter-spacing:.08em}
 dialog p{font-size:13px;color:var(--ash);line-height:1.7;margin:4px 0 14px}
-.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.plans{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
 .plans article{border-top:1px solid var(--line);padding-top:16px}
 .plans svg{display:block;width:100%;background:#101516;margin:12px 0;border:1px solid var(--line);fill:none;stroke:#697575;stroke-width:1}
 .plans svg a{color:#92aaa8;fill:#293336;stroke:currentColor}
@@ -62,16 +62,20 @@ dialog p{font-size:13px;color:var(--ash);line-height:1.7;margin:4px 0 14px}
 .plans svg .outline{stroke:#b0b7b3;stroke-width:3}
 .plans svg .loose{stroke-dasharray:4 5}
 .plans svg .wide{stroke:none;fill:#121a1b}
-@media(max-width:1000px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+nav{flex-wrap:wrap}
+@media(max-width:1170px){.plans{grid-template-columns:repeat(3,minmax(0,1fr))}header{height:auto;padding:12px 0;flex-wrap:wrap}nav{width:100%;justify-content:space-between}}
+@media(max-width:920px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.plans{grid-template-columns:1fr}}
 @media(max-width:760px){dialog{padding:16px}#layout{margin-left:auto}#layout+.movie{display:none}}
+#large.vertical{height:clamp(420px,calc(100dvh - 345px),140vw);aspect-ratio:auto}
+@media(max-width:800px){#large.vertical{height:auto;aspect-ratio:2/3;max-height:74dvh}nav a{padding:5px}}
 </style>
 <main>
 <header>
  <div class="location"><strong>余光</strong><small>TRACE 17　/　08 NOV 2010</small></div>
- <button id="layout" aria-haspopup="dialog" aria-controls="plan">家具布置图</button>
+ <button id="layout" aria-haspopup="dialog" aria-controls="plan">住宅布置图</button>
  <a class="movie" href="index.html#facade">查看傍晚模式 ↗</a>
- <nav aria-label="机位分组"><a href="#screening">地下室</a><a href="#parlour">一楼</a><a href="#stairs">二楼</a><a href="#front">屋外</a></nav>
+ <nav aria-label="机位分组"><a href="#screening">地下室</a><a href="#parlour">一楼</a><a href="#carentry">车库</a><a href="#stairs">二楼</a><a href="#alley">侧巷</a><a href="#baygarden">后院</a><a href="#front">临街</a></nav>
 </header>
 <a id="open" href="period/screening.png" target="_blank" rel="noopener"><img id="large" alt="地下室影音区" src="period/screening.png"></a>
 <section>
@@ -82,11 +86,11 @@ dialog p{font-size:13px;color:var(--ash);line-height:1.7;margin:4px 0 14px}
  <button aria-label="上一张" id="prev">←</button><button aria-label="下一张" id="next">→</button>
 </section>
 <div id="roll" role="navigation" aria-label="全部机位"></div>
-<footer><span>万锦市　·　238 Helen Avenue　/　住宅复原，部分布局推定。外部资料可能涉及案件细节。</span><span>Godot 4.8 实机截图　·　3:2 与 16:9　·　方向键切换</span><a href="../CREDITS.md">来源与范围 ↗</a></footer>
+<footer><span>万锦市　·　238 Helen Avenue　/　住宅复原，部分布局推定。外部资料可能涉及案件细节。</span><span>Godot 4.8 实机截图　·　横幅与竖幅　·　方向键切换</span><a href="../CREDITS.md">来源与范围 ↗</a></footer>
 </main>
 <dialog id="plan" aria-labelledby="plan-title">
 <button id="dismiss">关闭 ×</button>
-<h2 id="plan-title">家具布置</h2>
+<h2 id="plan-title">住宅布置</h2>
 <p>按游戏场景绘制的局部示意。各图比例不同，虚线代表开放的一侧。点击家具或房间名查看实机画面。尚未找到原宅同期平面图。</p>
 <div class="plans">
 <article><a class="room" href="#screening"><small>01</small> 地下室影音区 ↗</a>
@@ -139,6 +143,23 @@ dialog p{font-size:13px;color:var(--ash);line-height:1.7;margin:4px 0 14px}
 <a href="#railing"><path d="M172 216H194V272H172ZM172 224H194M172 232H194M172 240H194M172 248H194M172 256H194M172 264H194"/></a>
 <text x="150" y="312">临街面</text>
 </svg><p>金色标记对应主卧与前卧的门口，点击可查看穿过走廊的视线。各房间方位及家具为推定。</p></article>
+<article><a class="room" href="#baygarden"><small>05</small> 车库与院落 ↗</a>
+<svg viewBox="0 0 300 320" aria-label="住宅外围与车库示意">
+<path class="outline" d="M10 110H32V278H10M75 278V112H136V95H191V112H267V278ZM75 188H178V278"/>
+<path class="loose" d="M32 110V24H268V112M75 188H178"/>
+<a href="#backyard"><rect x="46" y="32" width="214" height="21"/><text x="153" y="47">后院</text></a>
+<a href="#grill"><rect x="77" y="60" width="47" height="45"/><path d="M77 81H124M87 93H112"/><text x="101" y="75">棚架</text></a>
+<a href="#chairs"><ellipse cx="232" cy="83" rx="29" ry="19"/><text x="232" y="87">桌椅</text></a>
+<a href="#stones"><path d="M133 92A31 30 0 0 1 195 92ZM141 92A23 22 0 0 1 187 92"/><text x="164" y="87">台阶</text></a>
+<a href="#baygarden"><rect x="138" y="96" width="51" height="20"/><text x="164" y="110">后门</text></a>
+<a href="#glassway"><rect x="81" y="122" width="108" height="45"/><text x="135" y="149">厨房</text></a>
+<a href="#flagstones"><rect x="40" y="102" width="27" height="132"/><path d="M40 122H67M40 142H67M40 194H67M40 214H67"/><text x="53" y="165">石</text><text x="53" y="181">板</text></a>
+<a href="#alley"><rect x="40" y="241" width="27" height="44"/><text x="53" y="259">侧</text><text x="53" y="275">巷</text></a>
+<a href="#garage"><rect x="81" y="194" width="57" height="77"/><text x="110" y="237">车库</text></a>
+<a href="#carentry"><rect x="145" y="194" width="27" height="58"/><path d="M145 199H172M145 203H172M145 207H172"/><text x="158" y="224">过</text><text x="158" y="240">道</text></a>
+<a href="#front"><rect x="202" y="254" width="51" height="24"/><text x="228" y="270">正门</text></a>
+<text x="150" y="307">临街面</text>
+</svg><p>从侧巷可绕到后院，穿过玻璃门回到厨房。车库内门与一楼通过三级木阶连接。图中距离为示意。</p></article>
 </div>
 </dialog>
 <script>
@@ -263,10 +284,52 @@ const photos=[
   "press"
  ],
  [
+  "carentry",
+  "车库过道 · 从梯顶俯看",
+  "现场照片",
+  "三级木阶、黄墙、地垫、门扇和右侧带圆头立柱的扶栏参考照片。台阶高度由比例估算。",
+  "line"
+ ],
+ [
+  "carentry_torch",
+  "车库过道 · 手电",
+  "现场照片",
+  "在同一机位打亮方砖、门板和两处黄铜五金，便于对照。手电是游戏中的观察工具。",
+  "line"
+ ],
+ [
+  "mudroom",
+  "车库过道全景",
+  "现场照片",
+  "照片给出木阶与三扇门的相对位置。墙面反光、顶灯及取景范围以外的过道按游戏空间补全。",
+  "line"
+ ],
+ [
+  "threshold_car",
+  "车库内门",
+  "现场照片",
+  "照片可见一侧的门半开，正面的白门设有两处黄铜五金。两侧门后的用途无法确认。",
+  "line"
+ ],
+ [
+  "oaksteps",
+  "从下方回望木阶",
+  "现场照片",
+  "按照片重建扶栏、木阶与墙上面板。从下方回望时可见的转角和墙面为推定。",
+  "line"
+ ],
+ [
   "garage",
   "车库内景",
   "证词转述",
   "庭审旁听记录提到两辆车。这里沿用游戏已有车型，车罩、车辆外观和位置为推定。",
+  "blog"
+ ],
+ [
+  "bays",
+  "双车库 · 靠过道一侧",
+  "证词转述",
+  "庭审旁听记录提到两辆车。卷门轨道、照明、工具、置物架和车位分配按住宅车库补全。",
   "blog"
  ],
  [
@@ -424,6 +487,97 @@ const photos=[
   "blog"
  ],
  [
+  "alley",
+  "车库侧巷 · 草坪边",
+  "现场照片",
+  "从草坪望入相邻砖墙之间，对照白色落水管、石板和近处落叶。未放入勘查时设置的标牌和标带。",
+  "line"
+ ],
+ [
+  "alley_torch",
+  "车库侧巷 · 手电",
+  "现场照片",
+  "手电照亮排水构件和碎石。报道照片没有提供夜间的照度或街灯方向。",
+  "line"
+ ],
+ [
+  "lane",
+  "巷口排水槽",
+  "现场照片",
+  "巷口竖管、导水槽和草地交界参照照片。相邻住宅的完整墙面及进深为推定。",
+  "line"
+ ],
+ [
+  "flagstones",
+  "砖墙之间的石板路",
+  "现场照片",
+  "铺路板之间留有碎石缝。远处的窗、管线和通往后院的路段按游戏动线延伸。",
+  "line"
+ ],
+ [
+  "gravel",
+  "碎石和蓝色格栅箱",
+  "现场照片",
+  "照片中可辨认蓝色格栅状物。这里将它做成塑料箱，箱体尺寸、用途和角度均为推定。",
+  "line"
+ ],
+ [
+  "drain",
+  "从侧巷回望街道",
+  "现场照片",
+  "反向视野为游戏补全。巷口由街灯照亮，墙体遮住大部分直射光。",
+  "line"
+ ],
+ [
+  "baygarden",
+  "后院 · 玻璃门和凸窗",
+  "现场照片",
+  "对照后墙突出的门窗、门边壁灯、两级弧形台阶及两侧桌椅和棚架。夜间亮度和灯的开关状态为推定。",
+  "line"
+ ],
+ [
+  "baygarden_torch",
+  "后院 · 手电",
+  "现场照片",
+  "同一位置照亮玻璃、台阶和门前铺砖。光斑来自游戏里的手电。",
+  "line"
+ ],
+ [
+  "stones",
+  "弧形台阶和铺砖",
+  "现场照片",
+  "照片可见弧形踏面、大小不一的铺砖和门前深色物件。这里将深色物件做成一双鞋。",
+  "line"
+ ],
+ [
+  "chairs",
+  "窗下的叠椅与圆桌",
+  "现场照片",
+  "按照片放置绿色叠椅、深色桌面和墙边小桌。椅子数量、袋内物品及工具种类无法确认。",
+  "line"
+ ],
+ [
+  "grill",
+  "蓝色棚架和烧烤架",
+  "现场照片",
+  "依据照片右侧的棚顶轮廓和墙边物件分组。棚下器具按烧烤架和收纳桶补全。",
+  "line"
+ ],
+ [
+  "glassway",
+  "从厨房望向后院",
+  "现场照片",
+  "参照后院照片搭建玻璃门和竖百叶。室内一侧、滑轨方向及厨房到门口的连接为推定。",
+  "line"
+ ],
+ [
+  "backyard",
+  "后院全景",
+  "现场照片",
+  "在照片视野之外补全二楼窗、屋顶与草坪边界。远处树木、灌木及院落尺寸没有同期测量资料。",
+  "line"
+ ],
+ [
   "front",
   "门廊与车库",
   "外观参照",
@@ -475,13 +629,13 @@ for(const [i,[id,title]] of photos.entries()){
 function show(){
  current=Math.max(0,photos.findIndex(p=>p[0]===(location.hash.slice(1)||"screening")));
  const [id,title,reference,detail,key]=photos[current], file='period/'+id+'.png';
- q('large').src=file;q('large').alt=title;q('open').href=q('original').href=file;
+ q('large').src=file;q('large').className=/^(alley|carentry)(_torch)?$/.test(id)?'vertical':'';q('large').alt=title;q('open').href=q('original').href=file;
  q('title').textContent=title;q('text').textContent=detail;
  q('source').textContent=reference+'　↗';q('source').href=sources[key];
- const other={passage:'passage_lit',passage_lit:'passage',office:'office_lit',office_lit:'office'}[id];
+ const other={alley:'alley_torch',alley_torch:'alley',carentry:'carentry_torch',carentry_torch:'carentry',baygarden:'baygarden_torch',baygarden_torch:'baygarden',passage:'passage_lit',passage_lit:'passage',office:'office_lit',office_lit:'office'}[id];
  const relight=q('relight');
  relight.hidden=!other;
- if(other){relight.href='#'+other;relight.textContent=other.endsWith('_lit')?'同机位开灯':'同机位关灯'}
+ if(other){relight.href='#'+other;relight.textContent=other.endsWith('_torch')?'同机位开手电':id.endsWith('_torch')?'同机位关手电':other.endsWith('_lit')?'同机位开灯':'同机位关灯'}
  q('count').textContent=num(current+1)+' / '+num(photos.length);
  document.title=title+' · 余光 2010 住宅复原';
  for(const [i,item] of Array.from(roll.children).entries())item.setAttribute('aria-current',String(i===current));

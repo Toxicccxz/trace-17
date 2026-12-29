@@ -1,8 +1,23 @@
 extends Node
 ## Fixed viewpoints for checking assets, local shadows, LOD and exposure in the running scene.
 const FRAMES := {
-	"garage": [-.66,.072,13.45,51,-13],
-	"bays": [-.48,.49,9.21,128,-17],
+	"mudroom": [-.455,.5,8.909,178,-34.5,1.46,65],
+	"threshold_car": [-.563,.083,10.663,162,-2,1.38,72],
+	"oaksteps": [-.598,.083,11.659,4,-17,1.402,71],
+	"baygarden": [-.724,.041,-10.021,-177,-6,1.719,57],
+	"gravel": [-7.863,.092,12.361,-4,-32,1.19,60],
+	"backyard": [1.64,.018,-12.175,166,4,1.64,53],
+	"stones": [1.125,.072,-6.556,151,-14,1.27,61],
+	"chairs": [1.201,.072,-6.2,-149,-13,1.388,63],
+	"grill": [-3.447,.072,-6.942,151,-15,1.461,65],
+	"glassway": [-1.606,.5,-.836,1,-6,1.428,70],
+	"lane": [-7.91,0,16.26,-3,-10,1.376,53],
+	"alley": [-7.71,0,16.96,1,-12,1.39,60],
+	"carentry": [-.424,.5,8.786,-179,-36.4,1.5,72],
+	"flagstones": [-7.87,.092,13.11,-3,-17,1.43,58],
+	"drain": [-7.88,.092,5.46,179,-7,1.44,55],
+	"garage": [-6.143,.072,13.407,-44,-10,1.767,69],
+	"bays": [-1.248,.072,13.32,38,-9,1.5,69],
 	"foyer": [2.45,0.5,13.1,-33,-9],
 	"stairs": [3.66,0.5,8.65,141,8],
 	"landing": [4.93,3.2,9.51,125,-12,1.52,58],
@@ -94,9 +109,12 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 	world.hud.visible = false
 	var picks := str(Game.opts.get("lookbook","")).split(",")
-	for title in FRAMES:
-		if picks.size() > 0 and picks[0] in FRAMES and not title in picks: continue
-		var f: Array = FRAMES[title]
+	var frames := FRAMES.duplicate()
+	for key in ["alley","carentry","baygarden"]:
+		frames[key+"_torch"]=FRAMES[key]
+	for title in frames:
+		if picks.size() > 0 and picks[0] in frames and not title in picks: continue
+		var f: Array = frames[title]
 		var switches := {"passage_lit":"LandingSwitch","office_lit":"StudySwitch","rear_lit":"BackSwitch","sports":"BackSwitch","studywide":"StudySwitch"}
 		var plate: Node = world.find_child(switches[title],true,false) if Game.reconstruction and title in switches else null
 		if plate: plate.interact(p)
@@ -106,9 +124,15 @@ func _run() -> void:
 		p.global_position = Vector3(f[0], f[1], f[2])
 		p.velocity = Vector3.ZERO
 		p.set_look(f[3],f[4])
+		if title.ends_with("_torch"):
+			# Framing locks the physics process, so place the actual hand lamp
+			# at the same offset it has after the player stops turning.
+			p.flashlight.global_transform=Transform3D(p.cam.global_basis,p.cam.global_transform*Vector3(.16,-.17,-.1))
+			p.flashlight.visible=true
 		await get_tree().create_timer(float(Game.opts.get("settle","1.65"))).timeout
 		await RenderingServer.frame_post_draw
 		var err := get_viewport().get_texture().get_image().save_png(dir.path_join(title + ".png"))
+		if title.ends_with("_torch"): p.flashlight.visible=false
 		if plate: plate.interact(p)
 		print(title," ",error_string(err)," ",Engine.get_frames_per_second()," fps ",p.global_position," tris ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	Game.finish()

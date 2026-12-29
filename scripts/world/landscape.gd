@@ -39,7 +39,7 @@ func build(block: Node3D) -> void:
 				[13.9,9.03,8,3.91,.67,130],[28.7,13.12,0,11.81,.62,85],
 				[18.88,26.32,1,10.57,.72,171],[-23.1,26.4,7,8.58,.81,96],
 				[6.42,-11.3,7,7.82,.76,-11],[-6.3,-17.4,0,14.43,.19,63],
-				[3.4,-21.3,4,15.62,0,103],[-9.41,-5.78,8,4.17,.5,188],
+				[3.4,-21.3,4,15.62,0,103],[-11.94 if Game.reconstruction else -9.41,-5.78,8,4.17,.5,188],
 				[-11.09,-9.83,3,11.7,0,166],[10.98,-6.66,1,5.9,.49,27],
 				[-14.12,29.1,4,13.86,0,47],[30.28,29.5,3,11.9,0,42],
 				[-22.86,11.53,8,4.23,.32,44],[5.91,-18.75,8,3.63,.42,212]]:
@@ -65,7 +65,18 @@ func build(block: Node3D) -> void:
 			var angle := float(j)*1.06+rng.randf_range(-.15,.15)
 			var offset := Vector3(.54*cos(angle),0,.36*sin(angle))
 			_understory(block,at+offset,rng.randf_range(.085,.23),false)
-	_bush(block,Vector3(-8.2,0,2.2),0.8,"shrub_02_c")
+	if Game.reconstruction:
+		# Parent block is translated six metres down the street at runtime.
+		# Keep the pale paving and service passage clear of the generic shrubs.
+		for i in 11:
+			var at:=Vector3(7.49+rng.randf_range(-.26,.31),0.,-14.8+i*.635)
+			if i in [1,3,4,7,9]: _bush(block,at,rng.randf_range(.39,1.01),"shrub_02_c" if i%2 else "shrub_02_a")
+			_understory(block,at-Vector3(.232,0,0),.238+i*.01,i%3==0)
+		_bush(block,Vector3(-7.47,0,-14.97),.83,"shrub_02_c")
+		_bush(block,Vector3(-7.95,0,-15.81),1.12,"shrub_02_d")
+		_bush(block,Vector3(-8.31,0,9.67),.41,"shrub_02_a")
+	else:
+		_bush(block,Vector3(-8.2,0,2.2),0.8,"shrub_02_c")
 	_bush(block,Vector3(7.25,0,7.4),0.6,"shrub_02_a")
 
 
@@ -293,6 +304,7 @@ func _shrubs(block: Node3D, mm: MultiMesh) -> void:
 		if Game.yield_build(): await block.get_tree().process_frame
 		var xf := mm.get_instance_transform(i)
 		if xf.origin.length() > 82.0: continue
+		if Game.reconstruction and (Rect2(-8.88,-8.27,1.95,16.72).has_point(Vector2(xf.origin.x,xf.origin.z)) or Rect2(-6.92,-14.81,13.84,6.92).has_point(Vector2(xf.origin.x,xf.origin.z))): continue
 		var type: String = ["shrub_02_d","shrub_02_b","shrub_02_c","shrub_02_a"][i%4]
 		var h := xf.basis.get_scale().y * (0.52 if type == "shrub_02_a" else 0.72)
 		_bush(block,xf.origin,h,type)
@@ -336,4 +348,3 @@ func _bush(block: Node3D, pos: Vector3, h: float, type: String) -> void:
 		node.visibility_range_end = 61.0
 		if pos.length()>34.0: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_contact(block,pos,h*2.8,0.69)
-

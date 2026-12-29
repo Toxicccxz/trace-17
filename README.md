@@ -6,17 +6,37 @@
 
 默认进入住宅复原模式。地下室影音区参考同一场景的彩色和黑白照片，一楼客餐厅参考公开的黑白照片。一楼电视间根据庭审报道中的对坐关系和座位视线布置。尚未找到 238 号的同期平面图，仅参考同街 218 号和 262 号房源的房间尺度。隔墙、家具尺寸、灯光和照片外的空间均有推定。复原综合了不同时间的描述。
 
+[车库过道](previews/period.html#carentry)　·　[侧巷](previews/period.html#alley)　·　[后院](previews/period.html#baygarden)　·　[厨房后门](previews/period.html#glassway)
+
 [二楼走廊](previews/period.html#passage)　·　[主卧](previews/period.html#master)　·　[前侧卧室](previews/period.html#upstairs)　·　[后侧卧室](previews/period.html#rear)　·　[临街书房](previews/period.html#office)
 
 [地下室影音区](previews/period.html#screening)　·　[一楼客餐厅](previews/period.html#parlour)　·　[电视间](previews/period.html#family)　·　[沙发上的视角](previews/period.html#doorway)　·　[逐项来源与推定范围](CREDITS.md#2010-年住宅复原依据)
 
-本机可用浏览器打开 [实机图集](previews/period.html)，在「家具布置图」中点击房间或家具切换机位。每张图都附有参照材料和推定说明。图中的布置按游戏场景绘制。
+本机可用浏览器打开 [实机图集](previews/period.html)，在「住宅布置图」中点击房间或家具切换机位。每张图都附有参照材料和推定说明。图中的布置按游戏场景绘制。
 
 在地球界面按 **F3** 可切换到傍晚的虚构勘查模式。该模式保留原本的 11 处证物及相册玩法，故事和物证与真实案件无关。
 
 [Godot 项目](project.godot)　·　[素材与许可](CREDITS.md)
 
 [虚构模式开场实录](previews/opening.mp4)　·　[傍晚图集](previews/index.html)　·　[街景](previews/index.html#east)　·　[正面](previews/index.html#facade)　·　[一楼](previews/index.html#foyer)　·　[车库](previews/index.html#garage)　·　[二楼](previews/index.html#landing)　·　[地下室](previews/index.html#lower)
+
+## 车库、侧巷与后院
+
+在一楼楼梯旁打开通往车库过道的门，转身下三级木阶。正面带两处黄铜五金的白门通向停车区。两侧的白门和车库卷门固定不动。
+
+从街上面朝住宅，沿车库左侧的石板路走到后院。走过砖地，登上两级弧形台阶，拉开玻璃门就能进入厨房。门可以从两侧操作。对准门按 **E** 或左键，按 **F** 切换手电。拍照后按 **Tab** 可查看拍摄位置的资料说明。
+
+[《明报》刊出的三张住宅照片](https://info.51.ca/articles/333035)可对照过道的门和栏杆、侧巷的落水管和铺路板、后墙的门窗及露台桌椅。照片没有记录案发当晚的准确照明。游戏采用后门壁灯、窗内透光、街灯余光和偏冷的天空光。巷道长度、门后连接、植被和暗部物品均有推定。夜景省略了后来勘查时放置的标牌及标带。
+
+图集中打开车库过道、侧巷或后院的首张图，点击「同机位开手电」即可对比细节。在项目目录的 PowerShell 内运行以下任一命令，可直接从相应位置开始。
+
+```powershell
+.\build\Trace17.exe -- --view=mudroom
+.\build\Trace17.exe -- --view=lane
+.\build\Trace17.exe -- --view=backyard
+```
+
+![后院夜景实机画面](previews/period/baygarden.png)
 
 ## 二楼走查
 
@@ -44,7 +64,7 @@
 
 1. 先安装 [Git LFS](https://git-lfs.com/)，再用 `git clone` 获取仓库。网页上的 Download ZIP 可能缺少两棵树的网格。用 Godot 4.8 导入 `project.godot`，等资源导入完成后按 F5。Windows 试玩版不在仓库内，本机导出后位于 `build\Trace17.exe`。使用 Forward+ 渲染。首次启动可能需要等待着色器编译。
 2. 点击地球上的红点或地址。游戏会在地球画面下提前准备街区。若红点正在转动，请等候几秒，准备好后会自动起飞。摄像机旋转、下降，穿过云层，从街区上空落到门前步道。空格或回车也可启动，飞行中再按一次即可跳过。
-3. 按 W 沿步道走上台阶。看向门廊的白色双扇门，出现「推开前门」后按 E。复原模式下，进门靠左下楼可到地下室影音区，沿木楼梯右侧向里走，经过钢琴和餐桌，穿过门洞便是电视间。从餐桌旁回望前门可见上楼的梯段，梯脚旁的内门通往车库。虚构模式沿用右侧楼梯的动线。需要关门时先向屋里多走两步，避开门扇。
+3. 按 W 沿步道走上台阶。看向门廊的白色双扇门，出现「推开前门」后按 E。复原模式下，进门靠左下楼可到地下室影音区，沿木楼梯右侧向里走，经过钢琴和餐桌，穿过门洞便是电视间。从餐桌旁回望前门可见上楼的梯段，梯脚旁的内门通往车库过道，下三级木阶再开门进入停车区。虚构模式沿用右侧楼梯的动线。需要关门时先向屋里多走两步，避开门扇。
 4. 复原模式中，避开房门和墙壁开关，按左键或 E 自由拍照，按 Tab 回看最近 12 张照片和拍摄位置对应的资料说明。
 5. 虚构模式中，接近黄色编号牌，对准后按 E 拍照。同一编号可以重拍。按 Tab 回看照片和笔记。11 处记录全部拍摄后，仍可自由勘查。照片只保存在本次运行的内存中。
 
@@ -84,6 +104,8 @@
 
 ## 开发与验证
 
+复原模式下，`scripts/world/helen_mudroom.gd` 生成车库过道，`helen_lane.gd` 生成侧巷，`helen_bay.gd` 和 `helen_patio.gd` 分别生成后墙门窗与院内陈设。后门的交互和防夹检测在 `scripts/interact/helen_slider.gd`。
+
 - `scenes/globe_intro.tscn` 是 F5 入口，`scripts/globe/` 控制地球、标记和飞行。`scenes/neighborhood.tscn` 运行时装配住宅及玩家，街区烘焙结果可在 `scenes/birchwood.scn` 里查看。
 - 街区和室内资源在地球界面后台读取，建筑、植被、灯光与反射分帧准备。`scenes/helen.scn` 和 `scenes/arrival.scn` 分别存放复原模式和虚构模式的静态部件，`scenes/arrival_assets.json` 列出动态加载的资源。若区域影像丢失，可在项目根目录执行 `node tools/markham.mjs` 补齐，再重新导入。
 - 住宅与房门分别由 `scripts/world/hero_house.gd`、`scripts/world/helen_*.gd` 和 `scripts/interact/door.gd` 控制。`scripts/world/helen_hall.gd`、`helen_dining.gd`、`helen_piano.gd` 构建楼梯厅与客餐厅，`television_room.gd` 负责电视间，`helen_lower.gd` 与 `den_*.gd` 构建地下室。证物位置和文字见 `scripts/world/crime_scene.gd`。相册在 `scripts/ui/field_view.gd`。
@@ -94,12 +116,13 @@
 - 直接运行无需重新生成资产。重做沙发、床褥或车辆时请先依照 [CREDITS.md](CREDITS.md) 获取原始 GLB，按下列文件名放在本地 `build` 内。
 
 ```powershell
-godot --path . -- --walkthrough --shotdir=res://build/check --quit=240
+godot --path . -- --walkthrough --shotdir=res://build/check --quit=300
+godot --path . -- --view=foyer --walkthrough --grounds_only --quit=150
 godot --path . -- --walkthrough --fast --toggle_case --shotdir=res://build/toggle --quit=195
 # 按真实时间采样到取得控制权后 3 秒。不要使用录制视频的固定帧率模式
 godot --path . --resolution 1600x900 -- --meter --autoclick=1.5 --quit=105
 godot --path . -- --view=porch
-godot --path . -- --view=street --walkthrough --storeys_only --quit=110
+godot --path . -- --view=street --walkthrough --storeys_only --quit=200
 godot --path . -- --view=landing --walkthrough --upper_only --quit=120
 godot --path . -- --view=master
 godot --path . -- --view=lower
@@ -131,6 +154,9 @@ node tools/vehicle_district.mjs $three $optimizer .\build\patrol --check
 # 原有的树木 glTF 在 assets/models，另将 fir_tree_01_1k.gltf 和 fir_tree_01.bin 放在 build/ph
 node tools/field_trees.mjs --fetch-botany
 node tools/field_trees.mjs
+# 车库、侧巷和后院，含三个机位的手电对照
+godot --path . --resolution 1080x1620 -- --view=foyer --lookbook=alley,alley_torch,carentry,carentry_torch --settle=2.38 --shotdir=res://previews/period --quit=90
+godot --path . --resolution 1620x1080 -- --view=foyer --lookbook=mudroom,threshold_car,oaksteps,baygarden,baygarden_torch,gravel,backyard,stones,chairs,grill,glassway,lane,flagstones,drain,garage,bays --settle=2.18 --shotdir=res://previews/period --quit=140
 # 二楼 22 个机位，开灯对照由 lookbook 临时切换墙壁开关并复原
 godot --path . --resolution 1620x1080 -- --view=foyer --lookbook=stairs,landing,passage,passage_lit,threshold,railing,master,frame,bedside,dresser,upstairs,satchel,nightstand,rear,rear_lit,sports,office,office_lit,computer,studywide,shelves,scanner --settle=2 --shotdir=res://previews/period --quit=140
 # 相同机位的游戏截图，运行后自动退出
