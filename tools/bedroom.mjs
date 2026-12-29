@@ -186,7 +186,7 @@ function foldedShirt(p,r,m,w,d,h){
 }
 // Upholstered frame with tapered legs, a sprung mattress and a slatted oak back.
 local([5.72,0,-.25],[0,0,0],()=>{
-  for(const x of S)for(const z of S)spin('walnut',[.95*x,.503,.73*z],[[0,.027],[.112,.037],[.155,.042]],12);
+  for(const x of S)for(const z of S)spin('walnut',[.95*x,.500,.73*z],[[0,.027],[.115,.037],[.158,.042]],12);
   box('ticking',[0,.717,0],[2.026,.216,1.572],.046);
   box('cotton',[0,.915,0],[1.949,.233,1.482],.045);
   for(const s of S){
@@ -212,7 +212,7 @@ function handle(p){
   });
 }
 function foot(p){
-  spin('walnut',p,[[0,.024],[.009,.024],[.013,.021],[.072,.029],[.075,.033],[.079,.032],[.081,.028],[.097,.032],[.11,.032]],14);
+  spin('walnut',p,[[-.003,.024],[.009,.024],[.013,.021],[.072,.029],[.075,.033],[.079,.032],[.081,.028],[.097,.032],[.11,.032]],14);
 }
 local([4,.503,1.22],[0,0,0],()=>{
   box('ash',[0,.8385,0],[1.326,.037,.5],.008);
@@ -302,13 +302,14 @@ local([6.542,1.053,-1.292],[0,0,0],()=>{
   spin('ivory',[0,.255,0],[[0,.147],[.191,.104],[.191,.102],[0,.145],[0,.147]],64);
   ring('ash',[0,.255,0],.146,.003);
   ring('ash',[0,.446,0],.103,.003);
+  for(const a of [0,2*pi/3,4*pi/3]) rod('brass',[0,.305,0],[.145*Math.cos(a),.255,.145*Math.sin(a)],.0024);
   spin('filament',[0,.323,0],[[0,.021],[.036,.032],[.056,.027],[.069,.011],[.073,0]]);
 });
 
 // Garments have actual cut patterns. The back panel remains below the neck opening.
 // Along the edges their thickness vanishes into a rolled or stitched seam.
 function shirt(x,z,a,m,sleeveLength,placket){
-  local([x,.507,z],[0,a,0],()=>{
+  local([x,.500,z],[0,a,0],()=>{
     const bunching=bunch(23,.454,.396,.033,.031,.135,.38,pi);
     const wrinkles=bunch(27,.452,.465,.012,.007,.068);
     function body(u,v){
@@ -369,7 +370,7 @@ function shirt(x,z,a,m,sleeveLength,placket){
 }
 shirt(3.922,-.13,.215,'flannel',.197,true);
 shirt(4.094,.631,1.73,'cotton',.113,false);
-local([3.982,.507,-.839],[0,-.308,0],()=>{
+local([3.982,.501,-.839],[0,-.308,0],()=>{
   const folds=bunch(45,.84,.367,.022,.018,.142,pi/2,1.57);
   for(let s of S){
     const leg=(u,v)=>{

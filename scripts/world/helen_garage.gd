@@ -31,7 +31,7 @@ func build(root: Node3D, kit: HouseKit, period := false) -> void:
 	if period:
 		preload("res://scripts/world/helen_mudroom.gd").new().build(home,kit)
 	_overhead(-4.975)
-	_overhead(-1.325)
+	_overhead(-1.325,period)
 	Props.spawn(home,"covered_car",Vector3(-4.973,F,10.98),Vector3(0,-1.82,0),1.028)
 	_storage()
 	_workbench(period)
@@ -61,7 +61,10 @@ func _floor(kit: HouseKit,period: bool) -> void:
 		b.box(rubber,Vector3(-1.746,F+.004,8.201+.049*i),Vector3(.088,.003,.021))
 	b.box(concrete,Vector3(-4.18,.789,8.018),Vector3(5.18,.669,.037))
 	b.box(steel,Vector3(-4.18,1.126,8.037),Vector3(5.19,.04,.031))
-	b.cylinder(steel,Vector3(-6.72,2.764,8.047),.018,5. if period else 7.08,12,Basis(Z,-PI*.5))
+	var end := -1.682 if period else .59
+	b.cylinder(steel,Vector3(-6.8,2.764,8.047),.018,end+6.8,12,Basis(Z,-PI*.5))
+	for i in 5:
+		b.box(zinc,Vector3(lerpf(-6.52,end-.28,i*.25),2.764,8.033),Vector3(.025,.048,.069))
 	var outlet := -1.915 if period else -1.08
 	b.cylinder(steel,Vector3(outlet,1.39,8.05),.016,1.38,12)
 	b.bbox(steel,Vector3(outlet,1.41,8.073),Vector3(.113,.167,.085),Basis.IDENTITY,Color.WHITE,.009)
@@ -81,7 +84,28 @@ func _ramp(kit: HouseKit) -> void:
 	b.box(kit.foundation,Vector3(.69,.226,11.88),Vector3(.2,.452,3.84))
 
 
-func _overhead(x: float) -> void:
+func _track_elbow(track: Vector3) -> void:
+	# A common cross-section at each station closes the wedge-shaped
+	# cracks between the upright and ceiling runs.
+	var center := track-Z*.267
+	var half_width := X*.0335
+	var normal := Z
+	for i in 16:
+		var angle := (i+1)*PI/32.
+		var next := Z*cos(angle)+UP*sin(angle)
+		var inner := center+normal*.24
+		var outer := center+normal*.294
+		var inner_next := center+next*.24
+		var outer_next := center+next*.294
+		for sign_x:float in [-1.,1.]:
+			var offset := half_width*sign_x
+			b.quad(steel,inner+offset,outer+offset,outer_next+offset,inner_next+offset,offset)
+		b.quad(steel,inner-half_width,inner+half_width,inner_next+half_width,inner_next-half_width,-normal-next)
+		b.quad(steel,outer-half_width,outer+half_width,outer_next+half_width,outer_next-half_width,normal+next)
+		normal = next
+
+
+func _overhead(x: float, beside_vestibule := false) -> void:
 	b.collide = false
 	# Inside of each sectional door. The outward-facing glass is opaque from
 	# within, with dark backing between the internal grids.
@@ -110,33 +134,43 @@ func _overhead(x: float) -> void:
 	b.box(rubber,Vector3(x,.097,13.708),Vector3(3.036,.054,.046))
 	for side: float in [-1.,1.]:
 		var track := Vector3(x+1.535*side,2.39,13.677)
-		b.beam(steel,track,track-UP*2.318,.052,.069)
-		for i in 8:
-			var a := i*PI/16.
-			var q := (i+1)*PI/16.
-			b.beam(steel,track+UP*.267*sin(a)-Z*.267*(1.-cos(a)),
-					track+UP*.267*sin(q)-Z*.267*(1.-cos(q)),.055,.067)
+		b.beam(steel,track,track-UP*2.318,.054,.067)
+		_track_elbow(track)
 		var start := track+UP*.267-Z*.267
-		b.beam(steel,start,start-Z*2.548,.067,.054)
-		b.beam(frame,start-UP*.015,start-Z*2.548-UP*.015,.068,.009)
-		for depth in [.19,2.38]:
+		# The short track ends on a bracket on the return wall.
+		var short_track := beside_vestibule and side>0.
+		var reach := start.z-12.155 if short_track else 2.548
+		b.beam(steel,start,start-Z*reach,.067,.054)
+		b.beam(frame,start-UP*.015,start-Z*reach-UP*.015,.068,.009)
+		if short_track:
+			b.box(zinc,start-Z*reach,Vector3(.131,.159,.023))
+		for depth:float in [.19,reach-.168]:
 			b.beam(steel,start-Z*depth,start-Z*depth+UP*.34,.036,.04)
 			b.beam(zinc,start-Z*depth,start-Z*depth+UP*.34+X*.164*side,.021,.024)
-	var shaft := Vector3(x,2.51,13.675)
+	# The torsion shaft passes above the track radius, on wall bearings.
+	var shaft := Vector3(x,2.6,13.71)
 	b.cylinder(zinc,shaft-X*1.599,.025,3.198,14,axis)
 	for s: float in [-1.,1.]:
+		var bearing := shaft+X*(s*1.572)
+		b.box(steel,bearing+Z*.059,Vector3(.036,.115,.064))
+		b.cylinder(frame,bearing-X*.019,.046,.038,16,axis)
 		b.cylinder(frame,shaft+X*(s*.422-.323),.055,.646,16,axis)
 		for i in 27:
 			b.cylinder(steel,shaft+X*(s*.422-.318+i*.024),.058,.009,12,axis)
-	var motor := Vector3(x,2.718,10.377)
+	# The opener and its chain must both clear the vestibule partition.
+	var drive_x := x-.607 if beside_vestibule else x
+	var motor := Vector3(drive_x,2.718,10.377)
 	b.bbox(frame,motor,Vector3(.351,.212,.458),Basis.IDENTITY,Color.WHITE,.047)
 	b.bbox(paint,motor-UP*.089,Vector3(.329,.086,.436),Basis.IDENTITY,Color.WHITE,.027)
-	b.box(zinc,motor+Vector3(0,.042,1.754),Vector3(.063,.063,3.377))
+	var arm := Vector3(drive_x,2.76,13.27)
+	b.beam(zinc,motor+UP*.042,arm+Z*.488,.063,.063)
+	b.box(steel,arm+Z*.509,Vector3(.133,.121,.043))
 	for s: float in [-1.,1.]:
 		b.beam(steel,motor+X*s*.134,motor+X*s*.134+UP*.29,.032,.041)
-	b.beam(frame,Vector3(x,2.76,13.27),Vector3(x,2.29,13.688),.038,.042)
-	b.cylinder(rubber,Vector3(x,2.188,12.973),.004,.575,8)
-	b.bbox(red,Vector3(x,2.175,12.973),Vector3(.086,.029,.024),Basis.IDENTITY,Color.WHITE,.009)
+	b.beam(frame,arm,arm+Vector3(0,-.47,.452),.038,.042)
+	b.box(steel,arm+Vector3(0,-.47,.459),Vector3(.073,.124,.043))
+	b.cylinder(rubber,Vector3(drive_x,2.188,12.973),.004,.575,8)
+	b.bbox(red,Vector3(drive_x,2.175,12.973),Vector3(.086,.029,.024),Basis.IDENTITY,Color.WHITE,.009)
 
 func _storage() -> void:
 	var rack := Vector3(-2.82,F,8.41)
@@ -188,17 +222,17 @@ func _storage() -> void:
 			b.cylinder(rubber,p+Vector3(.117*cos(a),.2,.117*sin(a)),.018,.002,12)
 		for k in 4:
 			b.cylinder(frame,p+UP*(.036+.037*k),.327,.004,36,Basis.IDENTITY,Color.WHITE,false)
-	var foot := Vector3(-6.37,F,11.28)
-	var v := Vector3(-.307,2.293,0)
+	var foot := Vector3(-6.37,F+.0325,11.28)
+	var v := Vector3(-6.8+.0355-foot.x,2.26,0)
 	b.collide = true
 	for sign_z: float in [-1.,1.]:
 		var base := foot+Z*sign_z*.23
 		b.beam(zinc,base,base+v,.054,.065)
 		b.box(red,base+v,Vector3(.071,.066,.067))
-		b.box(rubber,base+UP*.01,Vector3(.078,.065,.082))
+		b.box(rubber,base,Vector3(.078,.065,.082))
 	for j in 8:
 		var mid := foot+v*(.086+.12*j)
-		b.box(steel,mid,Vector3(.078,.033,.442),Basis(Z,.131))
+		b.box(steel,mid,Vector3(.078,.033,.442),Basis(Z,atan2(-v.x,v.y)))
 	b.collide = false
 
 
@@ -215,14 +249,14 @@ func _workbench(period: bool) -> void:
 			b.box(frame,bench+Vector3(s*.255,.455,t*.854),Vector3(.046,.909,.058))
 	b.box(frame,bench+UP*.164,Vector3(.58,.045,1.74))
 	b.collide = false
-	b.box(board,bench+Vector3(.326,1.566,0),Vector3(.033,.936,1.96))
+	b.box(board,bench+Vector3(.351,1.566,0),Vector3(.033,.936,1.96))
 	for j in 3:
-		b.box(zinc,bench+Vector3(.29,1.176+j*.316,0),Vector3(.04,.045,1.841))
+		b.box(zinc,bench+Vector3(.306,1.176+j*.316,0),Vector3(.061,.045,1.841))
 	# Combination spanners hanging from individual hooks, ordered by size.
 	for i in 9:
 		var handle := bench+Vector3(.23,1.826,-.743+.106*i)
 		var length := .183 + .0235*i
-		b.box(frame,handle+X*.03,Vector3(.089,.014,.015))
+		b.box(frame,handle+X*.043,Vector3(.096,.014,.015))
 		b.bbox(zinc,handle-UP*(length*.5),Vector3(.014,length,.022),Basis.IDENTITY,Color.WHITE,.004)
 		for side: float in [-1.,1.]:
 			b.beam(zinc,handle-UP*length-Z*.009*side,handle-UP*(length+.034)-Z*.026*side,.013,.014)

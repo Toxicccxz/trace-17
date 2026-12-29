@@ -172,7 +172,8 @@ func _walls() -> void:
 		cuts = [op(9.43,10.83,Y0,2.66,"arch")]
 		for sign_ in [-1.,1.]:
 			kit.inner_casing(Vector3(3.33,1.58,7.9),Vector3.RIGHT,Vector3.BACK*sign_,1.4,2.16,.2)
-	kit.wall(Vector2(-6.8,7.9),Vector2(6.8,7.9),Y0,TOP,.2,
+	# Stop interior walls at the underside of the 100 mm upper deck.
+	kit.wall(Vector2(-6.8,7.9),Vector2(6.8,7.9),Y0,TOP-.10,.2,
 		cuts,[plaster,Color.WHITE,false,true],
 		[plaster,Color.WHITE,false,true],kit.enamel)
 	if not period: kit.inner_casing(Vector3(1.76,1.63,8.),Vector3.RIGHT,Vector3.BACK,1.28,2.26,.002)
@@ -273,8 +274,19 @@ func _back_steps() -> void:
 func _entry_finish(root: Node3D) -> void:
 	var m := MeshBuilder.new()
 	m.collide = false
-	m.xf = Transform3D(Basis(Vector3.UP, -0.038), Vector3(1.97, FL, 14.42))
+	# Both leaves swing inward. Fit the stops to the outside of the
+	# closed faces, leaving the hinge barrels and the sill clear.
 	var rubber := Mats.solid(Color("242123"), 0.82)
+	var zinc := Mats.solid(Color("988e7f"),.39,.55)
+	for side: float in [-1.,1.]:
+		m.box(kit.enamel,Vector3(2.4+side*.945,1.526,13.9),Vector3(.01,2.04,.20))
+		m.bbox(kit.enamel,Vector3(2.4+side*.929,1.518,13.86),Vector3(.022,2.023,.036),Basis.IDENTITY,Color.WHITE,.002)
+		m.box(rubber,Vector3(2.4+side*.927,1.518,13.839),Vector3(.016,2.023,.006))
+	m.box(kit.enamel,Vector3(2.4,2.553,13.9),Vector3(1.9,.014,.2))
+	m.bbox(kit.enamel,Vector3(2.4,2.53775,13.86),Vector3(1.88,.0165,.036),Basis.IDENTITY,Color.WHITE,.002)
+	m.box(rubber,Vector3(2.4,2.536,13.839),Vector3(1.87,.013,.006))
+	m.bbox(zinc,Vector3(2.4,.506,13.816),Vector3(1.88,.012,.032),Basis.IDENTITY,Color.WHITE,.002)
+	m.xf = Transform3D(Basis(Vector3.UP, -0.038), Vector3(1.97, FL, 14.42))
 	var coir := Mats.pbr("dirty_carpet", 0.45, Color(1.12, 0.88, 0.67), {"normal": 1.5})
 	m.bbox(rubber, Vector3(0, 0.005, 0), Vector3(0.925, 0.01, 0.565), Basis.IDENTITY, Color.WHITE, 0.004)
 	m.bbox(coir, Vector3(0, 0.013, 0), Vector3(0.862, 0.011, 0.501), Basis.IDENTITY, Color.WHITE, 0.004)
@@ -283,7 +295,7 @@ func _entry_finish(root: Node3D) -> void:
 		for k in 3:
 			m.box(rubber, Vector3(s * (0.435 + k * 0.009), 0.011, 0), Vector3(0.003, 0.004, 0.502 + k * 0.018))
 			m.box(rubber, Vector3(0, 0.011, s * (0.253 + k * 0.009)), Vector3(0.87 + k * 0.018, 0.004, 0.003))
-	m.commit(root, "CoirMat")
+	m.commit(root, "EntryFinish")
 
 
 # ------------------------------------------------------------------ 门
@@ -320,10 +332,6 @@ func build_doors(root: Node3D, reconstruction := false) -> void:
 		if reconstruction and s[0] == "back":
 			d.height = 2.003
 		d.build(s[4], s[5], s[6])
-		# The two entry leaves mirror each other about the centre seam.
-		if s[0]=="secondary":
-			d._body.position.z = -.026
-			d.open_deg = -95.0
 		if reconstruction and s[0]=="garage":
 			d.label_open="打开过道门"
 			d.label_close="关上过道门"

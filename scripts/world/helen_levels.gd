@@ -91,7 +91,7 @@ func _slab(mat:Material, y:float, left:float, right:float, a:float, d:float, dep
 
 func _entry() -> void:
 	# 车库隔墙、门厅和上下层错开的梯井。
-	k.wall(Vector2(.69,8.),Vector2(.69,13.8),.45,3.2,.20,[{"s0":.44,"s1":1.38,"y0":.45,"y1":2.56}],
+	k.wall(Vector2(.69,8.),Vector2(.69,13.8),.45,3.10,.20,[{"s0":.44,"s1":1.38,"y0":.45,"y1":2.56}],
 		[plaster,Color.WHITE,false],[plaster,Color.WHITE,false,true],k.enamel)
 	for side:float in [-1.,1.]:
 		k.inner_casing(Vector3(.69,1.53,8.91),Vector3.BACK,Vector3.RIGHT*side,.94,2.06,.2)

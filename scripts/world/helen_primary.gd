@@ -101,17 +101,20 @@ func _lamp(p:Vector3) -> void:
 	var shape := [.079,.094,.104,.101,.084,.057,.035,.026,.03]
 	for j in 8:
 		b.cylinder(blue,p+U*(.018+j*.032),shape[j],.032,32,Basis.IDENTITY,Color.WHITE,true,true,shape[j+1])
-	b.cylinder(gilt,p+U*.274,.015,.186,18)
+	b.cylinder(gilt,p+U*.274,.015,.267,18)
 	b.cylinder(cotton,p+U*.318,.192,.218,48,Basis.IDENTITY,Color.WHITE,false,true,.138)
 	b.cylinder(braid,p+U*.317,.195,.009,48,Basis.IDENTITY,Color.WHITE,false,true,.192)
 	b.cylinder(braid,p+U*.532,.141,.009,48,Basis.IDENTITY,Color.WHITE,false,true,.139)
-	b.cylinder(gilt,p+U*.544,.012,.014,16)
+	for i in 3:
+		b.beam(gilt,p+U*.537,p+U*.537+Basis(U,i*TAU/3.)*X*.14,.003,.003)
+	b.cylinder(gilt,p+U*.541,.012,.014,16)
 
 
 func _mattress() -> void:
 	# One long edge rests on the floor. The far side leans over the rail.
-	var basis := Basis(U,.092)*Basis(Z,-1.923)
-	b.xf = Transform3D(basis,Vector3(-4.733,F+.877,2.315))
+	# Rest the binding on the rug, dipping slightly toward the bare boards.
+	var basis := Basis(U,.092)*Basis(X,.009)*Basis(Z,-1.923)
+	b.xf = Transform3D(basis,Vector3(-4.733,F+.862,2.315))
 	_obstacle(Vector3.ZERO,Vector3(1.742,.244,2.022))
 	b.bbox(cotton,Vector3.ZERO,Vector3(1.748,.222,2.015),Basis.IDENTITY,Color.WHITE,.045)
 	var thread := Mats.solid(Color("a49678"),.86)

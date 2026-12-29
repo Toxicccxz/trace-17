@@ -26,13 +26,15 @@ func build(root: Node3D, details: MeshBuilder) -> void:
 	var art := preload("res://scripts/world/reading_room.gd").new()
 	art.rng.seed=142
 	art.b=b
-	art._frame(Vector3(4.897,2.209,3.608),0.,Vector2(.835,.573),435883)
-	art._frame(Vector3(5.633,2.08,7.798),180.,Vector2(.591,.758),11322)
+	art._frame(Vector3(4.897,2.209,3.6),0.,Vector2(.835,.573),435883)
+	art._frame(Vector3(5.633,2.08,7.8),180.,Vector2(.591,.758),11322)
 	art._stack(TABLE+Vector3(.318,.466,.013),[8,41],.10,false)
 	b.xf=Transform3D.IDENTITY
 	Props.spawn(root,"potted_plant_02",Vector3(3.062,.5,4.013),Vector3(0,14,0),.92)
-	Props.spawn(root,"side_table_01",Vector3(4.045,.501,7.376),Vector3(0,1,0),.88)
-	Props.spawn(root,"mantel_clock_01",Vector3(4.045,.987,7.376),Vector3(0,180,0),.85,[],false)
+	# Keep the side table between the edge of the arch (x=4.03) and the sofa.
+	var side := Props.spawn(root,"side_table_01",Vector3(4.306,.5,7.29),Vector3(0,1,0),.88)
+	var top := Props.aabb_of(side,Transform3D.IDENTITY).end.y
+	Props.spawn(root,"mantel_clock_01",Vector3(side.position.x,top,side.position.z),Vector3(0,180,0),.85,[],false)
 	_window()
 
 
@@ -77,12 +79,15 @@ func _television(root: Node3D) -> void:
 	b.xf=Transform3D(turn,TV)
 	_block(root,TV-U*.3075,Vector3(.604,.615,1.284))
 	_block(root,TV+U*.326,Vector3(.565,.632,.966))
-	b.bbox(oak,Vector3(0,-.565,0),Vector3(1.2,.083,.517),Basis.IDENTITY,Color.WHITE,.014)
+	b.bbox(oak,Vector3(0,-.574,0),Vector3(1.2,.082,.517),Basis.IDENTITY,Color.WHITE,.014)
 	for i in 3:
 		b.bbox(oak,Vector3(0,-.522+i*.25,0),Vector3(1.284,.043,.601),Basis.IDENTITY,Color.WHITE,.009)
 		if i==2: break
 		var metal := Mats.solid(Color("a7a39c") if i else Color("363334"),.41,.25)
 		b.bbox(metal,Vector3(0,-.427+i*.25,.05),Vector3(.464,.14,.433),Basis.IDENTITY,Color.WHITE,.005)
+		for x: float in [-.188,.188]:
+			for z: float in [-.127,.223]:
+				b.cylinder(ebony,Vector3(x,-.5005+i*.25,z),.015,.0045,12)
 		b.box(ebony,Vector3(0,-.413+i*.25,.268),Vector3(.301,.055,.007))
 		for j in 8:
 			b.box(brass,Vector3((j-3.5)*.032,-.466+i*.25,.269),Vector3(.015,.004,.007))
@@ -91,10 +96,12 @@ func _television(root: Node3D) -> void:
 			b.bbox(oak,Vector3(t*s,-.287,0),Vector3(.036,.51,.56))
 		b.bbox(oak,Vector3(s*.433,-.271,.286),Vector3(.338,.453,.031))
 		b.bbox(oak,Vector3(s*.433,-.271,.305),Vector3(.276,.39,.015),Basis.IDENTITY,Color.WHITE,.007)
-		b.cylinder(brass,Vector3(s*.344,-.191,.318),.013,.029,18,Basis(X,PI*.5))
+		b.cylinder(brass,Vector3(s*.344,-.191,.312),.013,.035,18,Basis(X,PI*.5))
 	# Silver, 4:3, deep case and a slightly proud anti-glare glass panel.
 	var bezel := Mats.solid(Color("858482"),.39,.38)
 	var cloth := Mats.pbr("cotton_jersey",.21,Color("403f40"),{"normal":.42})
+	# Recessed foot under both the deep tube housing and the speaker bezel.
+	b.bbox(ebony,Vector3(0,.006,.01),Vector3(.754,.013,.43),Basis.IDENTITY,Color.WHITE,.004)
 	b.bbox(ebony,Vector3(0,.321,-.066),Vector3(.816,.624,.431),Basis.IDENTITY,Color.WHITE,.072)
 	b.bbox(bezel,Vector3(0,.326,.17),Vector3(.966,.632,.17),Basis.IDENTITY,Color.WHITE,.024)
 	b.bbox(ebony,Vector3(0,.348,.251),Vector3(.766,.562,.032),Basis.IDENTITY,Color.WHITE,.014)
@@ -120,6 +127,9 @@ func _television(root: Node3D) -> void:
 func _window() -> void:
 	var fabric := Mats.pbr("cotton_jersey",.359,Color("493631"),{"double":true})
 	b.cylinder(brass,Vector3(6.616,2.747,4.836),.017,1.968,18,Basis(X,PI*.5))
+	for z: float in [4.855,6.78]:
+		b.cylinder(brass,Vector3(6.616,2.747,z),.012,.184,14,Basis(Z,-PI*.5))
+		b.cylinder(brass,Vector3(6.79,2.747,z),.031,.011,20,Basis(Z,-PI*.5))
 	for side in [-1.,1.]:
 		for j in 48:
 			var points := []
@@ -137,7 +147,7 @@ func _window() -> void:
 
 func _foot_bath() -> void:
 	# Spun basin with a hollow rolled rim and separate meniscus.
-	b.xf = Transform3D(Basis(Vector3.UP,.22),Vector3(4.279,.512,5.558))
+	b.xf = Transform3D(Basis(Vector3.UP,.22),Vector3(4.279,TABLE.y,5.558))
 	var plastic := Mats.solid(Color("a6c9c5"),.31,0.,{"clearcoat":.29,"double":true})
 	var water := Mats.glass(Color(.36,.54,.51,.38),.045)
 	var rubber := Mats.solid(Color("647771"),.58)

@@ -116,13 +116,13 @@ func _structure(kit: HouseKit) -> void:
 	b.collide = false
 	wall_runs.append([Vector3(5.18,F,-1.78),Vector3(5.18,F,2.65),-X])
 	wall_runs.append([Vector3(5.31,F,-1.78),Vector3(5.31,F,2.65),X])
-	for wall in wall_runs:
-		var start: Vector3 = wall[0]
-		var end: Vector3 = wall[1]
-		var axis: Vector3 = wall[2]
-		for pair in [[.053,.106,.017],[.103,.013,.023],[.115,.012,.012],[.008,.016,.032]]:
-			var off: Vector3 = axis*.008 + UP*pair[0]
-			b.beam(china,start+off,end+off,pair[2],pair[1])
+	# Close the exposed end with the same four profiles as the two sides.
+	for pair in [[.053,.106,.017],[.103,.013,.023],[.115,.012,.012],[.008,.016,.032]]:
+		for wall in wall_runs:
+			var off: Vector3 = wall[2]*.008 + UP*pair[0]
+			b.beam(china,wall[0]+off,wall[1]+off,pair[2],pair[1])
+		var depth: float = .008 + pair[2]*.5
+		b.box(china,Vector3(5.245,F+pair[0],2.65+depth*.5),Vector3(.13+2.*depth,pair[1],depth))
 	# Retain the low ceiling over the stairs. A flush drywall return along
 	# the left wall houses the supply registers.
 	b.box(acoustic,Vector3(1.256,.139,3.17),Vector3(.79,.307,9.9))
@@ -172,15 +172,47 @@ func _den() -> void:
 	var corner := Vector3(6.03,F,-1.305)
 	for j in 3:
 		var base := corner+Z*(j*.82)
-		Props.spawn(home,"cardboard_box_01",base,Vector3(0,23-11*j,0),1.28)
-		if j != 1:
-			Props.spawn(home,"cardboard_box_01",base+UP*.433,Vector3(0,-14+3*j,0),1.1,[],false)
+		if j == 1:
+			Props.spawn(home,"cardboard_box_01",base,Vector3(0,12,0),1.28)
+		else:
+			_cartons(base,15.-j*9.,1.28,1.06)
 	# A side table and cartons continue the storage past the viewing area.
 	Props.spawn(home,"side_table_01",Vector3(6.358,F,4.8),Vector3(0,-85,0))
-	Props.spawn(home,"mantel_clock_01",Vector3(6.36,F+.55,4.78),Vector3(0,-88,0),.95,[],false)
-	Props.spawn(home,"cardboard_box_01",Vector3(6.283,F,5.51),Vector3(0,12,0),1.38)
-	Props.spawn(home,"cardboard_box_01",Vector3(6.319,F+.468,5.5),Vector3(0,-8,0),1.12,[],false)
+	Props.spawn(home,"mantel_clock_01",Vector3(6.36,F+.5506,4.78),Vector3(0,-88,0),.95,[],false)
+	_cartons(Vector3(6.283,F,5.529),5.,1.31,1.09)
 	Props.spawn(home,"cardboard_box_01",Vector3(6.019,F,6.19),Vector3(0,88,0),1.17)
+
+
+# The single scanned carton has a caved-in lid (277 to 342 mm). For the
+# load-bearing boxes only, re-form the folds into a nearly level top.
+# Keep the original UVs, creases and sides. Never mutate the imported mesh.
+func _cartons(at: Vector3, yaw: float, lower: float, upper: float) -> void:
+	const SUPPORT := .319
+	var base := Props.spawn(home,"cardboard_box_01",at,Vector3(0,yaw,0),lower,[],false)
+	var piece := base.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	var bounds := piece.mesh.get_aabb()
+	var data := piece.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	for i in vertices.size():
+		var h := vertices[i].y - bounds.position.y
+		if h > .19:
+			vertices[i].y = bounds.position.y + minf(.19+(h-.19)*1.55, SUPPORT+.04*(h-.30))
+	data[Mesh.ARRAY_VERTEX] = vertices
+	var formed := ArrayMesh.new()
+	formed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	formed.surface_set_material(0,piece.get_active_material(0))
+	piece.mesh = formed
+	var collider := BoxShape3D.new()
+	collider.size = Vector3(bounds.size.x,SUPPORT,bounds.size.z)
+	var shape := CollisionShape3D.new()
+	shape.shape = collider
+	shape.position.y = SUPPORT*.5
+	var body := StaticBody3D.new()
+	body.add_child(shape)
+	base.add_child(body)
+	# Seat the folded bottom flaps in the lid, with the narrower box
+	# wholly on its support. Its collision must move with the new height.
+	Props.spawn(home,"cardboard_box_01",at+UP*(SUPPORT*lower-.006*upper),Vector3(0,yaw-4.,0),upper)
 
 
 func _projection() -> void:
@@ -648,10 +680,10 @@ func _laundry() -> void:
 		for i in 5:
 			b.box(china,p+Vector3(-.287+i*.03,.753,-.367),Vector3(.021,.012,.011))
 			b.box(gray,p+Vector3(-.038+i*.025,.875,-.367),Vector3(.011,.006,.003))
-		b.box(ply,p+Vector3(0,1.716,.298),Vector3(.778,.798,.392))
+		b.box(ply,p+Vector3(0,1.716,.347),Vector3(.778,.798,.392))
 		for s: float in [-1.,1.]:
-			b.bbox(oak,p+Vector3(s*.194,1.712,.093),Vector3(.38,.777,.043),Basis.IDENTITY,Color.WHITE,.006)
-			b.box(chrome,p+Vector3(s*.049,1.473,.053),Vector3(.011,.107,.047))
+			b.bbox(oak,p+Vector3(s*.194,1.712,.142),Vector3(.38,.777,.043),Basis.IDENTITY,Color.WHITE,.006)
+			b.box(chrome,p+Vector3(s*.049,1.473,.102),Vector3(.011,.107,.047))
 	# Soap containers and folded towels on top of the washer.
 	for i in 3:
 		var p := Vector3(1.369+shift+.103*i,F+.953,13.249-.033*i)
@@ -678,20 +710,26 @@ func _laundry() -> void:
 			b.cylinder(chrome,furnace+Vector3(side*.292,y+.268,-.408),.013,.007,10,axis)
 	b.box(china,furnace+Vector3(.155,.196,-.412),Vector3(.176,.144,.013))
 	b.box(red,furnace+Vector3(.155,.235,-.422),Vector3(.136,.03,.006))
-	b.box(steel,furnace+UP*1.894,Vector3(.598,.694,.583))
-	b.box(steel,furnace+Vector3(0,2.277,-2.3),Vector3(.683,.39,5.35))
+	# End the supply duct above the doorway, clear of its timber casing.
+	b.box(steel,furnace+UP*1.827,Vector3(.598,.51,.583))
+	b.box(steel,furnace+Vector3(0,2.277,-2.192),Vector3(.683,.39,5.134))
+	b.box(gray,furnace+Vector3(0,2.366,-4.829),Vector3(.683,.226,.14))
 	for j in 6:
 		b.box(gray,furnace+Vector3(0,2.276,-.853*j),Vector3(.694,.403,.023))
-	for y: float in [.011,1.602]:
+	for y: float in [0.,1.602]:
 		b.cylinder(steel,tank+UP*y,.364,.057,32)
 	b.cylinder(gray,tank+UP*1.656,.126,.138,22)
-	b.cylinder(steel,tank+UP*1.787,.086,.715,20)
+	b.cylinder(steel,tank+UP*1.725,.086,.765,20)
+	b.cylinder(gray,tank+UP*2.468,.116,.022,24)
 	b.box(gray,tank+Vector3(0,.308,-.363),Vector3(.146,.161,.077))
 	b.cylinder(copper,tank+Vector3(.01,.309,-.4),.043,.04,17,axis)
 	for dx: float in [-.203,.203]:
 		var joint := tank+Vector3(dx,2.205,0)
-		b.cylinder(copper,joint-UP*.583,.021,.604,12)
-		b.cylinder(copper,joint,.021,4.913,12,axis)
+		b.cylinder(copper,joint-UP*.552,.021,.552,12)
+		b.cylinder(copper,joint,.021,joint.z-8.25,12,axis)
+		b.cylinder(chrome,Vector3(joint.x,joint.y,8.267),.058,.017,18,axis)
+		b.cylinder(copper,joint-UP*.043,.027,.069,16)
+		b.cylinder(copper,joint+Z*.023,.027,.067,16,axis)
 		b.cylinder(chrome,joint-UP*.325,.036,.089,12)
 		b.cylinder(red,joint-UP*.279,.052,.026,12,axis)
 	# Heavy-duty shelving, bins and taped cartons.
@@ -708,19 +746,20 @@ func _laundry() -> void:
 	for row in 4:
 		for col in 3:
 			if row == 2 and col == 0: continue
-			var at := rack+Vector3(.005,.139+.436*row,(col-1)*.591)
+			var at := rack+Vector3(0,.1395+.436*row,(col-1)*.578)
 			if (row+col)%3 == 1:
 				Props.spawn(home,"cardboard_box_01",at,Vector3(0,86+col*3,0),.887,[],false)
 			else:
-				b.bbox(gray,at+UP*.144,Vector3(.502,.286,.511),Basis.IDENTITY,Color.WHITE,.024)
-				b.bbox(steel,at+UP*.292,Vector3(.519,.035,.525),Basis.IDENTITY,Color.WHITE,.008)
+				b.bbox(gray,at+UP*.143,Vector3(.502,.286,.511),Basis.IDENTITY,Color.WHITE,.024)
+				b.bbox(steel,at+UP*.292,Vector3(.511,.035,.514),Basis.IDENTITY,Color.WHITE,.008)
 				b.box(iron,at+Vector3(.252,.216,0),Vector3(.014,.034,.163))
 				b.box(china,at+Vector3(.251,.112,0),Vector3(.004,.059,.107))
 	for j in 3:
 		var c := Vector3(4.649,F,9.45+.81*j)
-		Props.spawn(home,"cardboard_box_01",c,Vector3(0,14-j*11,0),1.2)
-		if j != 1:
-			Props.spawn(home,"cardboard_box_01",c+UP*.407,Vector3(0,4+j*13,0),1.02,[],false)
+		if j == 1:
+			Props.spawn(home,"cardboard_box_01",c,Vector3(0,3,0),1.2)
+		else:
+			_cartons(c,14.-j*11.,1.2,1.02)
 
 
 func _lights() -> void:
@@ -754,12 +793,14 @@ func _lights() -> void:
 	bounce_light.distance_fade_length = 3.
 	home.add_child(bounce_light)
 	for spec in [[3.43,1.22,"fffaf4",.68,5.09],[3.55,5.24,"ffead3",1.33,4.95],
-			[3.13+shift_for_light,11.176,"ffedcf",2.17,4.69],[5.988-2.9*shift_for_light,7.66,"ffce92",.478,2.57]]:
+			[3.418+shift_for_light,11.176,"ffedcf",2.17,4.69],[5.988-2.9*shift_for_light,7.66,"ffce92",.478,2.57]]:
 		var p := Vector3(spec[0],C-.039,spec[1])
 		if p.z>9.:
-			b.bbox(steel,p-UP*.399,Vector3(.365,.074,1.55),Basis.IDENTITY,Color.WHITE,.009)
-			b.bbox(opal,p-UP*.45,Vector3(.338,.058,1.536),Basis.IDENTITY,Color.WHITE,.012)
-			p -= UP*.435
+			for dz: float in [-.54,.54]:
+				b.box(gray,p+Vector3(0,-.378,dz),Vector3(.278,.018,.044))
+			b.bbox(steel,p-UP*.424,Vector3(.365,.074,1.55),Basis.IDENTITY,Color.WHITE,.009)
+			b.bbox(opal,p-UP*.489,Vector3(.338,.058,1.536),Basis.IDENTITY,Color.WHITE,.012)
+			p -= UP*.483
 		else:
 			b.cylinder(gray,p-UP*.027,.178,.068,36)
 			b.cylinder(opal,p-UP*.097,.132,.07,36,Basis.IDENTITY,Color.WHITE,true,true,.167)

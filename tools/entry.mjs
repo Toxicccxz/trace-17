@@ -112,22 +112,17 @@ for(const s of [-1,1]) {
       box('worn',offset(p,d,23),[9,42,16],4.2);
     }
   }
-  const viewer=[450,1530,22.5*s];
-  turn('brass',viewer,d,[[0,13.5],[2,13.5],[4,11],[4,0]],36);
-  ring('worn',offset(viewer,d,4),d,9,1);
-  cyl('joint',offset(viewer,d,4),d,8,2);
-  cyl('lens',offset(viewer,d,5),d,6,.9);
 }
-// Latch faceplates, edge bolts, kick plate and knuckles.
+// Edge plates and kick plate for each 930 mm leaf of the double entry.
 for(const h of [963,1118]) {
-  box('brass',[900.7,h,0],[1.8,58,25],.8);
-  box('joint',[901.8,h,0],[.8,29,16]);
-  box('worn',[903,h,0],[3.3,24,12],1.1);
-  for (const s of [-1,1]) screw([901.7,h+s*21,0],X);
+  box('brass',[930.7,h,0],[1.8,58,25],.8);
+  box('joint',[931.8,h,0],[.8,29,16]);
+  box('worn',[932.5,h,0],[2.3,24,12],1.1);
+  for (const s of [-1,1]) screw([931.7,h+s*21,0],X);
 }
-box('umber',[450,88,23.1],[844,121,1.8],.8);
-box('brass',[450,88,24.2],[841,118,1.4],.6);
-for (const x of [42,246,450,654,858]) for(const y of [39,137]) screw([x,y,25],F,3.1,y+x);
+box('umber',[465,88,23.1],[874,121,1.8],.8);
+box('brass',[465,88,24.2],[871,118,1.4],.6);
+for (const x of [42,254,465,676,888]) for(const y of [39,137]) screw([x,y,25],F,3.1,y+x);
 for(const h of [244,1030,1820]) {
   box('brass',[18,h,-23.8],[37,99,2.8],.8);
   for(const s of [-1,0,1]) screw([s===0?15:28,h+s*36,-25.2],B,3.6,h);

@@ -134,11 +134,11 @@ func _living_room() -> void:
 		_prop("Ottoman_01", Vector3(-3.96, FL, 7.13), Vector3(0, 14, 0))
 		_floor_lamp_fallen(Vector3(-3.05, FL, 6.952), -66.0)
 	_prop("wooden_bookshelf_worn", Vector3(-2.42, FL, 7.47), Vector3(0, 180, 0))
-	_prop("book_encyclopedia_set_01", Vector3(-2.5, FL + 0.06, 7.45), Vector3(0, 180, 0), 1.0, [], false)
+	# The lowest board spans 63–107 mm above the feet of the imported bookcase.
+	_prop("book_encyclopedia_set_01", Vector3(-2.5, FL + .107, 7.318), Vector3(0, 180, 0), 1.0, [], false)
 	_prop("potted_plant_02", Vector3(-4.76 if Game.reconstruction else -6.22, FL, 7.35), Vector3.ZERO, 0.9)
 	var pendant := _prop("modern_ceiling_lamp_01", Vector3(-4.55, CEIL_Y - 0.57, 5.5), Vector3.ZERO, 0.6, [], false)
 	Props.set_shadows(pendant, false)
-	bn.cylinder(Mats.solid(Color(0.14, 0.13, 0.11), 0.5), Vector3(-4.55, 2.727, 5.5), 0.005, 0.27, 12)
 	if not Game.reconstruction:
 		# 铝制棒球棒
 		var bat := _prop("baseball_bat", Vector3(-3.05, FL + 0.035, 3.72), Vector3(0, 28, 90), 1.0, [], false)
@@ -227,10 +227,28 @@ func _bathroom() -> void:
 		body.add_child(collider)
 		body.position = spec[0]
 		root.add_child(body)
-	b.box(Mats.solid(Color(0.92, 0.92, 0.9), 0.4), Vector3(3.7, FL + 0.43, 3.22), Vector3(1.0, 0.86, 0.5))
-	bn.box(enamel, Vector3(3.7, FL + 0.87, 3.2), Vector3(1.02, 0.03, 0.54))
-	bn.box(chrome, Vector3(3.7, FL + 1.55, 3.475), Vector3(0.9, 0.9, 0.01))
-	b.box(enamel, Vector3(4.75, FL + 0.6, 3.4), Vector3(0.42, 0.4, 0.16))
+	# The tile is 2 mm above the subfloor. Leave space behind the plinth
+	# for the skirting and take the worktop right back to the wall.
+	var lacquer := Mats.solid(Color("e3dfd5"), .43)
+	var trim := Mats.solid(Color("80796c"), .57)
+	b.box(trim,Vector3(3.7,FL+.047,3.227),Vector3(.919,.09,.44))
+	b.bbox(lacquer,Vector3(3.7,FL+.4735,3.222),Vector3(1.,.763,.508),Basis.IDENTITY,Color.WHITE,.004)
+	for s: float in [-1.,1.]:
+		bn.bbox(lacquer,Vector3(3.7+s*.246,FL+.4735,2.957),Vector3(.488,.739,.022),Basis.IDENTITY,Color.WHITE,.004)
+		var x := 3.7+s*.058
+		for y: float in [.577,.692]:
+			bn.cylinder(chrome,Vector3(x,FL+y,2.917),.006,.029,12,Basis(Vector3.RIGHT,PI*.5))
+		bn.cylinder(chrome,Vector3(x,FL+.559,2.917),.007,.151,16)
+	bn.bbox(enamel,Vector3(3.7,FL+.87,3.204),Vector3(1.03,.03,.552),Basis.IDENTITY,Color.WHITE,.004)
+	bn.box(trim,Vector3(3.7,FL+1.55,3.472),Vector3(.888,.89,.016))
+	bn.box(chrome,Vector3(3.7,FL+1.55,3.460),Vector3(.869,.869,.008))
+	# Bridge the gap from the round bowl to the cistern, below the lid.
+	bn.bbox(enamel,Vector3(4.75,FL+.1815,3.303),Vector3(.209,.359,.232),Basis.IDENTITY,Color.WHITE,.043)
+	bn.bbox(enamel,Vector3(4.75,FL+.349,3.332),Vector3(.286,.091,.267),Basis.IDENTITY,Color.WHITE,.024)
+	b.bbox(enamel,Vector3(4.75,FL+.592,3.385),Vector3(.42,.395,.158),Basis.IDENTITY,Color.WHITE,.02)
+	for side: float in [-1.,1.]:
+		bn.box(chrome,Vector3(4.75+side*.082,FL+.406,3.29),Vector3(.028,.023,.039))
+		bn.cylinder(enamel,Vector3(4.75+side*.107,FL+.397,2.97),.014,.007,16)
 
 
 # ------------------------------------------------------------------ 书房
@@ -243,15 +261,16 @@ func _study() -> void:
 	if not Game.reconstruction: _prop("dining_chair_02", Vector3(5.5, FL, 4.7), Vector3(0, 165, 0))
 	# Laptop screen and keycaps in private_rooms.glb need the chassis in both modes.
 	var dark := Mats.solid(Color(0.08, 0.08, 0.09), 0.35, 0.6)
-	var screen := Mats.solid(Color(0.1, 0.12, 0.15), 0.1, 0.0, {"emit": Color(0.55, 0.7, 0.95), "energy": 1.4})
-	bn.box(dark, Vector3(5.5, FL + 0.77, 4.05), Vector3(0.34, 0.016, 0.24))
+	bn.box(dark, Vector3(5.5, FL + 0.769, 4.05), Vector3(0.34, 0.018, 0.24))
 	var sb := Basis(Vector3.RIGHT, deg_to_rad(-15))
-	bn.box(dark, Vector3(5.5, FL + 0.88, 3.92), Vector3(0.34, 0.23, 0.01), sb)
-	bn.box(screen, Vector3(5.5, FL + 0.88, 3.927), Vector3(0.31, 0.2, 0.004), sb)
+	bn.box(dark, Vector3(5.5, FL + 0.879, 3.923), Vector3(0.34, 0.23, 0.01), sb)
 	var brass := Mats.solid(Color(0.5, 0.42, 0.28), 0.3, 1.0)
 	bn.cylinder(brass, Vector3(6.1, FL + 0.76, 3.8), 0.07, 0.02, 16)
 	bn.cylinder(brass, Vector3(6.1, FL + 0.76, 3.8), 0.012, 0.42, 8)
 	bn.cylinder(Mats.solid(Color(0.15, 0.25, 0.18), 0.4, 0.2, {"double": true}), Vector3(6.1, FL + 1.1, 3.8), 0.12, 0.13, 20, Basis.IDENTITY, Color.WHITE, false, true, 0.06)
+	for j in 3:
+		var angle := TAU*j/3.
+		bn.beam(brass,Vector3(6.1,FL+1.15,3.8),Vector3(6.1+.12*cos(angle),FL+1.10,3.8+.12*sin(angle)),.003,.003)
 	if Game.reconstruction: return
 	_prop("wooden_bookshelf_worn", Vector3(2.85, FL, 6.74), Vector3(0, 90, 0))
 	_prop("cardboard_box_01", Vector3(4.2, FL, 7.3), Vector3(0, -20, 0))

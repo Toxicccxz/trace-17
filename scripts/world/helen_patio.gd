@@ -4,6 +4,7 @@ extends RefCounted
 const X := Vector3.RIGHT
 const Y := Vector3.UP
 const Z := Vector3.BACK
+const NEST := Vector3(0,.066,.061)
 var face := Basis(X,PI*.5)
 var axle := Basis(Z,-PI*.5)
 var b := MeshBuilder.new()
@@ -37,7 +38,7 @@ func build(root:Node3D, _kit:HouseKit) -> void:
 	_stack(Vector3(3.113,.072,-3.42),-.417,4)
 	_place(Vector3(1.739,.072,-2.632),.083)
 	_side_table()
-	_place(Vector3(2.075,.072,-3.118),-.116)
+	_place(Vector3(2.075,.072,-3.11),-.116)
 	_tool()
 	_place(Vector3(1.297,.072,-3.13),-.26)
 	_sack(Vector3.ZERO,Vector3(.39,.255,.348),Color("293139"),-.48)
@@ -104,13 +105,15 @@ func _chair(index:int) -> void:
 			var top := Vector3(.222*s,.418,t*.18)
 			b.beam(green,foot,top,.041,.036,tint)
 			_rounded(green,foot,Vector3(.046,.021,.044),.004,tint)
-		# Side ribs return from the front leg into a gently falling armrest.
-		b.beam(green,Vector3(.222*s,.408,.18),Vector3(.247*s,.591,.185),.038,.035,tint)
+		# Flare the arm supports clear of the seat above.
+		var elbow := Vector3(.255*s,.45,.18)
+		b.beam(green,Vector3(.222*s,.408,.18),elbow,.038,.035,tint)
+		b.beam(green,elbow,Vector3(.264*s,.591,.185),.038,.035,tint)
 		b.beam(green,Vector3(.211*s,.433,-.179),Vector3(.223*s,.869,-.316),.041,.038,tint)
-		var arm := Vector3(.246*s,.594,.199)
+		var arm := Vector3(.266*s,.594,.199)
 		for i in 7:
 			var t := float(i+1)/7.
-			var q := Vector3(s*(.246+.009*sin(PI*t)-.015*t),.594+.016*sin(PI*t)+t*.013,.199-.442*t)
+			var q := Vector3(s*(.266+.009*sin(PI*t)-.035*t),.594+.016*sin(PI*t)+t*.013,.199-.442*t)
 			b.bevel = .005
 			b.beam(green,arm,q,.061,.022,tint)
 			b.bevel = 0.
@@ -119,6 +122,11 @@ func _chair(index:int) -> void:
 		var z := -.192+.048*j
 		var y := .415+.015*pow(z/.2,2.)
 		_rounded(green,Vector3(0,y,z),Vector3(.461,.024,.046),.005,tint)
+		# Molded stacking stops rest on the following slat of the lower chair.
+		if j in [1,6]:
+			var low := .427+.015*pow((z+.048)/.2,2.)-NEST.y
+			for s:float in [-1.,1.]:
+				_rounded(green,Vector3(.177*s,(y-.011+low)*.5,z-.005),Vector3(.035,y-.011-low,.017),.003,tint)
 	_rounded(green,Vector3(0,.407,.215),Vector3(.459,.042,.023),.008,tint)
 	# Bow the strips across the back and keep the slots open to cast shadows.
 	for k in 8:
@@ -141,9 +149,11 @@ func _rib(u:float, w:float, t:float) -> Vector3:
 func _stack(pos:Vector3, angle:float, count:int) -> void:
 	_place(pos,angle)
 	var base := b.xf
-	_solid(Y*.421,Vector3(.51,.842,.497))
+	var offset := NEST*(count-1)
+	_solid(Y*.431+offset*.5,Vector3(.51,.862,.52)+offset)
 	for k in count:
-		b.xf = base * Transform3D(Basis(Y,.012*k),Vector3(.004*k,.061*k,-.048*k))
+		# Advance each seat away from the backrest below.
+		b.xf = base * Transform3D(Basis.IDENTITY,NEST*k)
 		_chair(k)
 
 
@@ -154,9 +164,9 @@ func _table() -> void:
 	b.cylinder(enamel,top+Y*.005,.703,.005,56)
 	b.cylinder(black,top+Y*.01,.04,.004,20)
 	b.cylinder(coal,top+Y*.014,.022,.001,20)
-	b.cylinder(biscuit,Y*.005,.568,.013,48)
-	b.cylinder(zinc,Y*.018,.568,.004,48)
-	b.cylinder(biscuit,Y*.022,.563,.003,48)
+	b.cylinder(biscuit,Vector3.ZERO,.568,.013,48)
+	b.cylinder(zinc,Y*.013,.568,.004,48)
+	b.cylinder(biscuit,Y*.017,.563,.003,48)
 	for j in 4:
 		var radial := Basis(Y,j*PI*.5+.758)*X
 		var heel := radial*.635+Y*.012
@@ -206,7 +216,7 @@ func _grill() -> void:
 		_rounded(black,door,Vector3(.386,.571,.034),.008)
 		var pull := door+Vector3(-.163*s,.156,.03)
 		for t:float in [-1.,1.]:
-			b.cylinder(zinc,pull+Y*.094*t,.012,.047,12,face)
+			b.cylinder(zinc,pull+Y*.094*t-Z*.014,.012,.061,12,face)
 		b.cylinder(alloy,pull+Z*.047-Y*.103,.013,.206,14)
 		var tray := Vector3(.602*s,.875,0)
 		_rounded(zinc,tray,Vector3(.332,.063,.522),.017)
@@ -281,25 +291,30 @@ func _shelter() -> void:
 	for s:float in [-1.,1.]:
 		# The edge starts at the rear fascia, not at the canopy centre.
 		# Keep both legs on the patio instead of driving one through the kitchen.
-		var post := edge+across*.969+run*.5+Z*(1.165*s)
+		var corner := edge+across+run*(.5+.5*s)
+		var post := corner-Z*(.097*s)
 		var foot := Vector3(post.x,0,post.z)
 		b.beam(black,foot,post,.066,.066)
-		b.beam(black,post-Y*.297,post-X*.35+Y*.077,.036,.036)
+		b.beam(black,post-Y*.297,corner-across*.155,.036,.036)
 		_rounded(zinc,foot+Y*.012,Vector3(.118,.024,.118))
 		_solid((post+foot)*.5,Vector3(.08,post.y,.08))
-	# Back edge bracketed directly to the brickwork.
+	# Anchor the rear beam to brick only. Its high end crosses the
+	# kitchen window and needs its own upright clear of the sill.
 	for i in 7:
 		var p := edge+run*(i/6.)
 		b.beam(black,p,p+across,.042,.062)
-		var plate := edge+across*(i/6.)-Z*.045
+		if i == 0: continue
+		var plate := edge+across*(i/6.)-Z*.025
 		b.box(zinc,plate-Y*.084,Vector3(.072,.207,.066))
 		for j in 2:
 			b.cylinder(alloy,plate-Y*(.046+j*.113)+Z*.03,.009,.018,6,face)
-	var post_end := edge+run*.978
-	var base := post_end-Y*post_end.y
-	b.beam(black,base,post_end,.048,.048)
-	b.beam(black,post_end-Y*.294,post_end-Z*.285,.031,.031)
-	_solid((base+post_end)*.5,Vector3(.064,post_end.y,.064))
+	for t:float in [.078,.978]:
+		var post_end := edge+run*t
+		var base := post_end-Y*post_end.y
+		b.beam(black,base,post_end,.048,.048)
+		b.beam(black,post_end-Y*.294,post_end+Z*(.285 if t<.5 else -.285),.031,.031)
+		_rounded(zinc,base+Y*.012,Vector3(.108,.024,.108))
+		_solid((base+post_end)*.5,Vector3(.064,post_end.y,.064))
 	for j in 3:
 		var p := edge+across*(j*.5)
 		b.beam(black,p,p+run,.066,.065)
@@ -389,7 +404,7 @@ func _shoe(hand:float) -> void:
 			var toe := maxf(front,0.)
 			var x := .055*sin(a)*(1.+.181*front)-.011*toe*hand
 			var z := .141*front
-			var p := Vector3(x,.003+.018*pow(toe,4.),z)
+			var p := Vector3(x,.018*pow(toe,4.),z)
 			if j<=2:
 				p += Y*(j*.009)
 			elif j<=6:

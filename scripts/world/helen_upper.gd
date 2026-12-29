@@ -305,8 +305,8 @@ func _rooms() -> void:
 	Props.spawn(home,"potted_plant_02",Vector3(-.156,F,-1.276),Vector3(0,39,0),.83)
 	if not historical: Props.spawn(home,"potted_plant_02",Vector3(1.81,F,13.12),Vector3(0,-36,0),.85)
 	if historical:
-		_files(Vector3(-6.738,F+.003,9.174),PI/2.)
-		_files(Vector3(4.89,F+.003,4.017),PI)
+		_files(Vector3(-6.738,F+.002,9.174),PI/2.)
+		_files(Vector3(4.89,F+.002,4.017),PI)
 		art._frame(Vector3(1.081,4.826,.143),90.,Vector2(.692,.496),11227)
 		art._frame(Vector3(-3.79,5.025,4.059),180.,Vector2(.906,.55),11311)
 		art._frame(Vector3(-6.793,4.786,2.571),90.,Vector2(.501,.64),11322)
@@ -315,7 +315,7 @@ func _rooms() -> void:
 	# A narrow woven runner picks out the landing without snagging the capsule.
 	if not historical: _rug(Vector3(.12,F+.005,6.14),Vector2(1.46,4.33),90.)
 	_rug(Vector3(-3.65,F+.005,1.43),Vector2(3.40,2.13),0.)
-	_rug(Vector3(-4.52,F+.008,10.43),Vector2(2.37,1.52),0.)
+	_rug(Vector3(-4.52,F+.007,10.43),Vector2(2.37,1.52),0.)
 
 
 func _files(origin:Vector3, angle:float) -> void:
@@ -324,7 +324,7 @@ func _files(origin:Vector3, angle:float) -> void:
 	_solid(Vector3(0,.654,.149),Vector3(1.123,1.309,.303))
 	b.box(walnut,Vector3(0,.659,.013),Vector3(1.131,1.305,.022))
 	for side: float in [-1.,1.]:
-		b.bbox(walnut,Vector3(.548*side,.657,.157),Vector3(.031,1.303,.298),Basis.IDENTITY,Color.WHITE,.003)
+		b.bbox(walnut,Vector3(.548*side,.654,.157),Vector3(.031,1.308,.298),Basis.IDENTITY,Color.WHITE,.003)
 	for j in 5:
 		var y := .074+.314*j
 		b.bbox(walnut,Vector3(0,y-.015,.158),Vector3(1.132,.03,.313),Basis.IDENTITY,Color.WHITE,.004)
@@ -350,7 +350,7 @@ func _files(origin:Vector3, angle:float) -> void:
 
 
 func _rug(pos: Vector3, dims: Vector2, yaw: float) -> void:
-	var weave := Mats.pbr("cotton_jersey",.285,Color(.79,.76,.69),{"normal":.29})
+	var weave := Mats.pbr("cotton_jersey",.285,Color("69463a"),{"normal":.29})
 	var print_mat := StandardMaterial3D.new()
 	print_mat.albedo_texture = Mats.tex("res://assets/salon/textures/Met_461320_DP265209.jpg")
 	print_mat.albedo_color = Color(.73,.74,.71)
@@ -360,11 +360,17 @@ func _rug(pos: Vector3, dims: Vector2, yaw: float) -> void:
 	print_mat.normal_scale = .51
 	print_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	b.xf = Transform3D(Basis(Vector3.UP,deg_to_rad(yaw)),pos)
-	b.box(weave,Vector3.ZERO,Vector3(dims.x,.009,dims.y))
-	var a := dims.x*.5 - .012
-	var c := dims.y*.5 - .016
+	# The textile photograph includes the pale museum backdrop around the
+	# irregular selvedge. Crop inside it and map the long axis to the rug.
+	var uv := PackedVector2Array([Vector2(.046,.011),Vector2(.946,.011),
+			Vector2(.946,.979),Vector2(.046,.979)])
+	if dims.x > dims.y:
+		uv = PackedVector2Array([uv[3],uv[0],uv[1],uv[2]])
+	b.box(weave,Vector3.ZERO,Vector3(dims.x,.010,dims.y),Basis.IDENTITY,Color.WHITE,["py"])
+	var a := dims.x*.5
+	var c := dims.y*.5
 	b.quad(print_mat,Vector3(-a,.005,-c),Vector3(a,.005,-c),Vector3(a,.005,c),Vector3(-a,.005,c),
-			Vector3.UP,Color.WHITE,PackedVector2Array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]),
+			Vector3.UP,Color.WHITE,uv,
 			PackedVector2Array([Vector2.ZERO,Vector2(a*7,0),Vector2(a*7,c*7),Vector2(0,c*7)]))
 	b.xf = Transform3D.IDENTITY
 
@@ -409,10 +415,14 @@ func _bed(at: Vector3, yaw: float, scale_x: float, quilt: Color, blanket: Color)
 	home.add_child(linen)
 	var half := .817*scale_x
 	var fabric_mat := Mats.pbr("cotton_jersey",.398,quilt,{"normal":.49})
-	b.bbox(walnut,Vector3(0,.221,1.01 if historical else 1.072),Vector3(half*(1.93 if historical else 2.),.22 if historical else .24,1.963 if historical else 2.087),Basis.IDENTITY,Color.WHITE,.012)
+	# The scan's fitted sheet bottoms out at 311 mm. Inset the apron just
+	# inside the dropped hem (780 mm from the centre before scaling).
+	var frame_y := .111 if historical else .101
 	if historical:
+		b.bbox(walnut,Vector3(0,frame_y+.100,1.01),Vector3(1.54*scale_x,.200,1.963),Basis.IDENTITY,Color.WHITE,.012)
 		b.bbox(fabric_mat,Vector3(0,.40,1.039),Vector3(half*1.78,.18,1.846),Basis.IDENTITY,Color.WHITE,.052)
 	else:
+		b.bbox(walnut,Vector3(0,frame_y+.120,1.072),Vector3(half*2.,.24,2.087),Basis.IDENTITY,Color.WHITE,.012)
 		b.bbox(fabric_mat,Vector3(0,.413,1.074),Vector3(half*1.94,.199,2.01),Basis.IDENTITY,Color.WHITE,.028)
 	b.bbox(walnut,Vector3(0,.589,.019),Vector3(half*2+.07,1.154,.064),Basis.IDENTITY,Color.WHITE,.01)
 	b.bbox(fabric_mat,Vector3(0,.818,.058),Vector3(half*2-.08,.563,.047),Basis.IDENTITY,Color.WHITE,.019)
@@ -420,9 +430,10 @@ func _bed(at: Vector3, yaw: float, scale_x: float, quilt: Color, blanket: Color)
 	_solid(Vector3(0,.846,.031),Vector3(half*2+.07,.639,.089))
 	# The drop to the floor is deeper than the frame, as in Bedroom.
 	_solid(Vector3(0,.203,2.175),Vector3(1.706*scale_x,.396,.216))
+	var floor_y := .002 if at.x>1.08 or at.z>FRONT else 0.
 	for side: float in [-1.,1.]:
 		for v: float in [.127,1.91]:
-			b.box(walnut,Vector3((half-.08)*side,.05,v),Vector3(.087,.116,.087))
+			b.box(walnut,Vector3((half-.10)*side,(floor_y+frame_y)*.5,v),Vector3(.087,frame_y-floor_y,.087))
 		if historical and at.z>10. and side>0: continue
 		var x := side*(half+.372)
 		b.bbox(ash,Vector3(x,.313,.295),Vector3(.535,.48,.46),Basis.IDENTITY,Color.WHITE,.008)
@@ -453,6 +464,8 @@ func _table_lamp(p: Vector3) -> void:
 	var switched := not historical or (b.xf.origin.z>10. and b.xf.origin.x>0. and b.xf.origin.x<2.)
 	b.cylinder(lit if switched else ceramic,Vector3(0,.347,0),.033,.054,20)
 	b.cylinder(brass,Vector3(0,.258,0),.156,.005,36,Basis.IDENTITY,Color.WHITE,false)
+	for i in 3:
+		b.beam(brass,Vector3(0,.328,0),Basis(Vector3.UP,i*TAU/3.)*Vector3(.14,.333,0),.003,.003)
 	if switched: _light(b.xf*Vector3(0,.369,0),Color("ffbe7e"),.27,1.65,false)
 	b.xf = prev
 
@@ -461,10 +474,11 @@ func _cabinet(at: Vector3, yaw: float, w: float, finish: Material) -> void:
 	b.xf = Transform3D(Basis(Vector3.UP,deg_to_rad(yaw)),at)
 	_solid(Vector3(0,1.108,.313),Vector3(w,2.216,.615))
 	b.box(hairline,Vector3(0,1.136,.3),Vector3(w,2.14,.565))
-	b.box(finish,Vector3(0,.05,.282),Vector3(w-.06,.10,.544))
+	# The plinth returns to the end panels and stops just behind the doors.
+	b.box(finish,Vector3(0,.036,.302),Vector3(w-.036,.072,.584))
 	b.bbox(finish,Vector3(0,2.222,.32),Vector3(w+.044,.06,.644),Basis.IDENTITY,Color.WHITE,.008)
 	for side: float in [-1.,1.]:
-		b.box(finish,Vector3(side*(w*.5-.009),1.136,.304),Vector3(.023,2.144,.589))
+		b.box(finish,Vector3(side*(w*.5-.009),1.104,.304),Vector3(.023,2.208,.589))
 	var count := 2 if w < 1.32 else 4
 	var span := (w-.061)/count
 	for i in count:
@@ -522,6 +536,8 @@ func _console(at: Vector3, yaw: float, w: float, disturbed := false) -> void:
 				_solid(c+Vector3(0,0,depth*.5+.02),Vector3(w*.48,.221,depth+.055))
 				c.z += depth
 			b.bbox(ash,c,Vector3(w*.48,.222,.027),Basis.IDENTITY,Color.WHITE,.004)
+			for x: float in [-.053,.053]:
+				b.cylinder(brass,c+Vector3(x,0,.013),.005,.014,12,Basis(Vector3.RIGHT,PI*.5))
 			b.bbox(brass,c+Vector3(0,0,.036),Vector3(.145,.014,.028),Basis.IDENTITY,Color.WHITE,.005)
 	_solid(Vector3(0,.44,.22),Vector3(w,.88,.44))
 	if disturbed:
@@ -546,11 +562,11 @@ func _curtains() -> void:
 		var linen := Mats.pbr("cotton_jersey",.43,entry[1],{"normal":.41,"double":true})
 		b.cylinder(brass,Vector3(mid-1.323,5.67,-1.626),.014,2.646,20,along)
 		for side: float in [-1.,1.]:
-			b.cylinder(brass,Vector3(mid+side*1.176,5.67,-1.798),.009,.172,12,Basis(Vector3.RIGHT,PI*.5))
+			b.cylinder(brass,Vector3(mid+side*1.176,5.67,-1.8),.009,.174,12,Basis(Vector3.RIGHT,PI*.5))
 			b.cylinder(walnut,Vector3(mid+side*1.323,5.67,-1.626),.028,.025,16,along)
 			for k in 8:
 				var p := _pleat(mid,side,k/7.,0.)
-				b.cylinder(brass,Vector3(p.x,5.649,-1.626),.005,.033,10)
+				b.beam(brass,p-Vector3.UP*.004,Vector3(p.x,5.67,-1.626),.008,.008)
 			for i in 56:
 				var u := i/56.
 				var w := (i+1)/56.
@@ -602,21 +618,30 @@ func _bath() -> void:
 	_solid(Vector3(-5.87,F+.27,7.68),Vector3(1.70,.55,.74))
 	_solid(Vector3(-4.7,F+.21,4.58),Vector3(.47,.42,.59))
 	_solid(Vector3(-3.65,F+.43,4.47),Vector3(1.14,.86,.53))
+	b.bbox(ceramic,Vector3(-4.70,F+.361,4.375),Vector3(.266,.099,.244),Basis.IDENTITY,Color.WHITE,.024)
 	b.bbox(ceramic,Vector3(-4.70,F+.598,4.30),Vector3(.42,.426,.158),Basis.IDENTITY,Color.WHITE,.019)
 	var mosaic := Mats.pbr("marble_tiles_02",1.69,Color(.87,.91,.91),{"rough":.65})
-	b.box(mosaic,Vector3(-5.70,F+1.14,8.066),Vector3(2.13,2.28,.022))
-	b.box(mosaic,Vector3(-6.786,F+1.14,7.46),Vector3(.02,2.28,1.23))
+	# The east bath rotates around the landing. Keep the return inside the
+	# tub alcove and clear of the sill (1.10 m window plus 105 mm each end).
+	var tile_end := REAR+FRONT-(5.6-.55-.105)+.01 if historical else 6.845
+	b.box(mosaic,Vector3(-5.718,F+1.14,8.0675),Vector3(2.164,2.28,.025))
+	b.box(mosaic,Vector3(-6.788,F+1.14,(tile_end+8.055)*.5),Vector3(.024,2.28,8.055-tile_end))
+	b.box(walnut,Vector3(-3.65,F+.032,4.448),Vector3(1.016,.060,.401))
 	b.bbox(ash,Vector3(-3.65,F+.456,4.46),Vector3(1.09,.79,.495),Basis.IDENTITY,Color.WHITE,.008)
 	b.bbox(ceramic,Vector3(-3.65,F+.865,4.468),Vector3(1.14,.04,.526),Basis.IDENTITY,Color.WHITE,.006)
 	for side: float in [-1.,1.]:
 		b.bbox(walnut,Vector3(-3.65+side*.259,F+.466,4.712),Vector3(.513,.706,.02),Basis.IDENTITY,Color.WHITE,.005)
 		b.cylinder(steel,Vector3(-3.65+side*.075,F+.656,4.721),.014,.032,16,Basis(Vector3.RIGHT,PI*.5))
+	b.box(steel,Vector3(-3.65,F+1.55,4.192),Vector3(.89,.897,.024))
 	b.box(Mats.solid(Color("b8bcb9"),.21,.83),Vector3(-3.65,F+1.55,4.207),Vector3(.877,.884,.009))
+	b.box(steel,Vector3(-3.65,F+2.108,4.185),Vector3(.62,.061,.01))
 	b.bbox(steel,Vector3(-3.65,F+2.108,4.226),Vector3(.752,.081,.077),Basis.IDENTITY,Color.WHITE,.009)
 	b.bbox(ceramic if historical else lit,Vector3(-3.65,F+2.108,4.276),Vector3(.703,.052,.043),Basis.IDENTITY,Color.WHITE,.009)
 	# Glass bath screen on a metal shoe, with through-panel handle.
 	b.box(steel,Vector3(-6.271,F+.572,7.36),Vector3(.91,.026,.025))
 	b.box(steel,Vector3(-6.718,F+1.30,7.36),Vector3(.022,1.472,.023))
+	for mount: float in [.67,1.93]:
+		b.bbox(steel,Vector3(-6.752,F+mount,7.36),Vector3(.048,.049,.033),Basis.IDENTITY,Color.WHITE,.003)
 	var screen := Mats.glass(Color(.70,.82,.85,.185),.095)
 	b.box(screen,Vector3(-6.27,F+1.306,7.36),Vector3(.896,1.46,.009))
 	_solid(Vector3(-6.27,F+1.306,7.36),Vector3(.896,1.46,.024))
@@ -770,9 +795,11 @@ func _workstation() -> void:
 	b.append_arrays(graphite,mouse.get_mesh_arrays(),Transform3D(Basis.from_scale(Vector3(.063,.048,.111)),Vector3(.387,.779,.549)))
 	b.bbox(rubber,Vector3(.387,.801,.535),Vector3(.005,.01,.023),Basis.IDENTITY,Color.WHITE,.002)
 	_cord(rubber,Vector3(.387,.782,.501),Vector3(.43,.773,.353),Vector3(.432,.781,.422),Vector3(.462,.767,-.05))
-	_cord(rubber,Vector3(.039,.775,.497),Vector3(.108,.775,.357),Vector3(.371,.76,.424),Vector3(.462,.767,-.05))
+	# Route the keyboard outside the right speaker and drop both cables over
+	# the back edge, behind the modesty panel.
+	_cord(rubber,Vector3(.039,.775,.497),Vector3(.27,.766,.408),Vector3(.466,.765,.462),Vector3(.462,.767,-.05))
 	_cord(rubber,Vector3(.462,.767,-.05),Vector3(.556,.288,-.21),Vector3(.716,.027,-.128),Vector3(.707,.135,.204))
-	_cord(rubber,Vector3(.057,.926,.19),Vector3(.064,.623,-.37),Vector3(.467,.107,-.126),Vector3(.713,.218,.204))
+	_cord(rubber,Vector3(.057,.926,.19),Vector3(.064,.805,-.247),Vector3(.467,.107,-.196),Vector3(.713,.218,.204))
 	_papers(Vector3(-.531,.761,.493),-.174)
 	art._stack(deck*Vector3(.683,.761,.297),[2,49,8],PI-.11)
 	art._display(home,Art.NOTES,deck*Vector3(.71,.761,.583),.89,PI+.18,["binder_notebook_closed"])

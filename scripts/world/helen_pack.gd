@@ -18,7 +18,8 @@ var thread := Mats.solid(Color("d4dddf"),.86)
 
 func build(home: Node3D) -> void:
 	b.collide = false
-	b.xf = Transform3D(Basis(Y,.081),Vector3(-.68,3.2015,11.03))
+	# Leave room for the loose shoulder straps behind the bag, clear of the quilt.
+	b.xf = Transform3D(Basis(Y,.081),Vector3(-.68,3.202,10.89))
 	for pouch: bool in [false,true]:
 		_shell(pouch)
 		_zip(pouch)
@@ -67,6 +68,8 @@ func _point(pocket: bool, a: float, k: float, seam := 0.) -> Vector3:
 	x += .007*sin(9.*y)-.042*y+u*f*(slack+.0036*edge*sin(94.*z+35.*y))
 	y += smoothstep(.008,.04,y)*(.002*gather*absf(u)+x*.023)
 	if not pocket:
+		# Flatten the underside under its own weight, including the stitched edge.
+		y = maxf(0.,y-.017*(1.-smoothstep(.022,.095,y)))
 		y -= smoothstep(.34,.414,y)*(.010*sin(11.*a+.7)*f*.30+.016*exp(-pow((x+.022)/.048,2.)))
 		z += .008*face*exp(-pow((x-.038)/.055,2.)-pow((y-.26)/.091,2.))
 	else:

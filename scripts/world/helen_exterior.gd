@@ -131,7 +131,7 @@ func _garage(x: float) -> void:
 				b.bbox(k.garage_door,c+OUT*.037,Vector3(.517,.285,.016),Basis.IDENTITY,Color.WHITE,.007)
 	# Key escutcheon and pull.
 	var axis := Basis(RIGHT,PI*.5)
-	b.cylinder(zinc,Vector3(x,.80,13.931),.03,.037,18,axis)
+	b.cylinder(zinc,Vector3(x,.80,13.925),.03,.043,18,axis)
 	b.box(iron,Vector3(x,.80,13.971),Vector3(.009,.022,.008))
 	for s: float in [-1.,1.]:
 		b.cylinder(zinc,Vector3(x+s*.048,.282,13.933),.012,.064,10,axis)
@@ -232,9 +232,9 @@ func _porch(root: Node3D) -> void:
 	b.box(k.foundation,Vector3(3.795,.483,14.007),Vector3(6.23,.024,.037))
 	for x: float in [1.012,3.844,6.626]:
 		_column(x)
-	_rail(Vector3(3.84,0,15.563),Vector3(6.625,0,15.563))
-	_rail(Vector3(1.012,0,15.563),Vector3(1.012,0,14.042))
-	_rail(Vector3(6.625,0,15.563),Vector3(6.625,0,14.042))
+	_rail(Vector3(3.844,0,15.562),Vector3(6.626,0,15.562))
+	for x: float in [1.012,6.626]:
+		_rail(Vector3(x,0,15.562),Vector3(x,0,14.014),true)
 
 
 func _column(x: float) -> void:
@@ -250,7 +250,16 @@ func _column(x: float) -> void:
 	b.bbox(k.trim,foot+UP*2.507,Vector3(.36,.069,.36),Basis.IDENTITY,DRESS,.008)
 
 
-func _rail(a: Vector3, z: Vector3) -> void:
+func _rail(a: Vector3, z: Vector3, wall_end := false) -> void:
+	# Socket the three rails into the tapered columns. The short returns
+	# terminate on mounting blocks against the outer brick face at z=14.
+	var direction := a.direction_to(z)
+	a += direction*.125
+	if wall_end:
+		b.bbox(k.trim,z+UP*1.373,Vector3(.126,.125,.032),Basis.IDENTITY,DRESS,.004)
+		b.bbox(k.trim,z+UP*.61,Vector3(.096,.083,.032),Basis.IDENTITY,DRESS,.004)
+	else:
+		z -= direction*.125
 	var length := a.distance_to(z)
 	var count := ceili(length/.127)
 	b.collide = true
@@ -355,7 +364,7 @@ func _downspout(xsign: float, z: float, narrow_lane: bool) -> void:
 	if narrow_lane:
 		# Aim along the two splash channels instead of crossing the stones.
 		var along := OUT * signf(z)
-		var end := toe - RIGHT*.058 - UP*.098 + along*.134
+		var end := toe - RIGHT*.058 - UP*.067 + along*.134
 		b.beam(zinc,toe,end,.081,.087)
 		b.beam(zinc,end-along*.021,end+along*.132,.089,.081)
 		b.box(seal,end+along*.133,Vector3(.074,.067,.004))

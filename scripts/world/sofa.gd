@@ -16,7 +16,7 @@ func build(root: Node3D, long_seat := false, opposite := false) -> void:
 		body.rotation_degrees.y = 0.
 	elif opposite:
 		body.name = "Companion"
-		body.position = Vector3(5.24,.5,7.21)
+		body.position = Vector3(5.41,.5,7.21)
 		body.rotation_degrees.y = 180
 	var model := MODEL.instantiate() as Node3D
 	model.scale = Vector3(1.06,1.063,1.135)

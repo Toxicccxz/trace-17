@@ -94,11 +94,12 @@ func _adjacent(kit:HouseKit) -> void:
 	b.collide = false
 	b.uv_rot = false
 	for y:float in [.32,1.51]:
-		b.box(timber,Vector3(-8.506,y,4.20),Vector3(.064,.137,1.15))
-		b.box(umber,Vector3(-8.416,y,3.723),Vector3(.009,.061,.362))
+		b.box(timber,Vector3(-8.49,y,4.20),Vector3(.064,.137,1.15))
+		b.box(umber,Vector3(-8.439,y,3.57),Vector3(.053,.078,.053))
+		b.box(umber,Vector3(-8.416,y,3.723),Vector3(.011,.061,.362))
 		b.cylinder(zinc,Vector3(-8.409,y-.061,3.57),.018,.122,10)
 		for k in 3:
-			b.cylinder(zinc,Vector3(-8.408,y,3.637+.112*k),.009,.005,8,Basis(Z,-PI*.5))
+			b.cylinder(zinc,Vector3(-8.411,y,3.637+.112*k),.009,.008,8,Basis(Z,-PI*.5))
 
 
 func _rainwater(kit:HouseKit) -> void:
@@ -124,7 +125,8 @@ func _rainwater(kit:HouseKit) -> void:
 	# outlets and their existing pads remain clear of the walking surface.
 	for coord in [Vector3(-8.536,.048,14.515),Vector3(-7.154,.062,13.999),Vector3(-7.154,.062,-1.997)]:
 		var axis := Basis(Y,.061 if coord.x < -8. else -.12)*Basis(X,.085*signf(coord.z))
-		b.bbox(slab,coord,Vector3(.285,.059,.652),axis,Color("bbb9b2"),.011)
+		# Keep the runoff slope but bed the uphill end into the soil too.
+		b.bbox(slab,coord-axis.y*.031,Vector3(.285,.121,.652),axis,Color("bbb9b2"),.011)
 		for s:float in [-1.,1.]:
 			b.bbox(render,coord+axis*Vector3(.126*s,.044,0),Vector3(.033,.056,.63),axis,Color.WHITE,.009)
 	# Masonry accents abutting the existing garage casing.
@@ -166,10 +168,13 @@ func _path() -> void:
 func _crate() -> void:
 	# The blue item at the edge of the photo reads as an open mesh bin.
 	# Rounded rails and a real through-grid retain the silhouette at night.
-	# The lower outer corner clears the wall and the raised edge course.
-	var pos := Vector3(-7.285,LEVEL+.204,10.49)
-	b.xf = Transform3D(Basis(Y,.23)*Basis(Z,.154),pos)
+	# Rest the two bottom edges on the paving and the taller curb.
 	var foot := Vector3(.365,.019,.475)
+	var paving := LEVEL-.022+.067*.5
+	var curb := LEVEL-.003+.056*.5
+	var tilt := asin((curb-paving)/foot.x)
+	var pos := Vector3(-7.28,(paving+curb)*.5+(.147+foot.y*.5)*cos(tilt),10.49)
+	b.xf = Transform3D(Basis(Y,.23)*Basis(Z,tilt),pos)
 	b.collide = true
 	b.bbox(rib,-Y*.147,foot,Basis.IDENTITY,Color.WHITE,.005)
 	b.collide = false
@@ -251,7 +256,7 @@ func scatter_gravel(lane:Node3D) -> void:
 		var run := rng.randf_range(.005,.023)
 		var size := Vector3(run,rng.randf_range(.005,.019),run*rng.randf_range(.49,1.21))
 		var rot := Basis(Y,rng.randf()*TAU)*Basis(X,rng.randf_range(-.34,.34))
-		poses.append(Transform3D(rot.scaled_local(size),Vector3(AXIS+x,LEVEL+.003,z)))
+		poses.append(Transform3D(rot.scaled_local(size),Vector3(AXIS+x,LEVEL-.0005,z)))
 	var gravel := MultiMesh.new()
 	gravel.transform_format = MultiMesh.TRANSFORM_3D
 	gravel.use_colors = true

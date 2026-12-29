@@ -220,6 +220,8 @@ func _cabinet() -> void:
 			Vector3(.658,y,.355),Vector3(-.658,y,.355),UP)
 		_round(edge,Vector3(0,y-.003,.355),Vector3(1.316,.006,.006),.001)
 		for s: float in SIDES:
+			# Seat the glass on its pins, including at the back of the case.
+			_round(edge,Vector3(.643*s,y-.003,.192),Vector3(.026,.006,.326),.001)
 			for z: float in [.067,.323]:
 				var p := Vector3(.655*s,y-.01,z)
 				_rod(nickel,p,p-X*s*.024,.004)
@@ -322,7 +324,10 @@ func _bowl(at: Vector3, radius: float) -> void:
 
 func _plate(at: Vector3) -> void:
 	var saved := b.xf
-	b.xf *= Transform3D(Basis(X,1.289),at+Vector3(0,.117,0))
+	# The lowest point of the inclined rim rests on the 14 mm stand.
+	var tilt := Basis(X,1.289)
+	var rim := tilt*Vector3(0,.018,.119)
+	b.xf *= Transform3D(tilt,at+UP*(.014-rim.y))
 	var base := Vector3.ZERO
 	b.cylinder(china,base,.078,.006,32)
 	_turn(china,base,1.,[[.078,0],[.119,.018],[.119,.024],[.114,.024]],32)

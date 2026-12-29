@@ -209,7 +209,8 @@ local([-6.642,2.807,6.41],[0,pi/2,0],()=>curtains(1.42,2.266));
 local([4.7,2.807,-1.638],[0,0,0],()=>curtains(1.8,2.266));
 
 // Kitchen venetian blinds. The bottom rail rests at a slight angle.
-function blind(width,height){
+function blind(width,height,offset){
+  for(const s of S)box('ivory',[s*width*.41,.006,-(offset+.031)/2],[.047,.035,offset-.031],.002);
   box('ivory',[0,0,0],[width,.056,.065],.006);
   for(let i=0;i<height;i++){
     const y=-.048-.025*i;
@@ -222,11 +223,11 @@ function blind(width,height){
   line('ivory',[[width*.44,0,0],[width*.44,-.23,.04],[width*.435,-.59,.046],[width*.439,-.72,.043]],.0017);
   spin('ash',[width*.439,-.77,.043],[[0,0],[0,.009],[.004,.011],[.034,.006],[.049,.002],[.05,0]],20);
 }
-local([-4,2.756,-1.717],[0,0,0],()=>blind(1.3,14));
-local([-6.72,2.756,.30],[0,pi/2,0],()=>blind(1.49,32));
-local([6.72,2.756,5.8],[0,-pi/2,0],()=>blind(1.33,29));
+local([-4,2.756,-1.717],[0,0,0],()=>blind(1.3,14,.083));
+local([-6.72,2.756,.30],[0,pi/2,0],()=>blind(1.49,32,.08));
+local([6.72,2.756,5.8],[0,-pi/2,0],()=>blind(1.33,29,.08));
 // Privacy blind above the bed leaves a band of late afternoon sky.
-local([6.757,2.715,.10],[0,-pi/2,0],()=>blind(1.45,41));
+local([6.757,2.715,.10],[0,-pi/2,0],()=>blind(1.45,41,.043));
 await save('curtains');
 
 // Opening view of the back of a crime-scene light. Black powder coated
@@ -489,7 +490,7 @@ local([-6.8,0,4.015],[0,pi/2,0],()=>{
   }
 });
 // Duplex receptacles, slotted plate screws and switch levers.
-for(const [x,y,z,a,switchPlate] of [[-6.8,.854,1.71,pi/2],[-6.8,.84,3.51,pi/2],[-2.02,1.65,7.8,pi,1],
+for(const [x,y,z,a,switchPlate] of [[-6.8,.854,1.71,pi/2],[-6.8,.84,3.51,pi/2],[-1.60,1.65,7.8,pi,1],
     [2.52,1.624,.464,pi/2,1],[5.36,.832,1.48,pi],[6.8,1.435,.989,-pi/2],
     [3.051,.843,-1.8,0],[-2.357,1.66,-1.7825,0,1],[-6.8,1.628,-.642,pi/2,1],[2.52,1.618,4.798,pi/2,1]]){
   local([x,y,z],[0,a,0],()=>{

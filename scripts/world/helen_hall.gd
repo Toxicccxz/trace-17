@@ -49,7 +49,11 @@ func build(root:Node3D, house:HouseKit) -> void:
 	# standing head clearance and a separate landing at the garage door.
 	_flight(root,true)
 	_flight(root,false)
+	# The two floor slabs end at the wall faces. Continue the walking
+	# surface through the full 200 mm depth of the family-room arch.
+	var flooring := Mats.pbr("wood_floor",1.58,Color("dbccbb"),{"normal":.62,"rough":.65})
 	b.collide=true
+	b.box(flooring,Vector3(3.33,FLOOR-.025,7.9),Vector3(1.4,.05,.2))
 	b.box(wall,Vector3(.935,1.75,11.06),Vector3(.29,2.50,3.12))
 	b.box(wall,Vector3(.965,-.90,10.66),Vector3(.23,2.60,3.12))
 	b.box(wall,Vector3(.965,.45,10.86),Vector3(.23,.10,2.72))
@@ -59,10 +63,7 @@ func build(root:Node3D, house:HouseKit) -> void:
 	b.collide=false
 	# Cover the cut end of the hall slab on the basement side.
 	b.box(wall,Vector3(INNER-.001,.45,10.86),Vector3(.002,.10,2.72))
-	kit._moulding(Vector3(2.29,3.,8.),X*4.51,-U,Z,HouseKit.COVE)
-	kit._moulding(Vector3(6.80,3.,8.),Z*5.80,-U,-X,HouseKit.COVE)
-	kit._moulding(Vector3(6.80,.5,8.),Z*5.80,U,-X,HouseKit.BASE)
-	kit._moulding(Vector3(4.10,.5,8.),X*2.70,U,Z,HouseKit.BASE)
+	# HouseKit.wall already carries continuous trim along both walls.
 	b.bbox(wall,Vector3(6.565,2.859,8.90),Vector3(.469,.289,1.80))
 	b.box(kit.enamel,Vector3(6.317,2.72,8.90),Vector3(.043,.032,1.80))
 	b.box(kit.enamel,Vector3((2.22+TRIM_X)*.5,3.09,START+RUN*.5),Vector3(2.22-TRIM_X,.18,RUN))
@@ -74,7 +75,7 @@ func build(root:Node3D, house:HouseKit) -> void:
 	_curtains()
 	_bounce(root)
 	# Dimmers and rocker switches alongside the dining-room arch.
-	for x: float in [2.505,4.28]:
+	for x: float in [2.38,4.28]:
 		b.bbox(kit.enamel,Vector3(x,1.65,8.005),Vector3(.117,.119,.011),Basis.IDENTITY,Color.WHITE,.004)
 		for d:float in [-.024,.024]:
 			b.bbox(kit.enamel,Vector3(x+d,1.65,8.014),Vector3(.029,.06,.012),Basis(X,.092))
@@ -271,6 +272,11 @@ func _newel(p:Vector3) -> void:
 func _curtains() -> void:
 	b.cylinder(brass,Vector3(6.586,2.637,8.14),.016,1.718,20,Basis(X,PI*.5))
 	b.cylinder(brass,Vector3(6.687,2.637,8.16),.013,1.69,20,Basis(X,PI*.5))
+	# Mount both tracks to the underside of the bulkhead above the opening.
+	for z: float in [8.177,9.76]:
+		b.bbox(brass,Vector3(6.636,2.711,z),Vector3(.143,.009,.036))
+		for x: float in [6.586,6.687]:
+			b.cylinder(brass,Vector3(x,2.637,z),.008,.071,12)
 	var drape := Mats.pbr("cotton_jersey",.414,Color("51382f"),{"double":true,"rough":1.05})
 	var lining := Mats.pbr("cotton_jersey",.28,Color("d5cfb6"),{"double":true,"normal":.52})
 	for i in 3:

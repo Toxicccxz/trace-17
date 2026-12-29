@@ -12,7 +12,9 @@ func _initialize() -> void:
 	var house:Node3D = load("res://scenes/helen.scn").instantiate()
 	var stairs:MeshInstance3D = house.get_node("HeroHouse")
 	var passage:MeshInstance3D = house.find_child("TiledVestibule",true,false)
-	_check_flight(stairs.mesh.generate_triangle_mesh())
+	var shell := stairs.mesh.generate_triangle_mesh()
+	_check_flight(shell)
+	_check_deck(shell)
 	_check_casing(passage.mesh.generate_triangle_mesh())
 	house.free()
 	print("Joinery: ",checks," visual probes, failures by location: ",errors)
@@ -67,3 +69,19 @@ func _check_casing(mesh:TriangleMesh) -> void:
 		for i in 19:
 			var p := Vector3(Vestibule.MOTOR_X+side*(Vestibule.MOTOR_CLEAR*.5-.02),.18+i*.105,face)
 			_check(mesh.intersect_segment(p-Vector3.BACK*.48,p+Vector3.BACK*.12).is_empty(),"door opening")
+
+
+# The player capsule can cross a narrow gap even if the visible floor is
+# missing. Probe the arch itself and both sides of the 200 mm wall.
+func _check_deck(shell:TriangleMesh) -> void:
+	for i in 9:
+		for z: float in [7.783,7.816,7.90,7.984,8.017]:
+			var p := Vector3(2.74+i*.1475,Hall.FLOOR,z)
+			var hit := shell.intersect_segment(p+Vector3.UP*.025,p-Vector3.UP*.025)
+			_check(not hit.is_empty() and absf(hit.position.y-p.y)<.001,"dining threshold")
+	# The upper deck is a separate mesh. Interior wall caps in the shell
+	# must never appear at its finished height, even under a carpet.
+	for i in 11:
+		for p:Vector3 in [Vector3(-5.9+1.17*i,3.2,7.9), Vector3(.69,3.2,8.3+.49*i)]:
+			var hit := shell.intersect_segment(p+Vector3.UP*.01,p-Vector3.UP*.01)
+			_check(hit.is_empty(),"wall through upper floor")

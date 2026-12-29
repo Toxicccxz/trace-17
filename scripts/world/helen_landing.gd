@@ -85,7 +85,9 @@ func _blind(at:Vector3,yaw:float,width:float,count:int,tilt:float) -> void:
 		b.box(slat,Vector3(0,-.026-i*.031,0),Vector3(width-.013,.0025,.034),Basis(X,tilt*.83))
 	b.bbox(slat,Vector3(0,-bottom-.021,0),Vector3(width,.022,.039),Basis.IDENTITY,Color.WHITE,.003)
 	for s in [-1.,1.]:
-		b.box(slat,Vector3(s*width*.37,-bottom*.5,.018),Vector3(.006,bottom,.002))
+		# End brackets reach back to the jamb. The lift tapes tuck into the bottom rail.
+		b.bbox(slat,Vector3(s*(width*.5-.009),0,-.041),Vector3(.034,.044,.048),Basis.IDENTITY,Color.WHITE,.002)
+		b.box(slat,Vector3(s*width*.37,-(bottom+.013)*.5,.018),Vector3(.006,bottom+.013,.002))
 	b.cylinder(slat,Vector3(width*.447,-.64,.019),.002,.63,8)
 	b.cylinder(oak,Vector3(width*.447,-.665,.019),.008,.03,10,Basis.IDENTITY,Color.WHITE,true,true,.004)
 

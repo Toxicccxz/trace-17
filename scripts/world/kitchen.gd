@@ -119,10 +119,10 @@ func build(root: Node3D) -> void:
 	# Range body is fitted to a 570 mm opening. Access to the oven is
 	# visual only. The original counter's collision still bounds the aisle.
 	_fixture(root,"electric_stove",Vector3(-5.62,.502,-1.47),0.,Vector3(1.116,1.052,1.07))
-	_fixture(root,"pot_enamel_01",Vector3(-5.755,1.405,-1.588),-14.)
+	_fixture(root,"pot_enamel_01",Vector3(-5.736,1.40423,-1.538),-14.)
 	_fixture(root,"vintage_electric_kettle",Vector3(-6.56,1.40,-1.569),-16.,Vector3.ONE*.96)
 	_fixture(root,"wooden_cutting_board",Vector3(-4.672,1.40,-1.346),-6.,Vector3.ONE*.93)
-	_fixture(root,"wooden_spoon",Vector3(-4.632,1.453,-1.346),76.)
+	_fixture(root,"wooden_spoon",Vector3(-4.632,1.4511,-1.346),76.)
 	var body := StaticBody3D.new()
 	body.name = "KitchenColliders"
 	root.add_child(body)
@@ -132,11 +132,11 @@ func build(root: Node3D) -> void:
 	_collider(body, Vector3(-5.75, 2.325, -1.62), Vector3(2.09, 0.786, 0.358))
 	_collider(body, Vector3(-2.726, 2.325, -1.62), Vector3(1.15, 0.786, 0.358))
 
-	Props.spawn(root, "dining_chair_02", Vector3(-4.85, 0.5, 0.55))
-	Props.spawn(root, "dining_chair_02", Vector3(-3.7, 0.5, 0.6), Vector3(0, -12, 0))
-	Props.spawn(root, "dining_chair_02", Vector3(-4.85, 0.5, 2.05), Vector3(0, 180, 0))
-	Props.spawn(root, "dining_chair_02", Vector3(-3.65, 0.5, 2.35), Vector3(0, 140, 0))
-	Props.spawn(root, "cardboard_box_01", Vector3(-6.3, 0.5, 2.5), Vector3(0, 15, 0), 0.9)
+	Props.spawn(root, "dining_chair_02", Vector3(-4.85, 0.502, 0.55))
+	Props.spawn(root, "dining_chair_02", Vector3(-3.7, 0.502, 0.6), Vector3(0, -12, 0))
+	Props.spawn(root, "dining_chair_02", Vector3(-4.85, 0.502, 2.05), Vector3(0, 180, 0))
+	Props.spawn(root, "dining_chair_02", Vector3(-3.65, 0.502, 2.35), Vector3(0, 140, 0))
+	Props.spawn(root, "cardboard_box_01", Vector3(-6.3, 0.502, 2.5), Vector3(0, 15, 0), 0.9)
 	if Game.reconstruction:
 		await preload("res://scripts/world/kitchen_period.gd").new().build(root)
 

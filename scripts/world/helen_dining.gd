@@ -45,7 +45,8 @@ func build(root: Node3D) -> void:
 			var j := i + (3 if row > 0. else 0)
 			var yaw := (PI if row < 0. else 0.) + float([.04,-.02,-.045,-.073,.018,.061][j])
 			var dist := float([.556,.524,.54,.531,.518,.596][j])
-			b.xf = Transform3D(Basis(UP,yaw),TABLE+Vector3((i-1)*.606,0,row*dist))
+			# The front corners of the rotated seats must pass inside both table legs.
+			b.xf = Transform3D(Basis(UP,yaw),TABLE+Vector3((i-1)*.572,0,row*dist))
 			_chair()
 	_sideboard()
 	b.commit(root,"FormalDining",true)
@@ -75,11 +76,11 @@ func _table() -> void:
 		b.box(trim,Vector3(s*.866,.668,0),Vector3(.032,.097,.76))
 		b.box(trim,Vector3(0,.668,s*.378),Vector3(1.73,.097,.028))
 		for t: float in [-1.,1.]:
-			var p := Vector3(s*.864,.357,t*.376)
-			b.bbox(walnut,p,Vector3(.073,.709,.073),Basis.IDENTITY,Color.WHITE,.005)
+			var p := Vector3(s*.864,.359,t*.376)
+			b.bbox(walnut,p,Vector3(.073,.712,.073),Basis.IDENTITY,Color.WHITE,.005)
 			b.collide = false
 			b.bbox(trim,p+UP*.252,Vector3(.078,.015,.078),Basis.IDENTITY,Color.WHITE,.003)
-			b.box(brass,p-UP*.342,Vector3(.074,.004,.074))
+			b.box(brass,p-UP*.357,Vector3(.074,.004,.074))
 			b.collide = true
 	b.collide = false
 	b.bbox(trim,UP*(H-.038),Vector3(1.863,.013,.893),Basis.IDENTITY,Color.WHITE,.004)
@@ -196,11 +197,11 @@ func _sideboard() -> void:
 			b.cylinder(brass,p+Z*.022,.016,.011,16,Basis(X,PI*.5))
 	# The original pictures cannot be identified. Substitute existing Met
 	# reproductions, including the small prints in the different frames.
-	_frame(Vector3(5.26,2.16,8.031),Vector2(.71,.572),11227,0.,true)
+	_frame(Vector3(5.26,2.16,8.023),Vector2(.71,.572),11227,0.,true)
 	for spec in [[-.831,.19,.155,.204,11306,.19],[-.584,.26,.207,.136,11311,.09],
 			[-.347,.207,.152,.153,11322,-.12],[.148,.194,.151,.178,441104,.037],
 			[.367,.23,.199,.147,435883,-.18]]:
-		var p := BUFFET+Vector3(spec[0],CAP+.5*spec[3],spec[1]-.145)
+		var p := BUFFET+Vector3(spec[0],CAP,spec[1]-.145)
 		_frame(p,Vector2(spec[2],spec[3]),spec[4],spec[5],false)
 	b.xf = Transform3D(Basis.IDENTITY,BUFFET+UP*CAP)
 	_vase(Vector3(-.589,0,-.047))
@@ -231,16 +232,20 @@ func _sideboard() -> void:
 
 func _frame(p: Vector3, size: Vector2, id: int, yaw: float, mounted: bool) -> void:
 	var axis := Basis(UP,yaw)*Basis(X,0. if mounted else -.144)
-	b.xf = Transform3D(axis,p)
 	var w := .025 if mounted else .009
 	var d := .023 if mounted else .009
+	# Set the lower rear edge and the folded support on the same plane.
+	var lift := axis.y.y*size.y*.5+axis.z.y*d
+	if not mounted: p.y += lift
+	b.xf = Transform3D(axis,p)
 	b.bbox(trim,Vector3.ZERO,Vector3(size.x,size.y,d*2.),Basis.IDENTITY,Color.WHITE,.0035)
 	b.box(ivory,Vector3(0,0,d),Vector3(size.x-2.*w,size.y-2.*w,.002))
 	for s: float in [-1.,1.]:
 		b.box(brass,Vector3((size.x*.5-w)*s,0,d+.001),Vector3(.002,size.y-2.*w,.002))
 		b.box(brass,Vector3(0,(size.y*.5-w)*s,d+.001),Vector3(size.x-2.*w,.002,.002))
 	if not mounted:
-		b.beam(trim,Vector3(0,.022,-d),Vector3(0,-size.y*.5+.012,-.063),.026,.005)
+		var foot_y := (.001+.063*axis.z.y-lift)/axis.y.y
+		b.beam(trim,Vector3(0,.022,-d),Vector3(0,foot_y,-.063),.026,.005)
 	if not prints.has(id):
 		var ink := StandardMaterial3D.new()
 		ink.albedo_texture = Mats.tex("res://assets/salon/textures/art-%s.jpg" % id)

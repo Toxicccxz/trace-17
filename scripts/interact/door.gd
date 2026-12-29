@@ -113,14 +113,20 @@ func build(paint: Color, style := "six_panel", broken := false, knob_metal := Co
 
 
 func _build_entry(b: MeshBuilder, paint: Color) -> void:
-	_body.position.z = 0.026 # 轴心与合页销对齐
-	open_deg = 95.0
+	# Mirror the hardware along with the second leaf. The hinge pin,
+	# weather seal and solid panel now share a single swing axis.
+	var hand := -1. if base_yaw_deg == 180. else 1.
+	_body.position.z = .026 * hand
+	open_deg = 95. * hand
 	label_open = "推开前门"
 	label_close = "关上前门"
 	var enamel := Mats.exterior("PaintedWood007A", 0.92, {"paint": paint, "contrast": 0.75,
 			"normal": 0.66, "rough": 0.66, "ground": 0.5, "grime": 0.48})
 	b.bbox(enamel, Vector3(width * 0.5, height * 0.5 + 0.008, 0),
 			Vector3(width, height - 0.016, thick), Basis.IDENTITY, Color.WHITE, 0.003)
+	var seal := Mats.solid(Color("4b423a"),.81)
+	b.box(seal,Vector3(width*.5,.014,0),Vector3(width-.002,.004,.024))
+	b.box(seal,Vector3(width+.00245,height*.5+.008,-hand*.017),Vector3(.0049,height-.016,.008))
 	for side in [-1.0, 1.0]:
 		for x in [0.248,0.68]:
 			_fielded_panel(b,enamel,x,Vector2(.175,.875),side)
@@ -128,13 +134,15 @@ func _build_entry(b: MeshBuilder, paint: Color) -> void:
 		var glazing := Mats.solid(Color("858f90"),.23,.24,{"clearcoat":.42})
 		var metal := Mats.solid(Color("868476"),.36,.71)
 		var face:float = side*(thick*.5+.008)
-		b.bbox(enamel,Vector3(width*.5,1.46,face),Vector3(.727,.91,.028),Basis.IDENTITY,Color.WHITE,.008)
-		b.box(glazing,Vector3(width*.5,1.46,face+side*.015),Vector3(.642,.831,.005))
-		for x in [-.22,-.135,.135,.22]:
+		b.bbox(enamel,Vector3(width*.5,1.46,face),Vector3(.641,.91,.028),Basis.IDENTITY,Color.WHITE,.008)
+		b.box(glazing,Vector3(width*.5,1.46,face+side*.015),Vector3(.556,.831,.005))
+		for x in [-.198,-.115,.115,.198]:
 			b.box(metal,Vector3(width*.5+x,1.46,face+side*.019),Vector3(.009,.836,.009))
 		for y in [-.336,-.253,.253,.336]:
-			b.box(metal,Vector3(width*.5,1.46+y,face+side*.019),Vector3(.65,.009,.009))
-	_body.add_child(preload("res://assets/entry/fittings.glb").instantiate())
+			b.box(metal,Vector3(width*.5,1.46+y,face+side*.019),Vector3(.562,.009,.009))
+	var fittings := preload("res://assets/entry/fittings.glb").instantiate() as Node3D
+	fittings.scale.z = hand
+	_body.add_child(fittings)
 	_lever = preload("res://assets/entry/handles.glb").instantiate() as Node3D
 	_lever.position = Vector3(0.836, 0.963, 0.0)
 	_body.add_child(_lever)
