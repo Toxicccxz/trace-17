@@ -67,8 +67,7 @@ async function save(name){
     const geometry=mergeGeometries(gs);
     for(const attr of Object.values(geometry.attributes))assert(attr.array.every(Number.isFinite));
     geometry.computeBoundingBox();
-    const limit=name==='lights'?22:15; // The portable light is on the front lawn.
-    assert(geometry.boundingBox.min.length()<limit && geometry.boundingBox.max.length()<limit);
+    assert(geometry.boundingBox.min.length()<15 && geometry.boundingBox.max.length()<15);
     triangles+=geometry.index.count/3;
     parts+=gs.length;
     const [color,roughness,metalness=0,emissive=0]=finishes[k];
@@ -230,138 +229,8 @@ local([6.72,2.756,5.8],[0,-pi/2,0],()=>blind(1.33,29,.08));
 local([6.757,2.715,.10],[0,-pi/2,0],()=>blind(1.45,41,.043));
 await save('curtains');
 
-// Opening view of the back of a crime-scene light. Black powder coated
-// heat sink, battery, yoke, locking knobs, folding spreader and cable.
-function tripod(base,target){
-  const h=1.75;
-  local(base,[0,0,0],()=>{
-    spin('graphite',[0,0,0],[[.45,0],[.45,.024],[.47,.024],[.47,.018],[1.24,.018],[1.24,.025],[1.29,.025],[1.29,.013],[1.53,.013],[1.54,.021],[1.56,.024],[1.56,0]]);
-    for(const y of [.54,1.15,1.245,1.51]){
-      cyl('rubber',[0,y,0],.033,.041);
-      cyl('nickel',[0,y,.04],.005,.025,Z);
-      cyl('graphite',[0,y,.053],.016,.02,Z,10);
-      ring('ochre',[0,y+.016,0],.033,.002);
-    }
-    for(let k=0;k<3;k++){
-      local([0,0,0],[0,-twopi*k/3-.3,0],()=>{
-        rod('graphite',[.431,.016,0],[.022,1.15,0],.014);
-        rod('rubber',[.437,.008,0],[.42,.057,0],.024);
-        rod('graphite',[.022,.54,0],[.296,.39,0],.009);
-        rod('graphite',[.313,.343,0],[.286,.417,0],.018);
-        for(const [x,y] of [[.296,.39],[.027,1.139],[.021,.54]]){
-          cyl('nickel',[x,y,0],.005,.048,Z);
-          for(const s of S)cyl('nickel',[x,y,s*.024],.009,.006,Z,6);
-        }
-      });
-    }
-    const d=V(target).sub(V(base)).sub(V([0,h,0])).normalize();
-    const yaw=Math.atan2(d.x,d.z),pitch=-Math.asin(d.y);
-    local([0,h,0],[0,yaw,0],()=>{
-      box('graphite',[0,-.198,0],[.48,.023,.042],.005);
-      for(const s of S){
-        box('graphite',[s*.23,-.1,0],[.013,.219,.04],.004);
-        cyl('nickel',[s*.224,0,0],.025,.043,X);
-        cyl('rubber',[s*.248,0,0],.031,.032,X,16);
-        for(let i=0;i<16;i++)cyl('graphite',[s*.248,.031*Math.cos(twopi*i/16),.031*Math.sin(twopi*i/16)],.002,.03,X,6);
-      }
-      local([0,0,0],[pitch,0,0],()=>{
-        box('graphite',[0,0,0],[.406,.282,.071],.016);
-        box('ochre',[0,0,.021],[.416,.29,.013],.006);
-        box('nickel',[0,0,.035],[.391,.261,.01],.004);
-        box('led',[0,0,.041],[.371,.241,.004],.001);
-        for(let i=0;i<17;i++)for(const s of S){
-          box('graphite',[s*(.082+i*.0068),0,-.046],[.003,.252,.025],.002);
-        }
-        box('rubber',[0,-.011,-.069],[.146,.18,.073],.009);
-        box('graphite',[0,-.011,-.109],[.135,.158,.009],.004);
-        box('ochre',[0,.035,-.114],[.124,.03,.002]);
-        local([0,.035,-.115],[0,pi,0],()=>txt('ink','SCENE  04',[0,0,.001],.014));
-        local([0,0,-.115],[0,pi,0],()=>txt('paper','LED   /   5600 K',[0,0,.001],.008));
-        for(const x of [-.182,.182])for(const y of [-.123,.123])cyl('nickel',[x,y,-.061],.007,.006,Z,6);
-        for(let i=0;i<4;i++)box('letters',[.039-i*.009,-.072,-.115],[.006,.011,.002]);
-        line('rubber',[[-.095,.132,0],[-.095,.181,-.01],[0,.188,-.01],[.095,.181,-.01],[.095,.132,0]],.009);
-      });
-      line('rubber',[[0,-.07,-.07],[.057,-.14,-.118],[.183,-.21,-.081],[.179,-.29,-.02],[.05,-.275,.012],[0,-.25,.015]],.005);
-    });
-  });
-}
-tripod([-.55,.5,6.9],[-4,.5,4.1]);
-tripod([5.9,0,19.64],[2.4,1.74,14]);
-await save('lights');
-
-// Broken phone. Millimetre dimensions, black anodized side keys, earpiece,
-// speaker drillings, subtly illuminated call log and branched impact cracks.
-local([-3.35,.512,4.54],[0,-.65,0],()=>{
-  box('nickel',[0,.0048,0],[.076,.0096,.157],.0042);
-  box('graphite',[0,.005,0],[.0763,.007,.1573],.0034);
-  box('rubber',[0,.009,0],[.075,.002,.156],.0009);
-  box('display',[0,.0101,0],[.07,.0008,.14]);
-  box('nickel',[0,.01022,-.074],[.016,.0006,.0013]);
-  for(let i=-5;i<=5;i++)cyl('ink',[i*.0014,.0106,-.074],.0004,.0001,Y,8);
-  cyl('display',[.021,.0103,-.074],.0023,.0006);
-  box('ink',[0,.004,.0787],[.01,.003,.0002]);
-  for(const s of S){
-    for(let i=0;i<6;i++)cyl('ink',[s*(.012+.003*i),.004,.0787],.00086,.0002,Z,10);
-    box('graphite',[s*.038,.0045,-.029],[.002,.003,.016],.0008);
-  }
-  ring('nickel',[0,.0103,.074],.0031,.00042);
-  txt('letters','RECENT',[0,.0107,-.055],.0032,true);
-  cyl('sage',[0,.01065,-.023],.015,.0002,Y,44);
-  txt('letters','M',[0,.0109,-.023],.013,true);
-  txt('letters','OUTGOING',[0,.0107,.003],.003,true);
-  txt('letters','15:12',[0,.0107,.02],.008,true);
-  txt('letters','00:47',[0,.0107,.032],.004,true);
-  box('sage',[0,.01066,.054],[.052,.0002,.012]);
-  txt('letters','CALL BACK',[0,.0109,.054],.003,true);
-  const x=.023,z=.044;
-  for(let i=0;i<19;i++){
-    const a=i*twopi/19;
-    let p=[x,.0111,z];
-    for(let j=0;j<14;j++){
-      const t=.004+rand()*.009;
-      const q=[p[0]+Math.cos(a+rand()*.56)*t,.0111,p[2]+Math.sin(a+rand()*.56)*t];
-      if(Math.abs(q[0])>.036||Math.abs(q[2])>.073)break;
-      rod(i%3?'nickel':'ivory',p,q,.00018/(1+j*.28),5);
-      if(rand()>.72)rod('nickel',q,[q[0]+.003*Math.cos(a+1),.0111,q[2]+.003*Math.sin(a+1)],.0001,5);
-      p=q;
-    }
-  }
-});
-// The photograph fell face down. Slots, staples, a hinged kickstand,
-// signature and damaged glass on the floor explain the nearby wall hook.
-local([-5.02,.5,4.22],[0,-.44,0],()=>{
-  box('walnut',[0,.009,0],[.282,.018,.202],.003);
-  box('ash',[0,.018,0],[.254,.002,.172]);
-  box('paper',[0,.0195,-.04],[.163,.001,.046]);
-  txt('ink','M. & D.   2019',[0,.0202,-.04],.011,true);
-  for(const s of S)for(const j of S){
-    box('graphite',[s*.091,.021,j*.086],[.011,.002,.023],.00065);
-    cyl('nickel',[s*.091,.022,j*.093],.003,.001);
-  }
-  ring('brass',[0,.021,-.086],.009,.0015);
-  box('walnut',[0,.022,.041],[.035,.006,.093],.002);
-  cyl('brass',[0,.025,-.001],.003,.039,X);
-});
-// Remote, stack of mail, and an interrupted crossword on the coffee table.
-local([-4.55,1.036,5.55],[0,104*pi/180,0],()=>{
-  local([.27,0,.166],[0,.15,0],()=>{
-    for(let i=0;i<5;i++)box(i%2?'ivory':'paper',[0,.001+i*.002,0],[.252,.002,.315],0,[0,i*.037,0]);
-    txt('ink','THE LAKE RECORD',[0,.0104,-.127],.015,true);
-    box('ink',[0,.0104,-.104],[.218,.0004,.002]);
-    box('ink',[-.006,.0104,.008],[.183,.0003,.183]);
-    for(let i=0;i<13;i++)for(let j=0;j<13;j++)if(rand()>.19){
-      box('paper',[-.09+.014*i,.0107,-.076+.014*j],[.013,.0002,.013]);
-    }
-    rod('ochre',[.105,.015,.125],[.011,.015,.031],.004,6);
-  });
-  local([-.26,0,-.13],[0,-.18,0],()=>{
-    box('graphite',[0,.011,0],[.053,.022,.181],.008);
-    for(let i=0;i<3;i++)for(let j=0;j<8;j++)box(i===0&&j===0?'oxblood':'ivory',[(i-1)*.015,.023,j*.016-.07],[.011,.005,.008],.002);
-    ring('rubber',[0,.024,.063],.014,.004);
-  });
-});
-await save('evidence');
-
+// Pinned so the book spines and papers below keep their shipped sizes.
+seed=465467323;
 // Study: recessed touchpad, key caps, screen, paper tray and cup.
 local([5.5,1.278,4.05],[0,0,0],()=>{
   box('graphite',[0,.0005,-.022],[.308,.001,.114]);

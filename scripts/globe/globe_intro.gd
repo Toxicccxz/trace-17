@@ -21,11 +21,6 @@ const ArrivalLoader := preload("res://scripts/globe/arrival_loader.gd")
 var _destination: Node3D
 var _orbit: SubViewport
 var _ready_to_land := false
-var _historical := true
-var _date: Label
-var _mode: Label
-var _disclosure: Label
-var _choice: Label
 var _step := .016
 var _loader := ArrivalLoader.new()
 const CaseMarker := preload("res://scripts/globe/case_marker.gd")
@@ -78,12 +73,10 @@ func _ready() -> void:
 	Game.cloud_coverage = 0.0
 	Game.cloud_speed = 0.0
 	Game.set_post_strength(.009, .16, .00017)
-	Game.set_cloud_tint(Color(.876,.852,.79),Color(.45,.496,.55))
+	Game.set_cloud_tint(Color(.395,.432,.508),Color(.087,.122,.174))
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_historical = Game.reconstruction
 	_build_world()
 	_build_hud()
-	_present_mode()
 	_update_camera()
 	_update_hud()
 	_prepare.call_deferred()
@@ -94,13 +87,6 @@ func _ready() -> void:
 func _prepare() -> void:
 	# While the orbit is on screen the main viewport can build and warm
 	# the actual playable scene. Never block at the end of the map shot.
-	_ready_to_land = false
-	if is_instance_valid(_destination):
-		_destination.queue_free()
-		_destination = null
-		# Allow queued GPU frees to retire before allocating a replacement.
-		for i in 4: await RenderingServer.frame_post_draw
-	Game.reconstruction = _historical
 	Game.assembling = true
 	_destination = await _loader.prepare(get_tree())
 	Game.assembling = false
@@ -113,12 +99,7 @@ func _prepare() -> void:
 	# the map. The camera is already at the beginning of its local path.
 	for i in 52:
 		await RenderingServer.frame_post_draw
-		if _historical != Game.reconstruction or (_skipping and i >= 8): break
-	# Mode selection is independent of the scene currently being assembled.
-	# Wait for its coroutines before replacing it, even on repeated presses.
-	if _historical != Game.reconstruction:
-		_prepare.call_deferred()
-		return
+		if _skipping and i >= 8: break
 	_ready_to_land = true
 	if state == "preparing": _launch()
 	if Game.opts.has("meter"): print("[build] live at ",Time.get_ticks_msec())
@@ -285,7 +266,7 @@ func _build_hud() -> void:
 	title_font.hinting = TextServer.HINTING_LIGHT
 	_rule(cover, AMBER, TOP, Vector2(EDGE, 91), Vector2(43, 2))
 	_text(cover, "ON–017", 22, AMBER, TOP, Vector2(EDGE + 60, 78), true)
-	_mode = _text(cover, "", 19, PAPER, TOP, Vector2(EDGE + 161, 78))
+	_text(cover, "住宅复原", 19, PAPER, TOP, Vector2(EDGE + 161, 78))
 
 	_text(cover, "T R A C E   1 7", 23, AMBER, MIDDLE, Vector2(EDGE, -168), true)
 	var title := _text(cover, "余 光", 137, PAPER, MIDDLE, Vector2(EDGE - 4, -118))
@@ -294,9 +275,8 @@ func _build_hud() -> void:
 	_text(cover, "加拿大  ·  安大略省万锦市", 26, PAPER, MIDDLE, Vector2(EDGE, 113))
 	_text(cover, "238 Helen Avenue", 23, PAPER, MIDDLE, Vector2(EDGE, 163), true)
 	_text(cover, "Markham, ON L3R 1K1, Canada", 18, FAINT, MIDDLE, Vector2(EDGE, 204), true)
-	_date = _text(cover, "", 18, FAINT, MIDDLE, Vector2(EDGE, 248), true)
-	_choice = _text(cover, "", 19, AMBER, MIDDLE, Vector2(EDGE, 303))
-	_disclosure = _text(cover, "", 18, PAPER, BOTTOM, Vector2(EDGE, -77))
+	_text(cover, "2010.11.08   22:14 EST", 18, FAINT, MIDDLE, Vector2(EDGE, 248), true)
+	_text(cover, "依据公开照片与庭审记录  ·  部分布局推定", 18, PAPER, BOTTOM, Vector2(EDGE, -77))
 	_text(cover, "43°51′19″ N   79°17′56″ W", 18, FAINT, BOTTOM, Vector2(EDGE, -113), true)
 	_text(cover, "NASA Blue Marble / Black Marble   ·   EOX 2016   ·   Geospatial Ontario   ·   Cloud texture © Solar System Scope (solarsystemscope.com), CC BY 4.0",
 			14, Color(PAPER, 0.55), Vector2.ZERO, Vector2.ZERO).set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 28)
@@ -325,25 +305,8 @@ func _build_hud() -> void:
 	marker.clicked.connect(_start_flight)
 
 
-func _present_mode() -> void:
-	_mode.text = "住宅复原" if _historical else "虚构案件勘查"
-	_date.text = "2010.11.08   22:14 EST" if _historical else "2026.11.04   16:45 EST"
-	_choice.text = "[F3]  切换至虚构勘查" if _historical else "[F3]  切换至住宅复原"
-	_disclosure.text = "依据公开照片与庭审记录  ·  部分布局推定" if _historical else "虚构案件  ·  线索与真实案件无关"
-	if _historical:
-		Game.set_cloud_tint(Color(.395,.432,.508),Color(.087,.122,.174))
-	else:
-		Game.set_cloud_tint(Color(.876,.852,.79),Color(.45,.496,.55))
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if not marker: return
-	if state == "idle" and event.is_action_pressed("collection"):
-		_historical = not _historical
-		_present_mode()
-		if _ready_to_land: _prepare()
-		get_viewport().set_input_as_handled()
-		return
 	if not event.is_action_pressed("skip"):
 		return
 	if state == "idle":
@@ -407,10 +370,9 @@ func _process(delta: float) -> void:
 		var skip_mix := smoothstep(0.,.32,_skip_clock) if _skipping else 0.
 		var cov := maxf(smoothstep(.886,.999,u),skip_mix)
 		Game.cloud_speed = 1.1 if cov > .001 else 0.
-		if _historical:
-			# The source mosaics are daytime orthoimagery. Dissolve into night
-			# as the map gives way to the local camera.
-			earth_mat.set_shader_parameter("archive_blend",smoothstep(.771,.986,u))
+		# The source mosaics are daytime orthoimagery. Dissolve into night
+		# as the map gives way to the local camera.
+		earth_mat.set_shader_parameter("archive_blend",smoothstep(.771,.986,u))
 		Game.cloud_coverage = cov
 		hud_root.modulate.a = 1.0 - skip_mix
 		cover.modulate.a = 1.0 - smoothstep(0.0, 0.12, u)
@@ -418,11 +380,8 @@ func _process(delta: float) -> void:
 		marker.fade = 1.0 - smoothstep(.31,.43,u)
 		strip.modulate.a = smoothstep(0.09, 0.18, u) * (1.0 - smoothstep(.835,.912,u))
 		var second := u >= 0.46
-		time_label.text = "16:30  EST" if second else "15:41  EST"
-		log_label.text = "法医已移走遗体。你将接手这栋住宅的勘查工作。" if second else "邻居报警。后门的玻璃碎了，屋里没人应答。"
-		if _historical:
-			time_label.text = "22:14  EST" if second else "08 NOV 2010"
-			log_label.text = "一楼是电视间，楼上有书房。地下室后角另有一处起居区。" if second else "加拿大安大略省，万锦市。这个夜晚的室内陈设，部分留在了庭审照片里。"
+		time_label.text = "22:14  EST" if second else "08 NOV 2010"
+		log_label.text = "一楼是电视间，楼上有书房。地下室后角另有一处起居区。" if second else "加拿大安大略省，万锦市。这个夜晚的室内陈设，部分留在了庭审照片里。"
 		log_label.modulate.a = smoothstep(0.0, 0.032, absf(u - 0.46))
 		time_label.modulate.a = log_label.modulate.a
 		if u >= 1.0 or skip_mix >= 1.0:

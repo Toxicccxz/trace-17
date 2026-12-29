@@ -4,7 +4,7 @@
 
 门锁及室内装配使用本项目的 `tools/entry.mjs`、`tools/build_interiors.mjs` 生成入口、玄关、灯具及室内小物。`tools/bedroom.mjs`、`tools/lounge.mjs`、`tools/kitchen.mjs` 生成床品、家具、厨具。街边车辆及植物用 `tools/vehicle_fit.mjs`、`tools/vehicle_district.mjs` 和 `tools/field_trees.mjs` 加工下列作者作品。车辆标字及车牌也使用下方的 Helvetiker Regular。模型中的门牌与室内小字来自 Three.js 0.180.0 所附 Gentilis Bold 和 Helvetiker Regular 字形，许可随附在 [门牌字形](assets/entry/Gentilis-OFL.txt) 和 [室内文字](assets/trace_interiors/Helvetiker-License.txt)。`tools/render_field_audio.mjs` 合成气流、树叶与远处车声、室内环境和机械快门。界面调用系统字体。
 
-Godot Engine 使用 MIT 许可。引擎说明见 [Godot License](https://godotengine.org/license/)。地球与区域定位采用真实遥感影像。门牌与地图定位参考 [York Region](https://ww4.yorkmaps.ca/locateit/AddressDirectory/Markham/Helen-Avenue/238.html)。临街外观参考 [Toronto Life 的公开照片](https://torontolife.com/city/jennifer-pan-revenge/)，未复制照片到工程。门廊、立面、楼梯、楼层和室内细节由 `scripts/world/helen_*.gd` 及室内生成器搭建。复原模式从公开材料提取部分家具、空间关系和年代信息。勘查模式的案情与证物为创作。
+Godot Engine 使用 MIT 许可。引擎说明见 [Godot License](https://godotengine.org/license/)。地球与区域定位采用真实遥感影像。门牌与地图定位参考 [York Region](https://ww4.yorkmaps.ca/locateit/AddressDirectory/Markham/Helen-Avenue/238.html)。临街外观参考 [Toronto Life 的公开照片](https://torontolife.com/city/jennifer-pan-revenge/)，未复制照片到工程。门廊、立面、楼梯、楼层和室内细节由 `scripts/world/helen_*.gd` 及室内生成器搭建。部分家具、空间关系和年代信息取自公开材料。
 
 ## 2010 年住宅复原依据
 
@@ -110,7 +110,7 @@ Contains information licensed under the [Open Government Licence – Ontario](ht
 - 旧版程序树使用 [Bark Brown 01](https://polyhaven.com/a/bark_brown_01)。
 - 厨房和浴室分别使用 [Floor Tiles 08](https://polyhaven.com/a/floor_tiles_08) 和 [Marble Tiles 02](https://polyhaven.com/a/marble_tiles_02)。
 
-**模型（glTF，1K 贴图）**：ArmChair_01, ClassicConsole_01, CoffeeTable_01, Ottoman_01, Sofa_01, Television_01, baseball_bat, book_encyclopedia_set_01, cardboard_box_01, covered_car, dining_chair_02, dining_table, exterior_aircon_unit, fire_hydrant, grass_medium_01, hanging_picture_frame_01, mantel_clock_01, metal_trash_can, modern_ceiling_lamp_01, modular_electricity_poles, portable_searchlight, potted_plant_02, shrub_01, shrub_02, shrub_04, side_table_01, standing_picture_frame_01, street_lamp_01, throw_pillows_01, tree_small_02, wall_clock, wine_bottles_01, wooden_bookshelf_worn, jacaranda_tree, island_tree_02, grass_bermuda_01, weed_plant_02, nettle_plant, dandelion_01, dead_tree_trunk, dry_branches_medium_01
+**模型（glTF，1K 贴图）**：ArmChair_01, ClassicConsole_01, CoffeeTable_01, Ottoman_01, Sofa_01, book_encyclopedia_set_01, cardboard_box_01, covered_car, dining_chair_02, dining_table, fire_hydrant, grass_medium_01, hanging_picture_frame_01, mantel_clock_01, metal_trash_can, modern_ceiling_lamp_01, modular_electricity_poles, portable_searchlight, potted_plant_02, shrub_01, shrub_02, shrub_04, side_table_01, standing_picture_frame_01, street_lamp_01, throw_pillows_01, tree_small_02, wall_clock, wine_bottles_01, wooden_bookshelf_worn, jacaranda_tree, island_tree_02, grass_bermuda_01, weed_plant_02, nettle_plant, dandelion_01, dead_tree_trunk, dry_branches_medium_01
 
 CC0 不要求署名，但仍建议在片尾致谢 Poly Haven 及各位作者。
 

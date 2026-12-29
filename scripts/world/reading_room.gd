@@ -7,7 +7,7 @@ var b := MeshBuilder.new()
 var rng := RandomNumberGenerator.new()
 
 
-func build(root: Node3D, period := false) -> void:
+func build(root: Node3D) -> void:
 	b.collide = false
 	b.bevel = .00084
 	rng.seed = 17107
@@ -22,16 +22,13 @@ func build(root: Node3D, period := false) -> void:
 	_stack(Vector3(-2.506, 1.051, 6.674), [73, 74], .72, true)
 	# Match the three frame backs in tools/build_interiors.mjs.
 	_frame(Vector3(-6.05,2.272,3.12),0,Vector2(.544,.75),11306,true)
-	if not period: _frame(Vector3(-4.34,2.035,7.8),180,Vector2(.593,.808),11322,true)
 	_frame(Vector3(.28,1.957,7.8),180,Vector2(.544,.75),441104,true)
 	# The arch to the hall occupies z=3.60..7.38. Hang this above the kitchen aisle.
-	if not period: _frame(Vector3(1.,2.071,1.968),-90,Vector2(1.032,.73),11311)
 	_frame(Vector3(4.01,2.068,1.479),180,Vector2(.693,.56),435883)
 	_frame(Vector3(5.968,2.044,1.479),180,Vector2(.808,.577),11227)
 	b.xf = Transform3D.IDENTITY
 	b.commit(root, "Reading")
 	_display(root, VASE, Vector3(-2.782,1.776,7.395), .71, .48)
-	# Keep clear of the crossword and remote. Both are in evidence.glb.
 	var coffee := Transform3D(Basis(Vector3.UP,deg_to_rad(104)), Vector3(-4.55,1.036,5.55))
 	_display(root, NOTES, coffee * Vector3(-.488,0,.125), 1.08, .34, ["binder_notebook_closed"])
 

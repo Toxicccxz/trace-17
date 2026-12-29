@@ -28,19 +28,14 @@ var lit := Mats.solid(Color("fdf5df"),.47,0.,{"emit":Color("ffdaaa"),"energy":1.
 var hairline := Mats.solid(Color("42362b"),.74)
 
 
-var historical := false
-
-
-func build(root: Node3D, kit_: HouseKit, period := false) -> void:
-	historical = period
+func build(root: Node3D, kit_: HouseKit) -> void:
 	home = Node3D.new()
 	home.name = "UpperFloor"
 	root.add_child(home)
 	kit = kit_
 	b.collide = false
-	if historical:
-		ash = Mats.pbr("wood_table_001",1.27,Color("d2b599"),{"rough":1.18,"normal":.35,"spec":.21})
-		walnut = Mats.pbr("romantic_veneer",1.01,Color("ae8668"),{"rough":1.21,"normal":.34,"spec":.24})
+	ash = Mats.pbr("wood_table_001",1.27,Color("d2b599"),{"rough":1.18,"normal":.35,"spec":.21})
+	walnut = Mats.pbr("romantic_veneer",1.01,Color("ae8668"),{"rough":1.21,"normal":.34,"spec":.24})
 	art.rng.seed = 238
 	art.b.collide = false
 	art.b.bevel = .00085
@@ -51,31 +46,27 @@ func build(root: Node3D, kit_: HouseKit, period := false) -> void:
 	b = MeshBuilder.new()
 	b.collide = false
 	_workstation()
-	if historical:
-		preload("res://scripts/world/helen_study.gd").new().build(home)
-		preload("res://scripts/world/helen_pack.gd").new().build(home)
-		preload("res://scripts/world/helen_rear.gd").new().build(home)
-		preload("res://scripts/world/helen_primary.gd").new().build(home)
-		preload("res://scripts/world/helen_landing.gd").new().build(home)
+	preload("res://scripts/world/helen_study.gd").new().build(home)
+	preload("res://scripts/world/helen_pack.gd").new().build(home)
+	preload("res://scripts/world/helen_rear.gd").new().build(home)
+	preload("res://scripts/world/helen_primary.gd").new().build(home)
+	preload("res://scripts/world/helen_landing.gd").new().build(home)
 	_denim()
 	b.commit(home,"UpperFurnishings")
 	b = shell
 	_curtains()
-	if historical:
-		# Turn the complete fixture bank, including its independent colliders.
-		var level := home
-		home = Node3D.new()
-		home.name = "EastBath"
-		level.add_child(home)
-		home.transform = Transform3D(Basis(Vector3.UP,PI),Vector3(0,0,REAR+FRONT))
-		b = MeshBuilder.new()
-		b.collide = false
-		_bath()
-		b.commit(home,"Vanity")
-		b = shell
-		home = level
-	else:
-		_bath()
+	# Turn the complete fixture bank, including its independent colliders.
+	var level := home
+	home = Node3D.new()
+	home.name = "EastBath"
+	level.add_child(home)
+	home.transform = Transform3D(Basis(Vector3.UP,PI),Vector3(0,0,REAR+FRONT))
+	b = MeshBuilder.new()
+	b.collide = false
+	_bath()
+	b.commit(home,"Vanity")
+	b = shell
+	home = level
 	_lights()
 	b.commit(home, "UpperJoinery")
 	art.b.commit(home, "PrintsAndBooks")
@@ -101,26 +92,24 @@ func _structure() -> void:
 	# Finish flush to the landing, leaving the full clear flight above the stairs.
 	var panels := [Rect2(-6.8,-1.8,13.6,10.55),Rect2(-6.8,8.75,10.35,3.73),
 			Rect2(5.05,8.75,1.75,3.73),Rect2(-6.8,12.48,13.6,1.32)]
-	if historical:
-		panels = [Rect2(-6.8,-1.8,13.6,11.3), Rect2(-6.8,9.5,7.88,3.12),
-			Rect2(2.22,9.50,4.58,3.12), Rect2(-6.8,12.62,13.6,1.18)]
+	panels = [Rect2(-6.8,-1.8,13.6,11.3), Rect2(-6.8,9.5,7.88,3.12),
+		Rect2(2.22,9.50,4.58,3.12), Rect2(-6.8,12.62,13.6,1.18)]
 	for r: Rect2 in panels:
 		var c := r.get_center()
 		b.box({"py":floorboards,"*":kit.enamel},Vector3(c.x,F-.05,c.y),Vector3(r.size.x,.10,r.size.y))
 		_solid(Vector3(c.x,F-.05,c.y),Vector3(r.size.x,.1,r.size.y))
 	b.box(ceiling,Vector3(0,TOP+.045,6),Vector3(13.68,.09,15.69))
-	if historical:
-		floorboards = floorboards.duplicate() as StandardMaterial3D
-		floorboards.clearcoat_enabled = true
-		floorboards.clearcoat = .105
-		floorboards.clearcoat_roughness = .44
-		floorboards.roughness = .74
-		carpet = Mats.shader_mat("res://shaders/upper_carpet.gdshader",{
-			"nap":Mats.tex("res://assets/textures/dirty_carpet/dirty_carpet_diff_2k.jpg"),
-			"loops":Mats.tex("res://assets/textures/dirty_carpet/dirty_carpet_nor_gl_2k.jpg"),
-			"cotton":Mats.tex("res://assets/textures/cotton_jersey/cotton_jersey_diff_2k.jpg")
-		})
-	b.box(tiles,Vector3(4.605 if historical else -4.605,F+.001,6.13),Vector3(4.39,.002,3.9))
+	floorboards = floorboards.duplicate() as StandardMaterial3D
+	floorboards.clearcoat_enabled = true
+	floorboards.clearcoat = .105
+	floorboards.clearcoat_roughness = .44
+	floorboards.roughness = .74
+	carpet = Mats.shader_mat("res://shaders/upper_carpet.gdshader",{
+		"nap":Mats.tex("res://assets/textures/dirty_carpet/dirty_carpet_diff_2k.jpg"),
+		"loops":Mats.tex("res://assets/textures/dirty_carpet/dirty_carpet_nor_gl_2k.jpg"),
+		"cotton":Mats.tex("res://assets/textures/cotton_jersey/cotton_jersey_diff_2k.jpg")
+	})
+	b.box(tiles,Vector3(4.605,F+.001,6.13),Vector3(4.39,.002,3.9))
 	b.box(carpet,Vector3(3.94,F+.001,1.13),Vector3(5.72,.002,5.86))
 	b.box(carpet,Vector3(-2.92,F+.001,11),Vector3(7.76,.002,5.60))
 	var clay := Mats.pbr("beige_wall_001",2.63,Color(1.23,1.28,1.31),{"normal":.48})
@@ -128,15 +117,12 @@ func _structure() -> void:
 	var sage := Mats.pbr("beige_wall_001",2.7,Color(1.07,1.23,1.20),{"normal":.52})
 	var old := kit.b
 	kit.b = b
-	if historical:
-		# Move the bath to the east. The inferred dressing area now shares
-		# the study wall. Opposing doors retain a clear view across the hall.
-		_wall(Vector2(-6.8,REAR),Vector2(6.8,REAR),[-5.945,-.22,1.65],clay,sage,-1.)
-		_wall(Vector2(-BATH,REAR+.06),Vector2(-BATH,FRONT-.06),[6.12],mist,clay,-1.)
-		_wall(Vector2(-BATH-.06,FRONT),Vector2(6.8,FRONT),[],clay,mist)
-		_wall(Vector2(BATH,REAR+.06),Vector2(BATH,FRONT-.06),[],clay,sage)
-	else:
-		_wall(Vector2(-6.8,REAR),Vector2(6.8,REAR),[-.22,2.28],clay,sage,-1.)
+	# Move the bath to the east. The inferred dressing area now shares
+	# the study wall. Opposing doors retain a clear view across the hall.
+	_wall(Vector2(-6.8,REAR),Vector2(6.8,REAR),[-5.945,-.22,1.65],clay,sage,-1.)
+	_wall(Vector2(-BATH,REAR+.06),Vector2(-BATH,FRONT-.06),[6.12],mist,clay,-1.)
+	_wall(Vector2(-BATH-.06,FRONT),Vector2(6.8,FRONT),[],clay,mist)
+	_wall(Vector2(BATH,REAR+.06),Vector2(BATH,FRONT-.06),[],clay,sage)
 	_wall(Vector2(1.02,-1.80),Vector2(1.02,REAR-.06),[],sage,mist)
 	# Keep the bedroom door opposite the primary bedroom. An offset return
 	# lets both front rooms open directly off the landing, each with a sash.
@@ -145,7 +131,6 @@ func _structure() -> void:
 	_wall(Vector2(-2.76,10.08),Vector2(-.9,10.08),[],mist,sage)
 	_wall(Vector2(-2.70,10.14),Vector2(-2.70,13.80),[],sage,mist)
 	_wall(Vector2(1.02,FRONT+.06),Vector2(1.02,13.80),[],mist,clay)
-	if not historical: _wall(Vector2(BATH,REAR+.06),Vector2(BATH,FRONT-.06),[6.12],mist,clay)
 	kit.b = old
 
 
@@ -171,7 +156,7 @@ func _wall(a: Vector2, end: Vector2, doors: Array, positive: Material, negative:
 			kit._moulding(begin+axis*start,axis*(cut.s0-.075-start),Vector3.UP,n,HouseKit.BASE)
 			kit.inner_casing(at+axis*(cut.s0+CLEAR*.5)+Vector3.UP*1.05,axis,n,CLEAR,2.10,T)
 			start = cut.s1+.075
-		if historical and a.is_equal_approx(Vector2(1.02,FRONT+.06)) and n.x>0.:
+		if a.is_equal_approx(Vector2(1.02,FRONT+.06)) and n.x>0.:
 			# The wall continues down the stair. Skirting belongs only on
 			# the two floors at the ends, never suspended across the opening.
 			kit._moulding(begin,axis*(9.5-a.y),Vector3.UP,n,HouseKit.BASE)
@@ -179,7 +164,7 @@ func _wall(a: Vector2, end: Vector2, doors: Array, positive: Material, negative:
 		else:
 			kit._moulding(begin+axis*start,axis*(length-start),Vector3.UP,n,HouseKit.BASE)
 	for cut: Dictionary in cuts:
-		if historical and is_equal_approx(a.y,REAR) and cut.s0 < .5: continue
+		if is_equal_approx(a.y,REAR) and cut.s0 < .5: continue
 		var hinge: Vector3 = at + axis*(cut.s0+.031) + face*swing*.066
 		var leaf := face*swing
 		b.xf = Transform3D(Basis(leaf,Vector3.UP,leaf.cross(Vector3.UP)),hinge)
@@ -200,13 +185,11 @@ func _panel_door() -> void:
 		var turn := Basis(Vector3.RIGHT,d*PI*.5)
 		b.cylinder(brass,knob,.033,.011,24,turn)
 		b.cylinder(brass,knob+turn.y*.009,.011,.051,16,turn)
-		if historical:
-			var ball := SphereMesh.new()
-			ball.radial_segments = 20
-			ball.rings = 12
-			b.append_arrays(brass,ball.get_mesh_arrays(),Transform3D(Basis.from_scale(Vector3(.057,.057,.05)),knob+turn.y*.054))
-			b.cylinder(brass,knob+turn.y*.001,.036,.004,24,turn)
-		else: b.bbox(brass,knob+Vector3(-.037,.0,.061*d),Vector3(.118,.023,.024),Basis.IDENTITY,Color.WHITE,.008)
+		var ball := SphereMesh.new()
+		ball.radial_segments = 20
+		ball.rings = 12
+		b.append_arrays(brass,ball.get_mesh_arrays(),Transform3D(Basis.from_scale(Vector3(.057,.057,.05)),knob+turn.y*.054))
+		b.cylinder(brass,knob+turn.y*.001,.036,.004,24,turn)
 	for elev: float in [.21,1.03,1.90]:
 		b.cylinder(brass,Vector3(.001,elev,0),.009,.092,12)
 
@@ -215,105 +198,63 @@ func _rails() -> void:
 	# Rounded hardwood caps, painted spindles and square newels. Use a continuous
 	# collision guard on each edge so a moving capsule never catches a picket.
 	var path := [Vector3(3.50,F,8.79),Vector3(3.50,F,12.53),Vector3(5.10,F,12.53),Vector3(5.10,F,8.79)]
-	if historical:
-		var joiner := preload("res://scripts/world/helen_hall.gd").new()
-		joiner.b = b
-		# Return to the solid bedroom wall across the supported landing.
-		# The sloping flight already owns the terminal newel on the last tread.
-		var front := joiner.START-.083
-		path = [Vector3(1.164,F,front),Vector3(joiner.OUTER,F,front),
-			Vector3(joiner.OUTER,F,joiner.LAST),Vector3(joiner.RAIL_X,F,joiner.LAST)]
-		for i in path.size():
-			var p: Vector3 = path[i]
-			if i < path.size()-1: joiner._newel(p)
-			if i == 0: continue
-			var v: Vector3 = path[i-1]-p
-			var n := ceili(v.length()/.118)
-			_solid(p+.5*v+Vector3.UP*.5,v.abs()+Vector3(.10,1.,.10))
-			var inset := v.normalized()*joiner.POST*.5
-			var sole := p+Vector3.UP*.028
-			b.beam(joiner.oak,sole+inset,sole+v-inset,.082,.056)
-			if i < path.size()-1:
-				for j in range(1,n):
-					joiner._spindle(p+v*j/n+Vector3.UP*.056,joiner.RAIL_H-.042-.056)
-			joiner._handrail(p,p+v)
-		return
-	for at: Vector3 in path:
-		b.bbox(walnut,at+Vector3.UP*.523,Vector3(.11,1.046,.11),Basis.IDENTITY,Color.WHITE,.005)
-		for y: float in [.10,.95,1.04]:
-			b.bbox(walnut,at+Vector3.UP*y,Vector3(.145,.035,.145),Basis.IDENTITY,Color.WHITE,.006)
-		b.bbox(walnut,at+Vector3.UP*1.073,Vector3(.118,.036,.118),Basis.IDENTITY,Color.WHITE,.011)
-	for j in 3:
-		var v: Vector3 = path[j+1] - path[j]
-		var u := v.normalized()
-		var span := v.length()
-		b.xf = Transform3D(Basis(u,Vector3.UP,u.cross(Vector3.UP)),path[j])
-		_solid(Vector3(span*.5,.50,0),Vector3(span+.08,1.,.08))
-		for part: Vector3 in [Vector3(.033,.066,.079),Vector3(.925,.035,.063),Vector3(.966,.055,.078)]:
-			b.bbox(walnut,Vector3(span*.5,part.x,0),Vector3(span,part.y,part.z),Basis.IDENTITY,Color.WHITE,.009)
-		var count := ceili(span/.127)
-		for i in range(1,count):
-			var x := span*float(i)/count
-			b.box(kit.enamel,Vector3(x,.49,0),Vector3(.03,.85,.03))
-			for h: float in [.168,.775]:
-				b.box(kit.enamel,Vector3(x,h,0),Vector3(.041,.047,.041))
-	b.xf = Transform3D.IDENTITY
+	var joiner := preload("res://scripts/world/helen_hall.gd").new()
+	joiner.b = b
+	# Return to the solid bedroom wall across the supported landing.
+	# The sloping flight already owns the terminal newel on the last tread.
+	var front := joiner.START-.083
+	path = [Vector3(1.164,F,front),Vector3(joiner.OUTER,F,front),
+		Vector3(joiner.OUTER,F,joiner.LAST),Vector3(joiner.RAIL_X,F,joiner.LAST)]
+	for i in path.size():
+		var p: Vector3 = path[i]
+		if i < path.size()-1: joiner._newel(p)
+		if i == 0: continue
+		var v: Vector3 = path[i-1]-p
+		var n := ceili(v.length()/.118)
+		_solid(p+.5*v+Vector3.UP*.5,v.abs()+Vector3(.10,1.,.10))
+		var inset := v.normalized()*joiner.POST*.5
+		var sole := p+Vector3.UP*.028
+		b.beam(joiner.oak,sole+inset,sole+v-inset,.082,.056)
+		if i < path.size()-1:
+			for j in range(1,n):
+				joiner._spindle(p+v*j/n+Vector3.UP*.056,joiner.RAIL_H-.042-.056)
+		joiner._handrail(p,p+v)
 
 
 func _rooms() -> void:
 	# Beds point away from a partition rather than covering a window. Furniture
 	# uses common textile meshes but each room has its own width, finish and dye.
-	if not historical: _bed(Vector3(-3.79,F,4.018),180.,1.10,Color("a59a87"),Color("665846"))
 	_bed(Vector3(1.13,F,.15),90.,.82,Color("45586a"),Color("778787"))
 	_bed(Vector3(-2.59,F,11.97),90.,.84,Color("8a7775"),Color("594f56"))
 	_cabinet(Vector3(.92,F,.12),-90.,2.34,walnut)
 	_cabinet(Vector3(6.75,F,2.93),-90.,1.78,ivory)
-	if not historical: _cabinet(Vector3(.92,F,11.79),-90.,1.88,ash)
 	# Curtain folds reach z=-1.59. Keep the desk and its books in front.
 	_desk(Vector3(4.47,F,-1.578),0.)
-	if historical:
-		_desk(Vector3(6.67,F,11.97),-90.)
-		_cabinet(Vector3(-2.46,F,6.08),-90.,3.27,walnut)
-		_cabinet(Vector3(-4.97,F,8.01),180.,2.92,ash)
-		Props.spawn(home,"Ottoman_01",Vector3(-5.3,F,6.03),Vector3(0,-14,0),.89)
-	else:
-		_desk(Vector3(6.67,F,5.79),-90.)
+	_desk(Vector3(6.67,F,11.97),-90.)
+	_cabinet(Vector3(-2.46,F,6.08),-90.,3.27,walnut)
+	_cabinet(Vector3(-4.97,F,8.01),180.,2.92,ash)
+	Props.spawn(home,"Ottoman_01",Vector3(-5.3,F,6.03),Vector3(0,-14,0),.89)
 	# Over the landing console, the framed prints face the stairs.
-	if not historical: art._frame(Vector3(3.94,4.77,4.18),0.,Vector2(.54,.71),11306)
-	if not historical: art._frame(Vector3(4.65,4.77,4.18),0.,Vector2(.54,.71),11322)
 	art._frame(Vector3(-1.65,4.77,4.18),0.,Vector2(.71,.49),11227)
-	if not historical: art._frame(Vector3(1.081,4.78,10.43),90.,Vector2(.72,1.03),441104)
-	if not historical: art._frame(Vector3(1.081,4.78,11.56),90.,Vector2(.82,.64),435883)
-	if not historical: art._frame(Vector3(-3.79,5.0,4.058),180.,Vector2(1.00,.63),11311)
-	if not historical: art._frame(Vector3(-4.49,4.77,8.201),0.,Vector2(.87,.62),11227)
 	art._frame(Vector3(-2.639,4.99,11.97),90.,Vector2(.85,.62),11311)
 	art._frame(Vector3(-2.761,4.78,11.39),-90.,Vector2(.64,.78),11322)
 	art._frame(Vector3(3.41,4.74,4.059),180.,Vector2(.74,.60),435883)
-	if not historical: _console(Vector3(4.31,F,4.22),0.,1.58)
-	if historical:
-		_console(Vector3(4.67,F,8.24),0.,1.52)
-		art._frame(Vector3(4.66,4.78,8.201),0.,Vector2(.78,.51),11306)
-		art._frame(Vector3(1.081,4.78,11.24),90.,Vector2(.74,.57),11322)
+	_console(Vector3(4.67,F,8.24),0.,1.52)
+	art._frame(Vector3(4.66,4.78,8.201),0.,Vector2(.78,.51),11306)
+	art._frame(Vector3(1.081,4.78,11.24),90.,Vector2(.74,.57),11322)
 	_console(Vector3(-2.35,F,-1.71),0.,1.55,true)
-	if not historical: _console(Vector3(-4.47,F,8.23),0.,1.51)
 	Props.spawn(home,"ArmChair_01",Vector3(-5.74,F,-.84),Vector3(0,34,0),.98)
 	Props.spawn(home,"Ottoman_01",Vector3(-5.02,F,.11),Vector3(0,14,0),.9)
 	Props.spawn(home,"side_table_01",Vector3(-4.61,F,-1.24),Vector3(0,-9,0),.9)
 	Props.spawn(home,"ArmChair_01",Vector3(-6.04,F,11.50),Vector3(0,64,0),.89)
-	if not historical: Props.spawn(home,"wooden_bookshelf_worn",Vector3(-6.45,F,9.25),Vector3(0,90,0),.91)
-	if not historical: Props.spawn(home,"book_encyclopedia_set_01",Vector3(-4.48,F+.874,8.45),Vector3(0,-4,0),.61,[],false)
 	Props.spawn(home,"potted_plant_02",Vector3(-.156,F,-1.276),Vector3(0,39,0),.83)
-	if not historical: Props.spawn(home,"potted_plant_02",Vector3(1.81,F,13.12),Vector3(0,-36,0),.85)
-	if historical:
-		_files(Vector3(-6.738,F+.002,9.174),PI/2.)
-		_files(Vector3(4.89,F+.002,4.017),PI)
-		art._frame(Vector3(1.081,4.826,.143),90.,Vector2(.692,.496),11227)
-		art._frame(Vector3(-3.79,5.025,4.059),180.,Vector2(.906,.55),11311)
-		art._frame(Vector3(-6.793,4.786,2.571),90.,Vector2(.501,.64),11322)
-		art._stack(Vector3(-1.738,F+.874,-1.512),[73,74],-.076,true)
-	else: Props.spawn(home,"wooden_bookshelf_worn",Vector3(4.89,F,3.73),Vector3(0,180,0),.91)
+	_files(Vector3(-6.738,F+.002,9.174),PI/2.)
+	_files(Vector3(4.89,F+.002,4.017),PI)
+	art._frame(Vector3(1.081,4.826,.143),90.,Vector2(.692,.496),11227)
+	art._frame(Vector3(-3.79,5.025,4.059),180.,Vector2(.906,.55),11311)
+	art._frame(Vector3(-6.793,4.786,2.571),90.,Vector2(.501,.64),11322)
+	art._stack(Vector3(-1.738,F+.874,-1.512),[73,74],-.076,true)
 	# A narrow woven runner picks out the landing without snagging the capsule.
-	if not historical: _rug(Vector3(.12,F+.005,6.14),Vector2(1.46,4.33),90.)
 	_rug(Vector3(-3.65,F+.005,1.43),Vector2(3.40,2.13),0.)
 	_rug(Vector3(-4.52,F+.007,10.43),Vector2(2.37,1.52),0.)
 
@@ -390,7 +331,7 @@ func _bed(at: Vector3, yaw: float, scale_x: float, quilt: Color, blanket: Color)
 		if finishes.has(String(part.name)):
 			part.material_override = finishes[String(part.name)]
 			part.lod_bias = 2.
-			if historical and at.z<1. and part.name in [&"bedroom_comforter",&"bedroom_coverlet"]:
+			if at.z<1. and part.name in [&"bedroom_comforter",&"bedroom_coverlet"]:
 				# Gather the back room's bedding at the foot. Leave the
 				# hanging portion against the frame and the floor.
 				var data := part.mesh.surface_get_arrays(0)
@@ -417,13 +358,9 @@ func _bed(at: Vector3, yaw: float, scale_x: float, quilt: Color, blanket: Color)
 	var fabric_mat := Mats.pbr("cotton_jersey",.398,quilt,{"normal":.49})
 	# The scan's fitted sheet bottoms out at 311 mm. Inset the apron just
 	# inside the dropped hem (780 mm from the centre before scaling).
-	var frame_y := .111 if historical else .101
-	if historical:
-		b.bbox(walnut,Vector3(0,frame_y+.100,1.01),Vector3(1.54*scale_x,.200,1.963),Basis.IDENTITY,Color.WHITE,.012)
-		b.bbox(fabric_mat,Vector3(0,.40,1.039),Vector3(half*1.78,.18,1.846),Basis.IDENTITY,Color.WHITE,.052)
-	else:
-		b.bbox(walnut,Vector3(0,frame_y+.120,1.072),Vector3(half*2.,.24,2.087),Basis.IDENTITY,Color.WHITE,.012)
-		b.bbox(fabric_mat,Vector3(0,.413,1.074),Vector3(half*1.94,.199,2.01),Basis.IDENTITY,Color.WHITE,.028)
+	var frame_y := .111
+	b.bbox(walnut,Vector3(0,frame_y+.100,1.01),Vector3(1.54*scale_x,.200,1.963),Basis.IDENTITY,Color.WHITE,.012)
+	b.bbox(fabric_mat,Vector3(0,.40,1.039),Vector3(half*1.78,.18,1.846),Basis.IDENTITY,Color.WHITE,.052)
 	b.bbox(walnut,Vector3(0,.589,.019),Vector3(half*2+.07,1.154,.064),Basis.IDENTITY,Color.WHITE,.01)
 	b.bbox(fabric_mat,Vector3(0,.818,.058),Vector3(half*2-.08,.563,.047),Basis.IDENTITY,Color.WHITE,.019)
 	_solid(Vector3(0,.287,1.063),Vector3(half*2,.574,2.10))
@@ -434,7 +371,7 @@ func _bed(at: Vector3, yaw: float, scale_x: float, quilt: Color, blanket: Color)
 	for side: float in [-1.,1.]:
 		for v: float in [.127,1.91]:
 			b.box(walnut,Vector3((half-.10)*side,(floor_y+frame_y)*.5,v),Vector3(.087,frame_y-floor_y,.087))
-		if historical and at.z>10. and side>0: continue
+		if at.z>10. and side>0: continue
 		var x := side*(half+.372)
 		b.bbox(ash,Vector3(x,.313,.295),Vector3(.535,.48,.46),Basis.IDENTITY,Color.WHITE,.008)
 		b.bbox(walnut,Vector3(x,.562,.295),Vector3(.553,.024,.479),Basis.IDENTITY,Color.WHITE,.005)
@@ -461,7 +398,7 @@ func _table_lamp(p: Vector3) -> void:
 	b.cylinder(blue,Vector3(0,.100,0),.082,.105,32,Basis.IDENTITY,Color.WHITE,true,true,.029)
 	b.cylinder(brass,Vector3(0,.204,0),.016,.177,20)
 	b.cylinder(linen,Vector3(0,.258,0),.155,.191,36,Basis.IDENTITY,Color.WHITE,false,true,.118)
-	var switched := not historical or (b.xf.origin.z>10. and b.xf.origin.x>0. and b.xf.origin.x<2.)
+	var switched := b.xf.origin.z>10. and b.xf.origin.x>0. and b.xf.origin.x<2.
 	b.cylinder(lit if switched else ceramic,Vector3(0,.347,0),.033,.054,20)
 	b.cylinder(brass,Vector3(0,.258,0),.156,.005,36,Basis.IDENTITY,Color.WHITE,false)
 	for i in 3:
@@ -520,7 +457,7 @@ func _console(at: Vector3, yaw: float, w: float, disturbed := false) -> void:
 		b.box(walnut,Vector3((w*.5-.076)*d,.049,.205),Vector3(.049,.104,.368))
 		for row in 3:
 			var c := Vector3(d*w*.242,.233+row*.231,.423)
-			if historical and disturbed and row==0 and d>0.:
+			if disturbed and row==0 and d>0.:
 				b.box(hairline,c,Vector3(w*.47,.214,.015))
 				b.box(walnut,c+Vector3(0,-.097,.016),Vector3(w*.468,.017,.032))
 				continue
@@ -543,7 +480,7 @@ func _console(at: Vector3, yaw: float, w: float, disturbed := false) -> void:
 	if disturbed:
 		_papers(Vector3(-.044,.874,.208),.22)
 		_papers(Vector3(-.448,.002,.93),-.51)
-	if historical and disturbed:
+	if disturbed:
 		_papers(Vector3(.278,.875,.187),-.216)
 	else:
 		art._display(home,Art.VASE,b.xf*Vector3(.49,.874,.21),.86,deg_to_rad(yaw)+.23)
@@ -623,7 +560,7 @@ func _bath() -> void:
 	var mosaic := Mats.pbr("marble_tiles_02",1.69,Color(.87,.91,.91),{"rough":.65})
 	# The east bath rotates around the landing. Keep the return inside the
 	# tub alcove and clear of the sill (1.10 m window plus 105 mm each end).
-	var tile_end := REAR+FRONT-(5.6-.55-.105)+.01 if historical else 6.845
+	var tile_end := REAR+FRONT-(5.6-.55-.105)+.01
 	b.box(mosaic,Vector3(-5.718,F+1.14,8.0675),Vector3(2.164,2.28,.025))
 	b.box(mosaic,Vector3(-6.788,F+1.14,(tile_end+8.055)*.5),Vector3(.024,2.28,8.055-tile_end))
 	b.box(walnut,Vector3(-3.65,F+.032,4.448),Vector3(1.016,.060,.401))
@@ -636,7 +573,7 @@ func _bath() -> void:
 	b.box(Mats.solid(Color("b8bcb9"),.21,.83),Vector3(-3.65,F+1.55,4.207),Vector3(.877,.884,.009))
 	b.box(steel,Vector3(-3.65,F+2.108,4.185),Vector3(.62,.061,.01))
 	b.bbox(steel,Vector3(-3.65,F+2.108,4.226),Vector3(.752,.081,.077),Basis.IDENTITY,Color.WHITE,.009)
-	b.bbox(ceramic if historical else lit,Vector3(-3.65,F+2.108,4.276),Vector3(.703,.052,.043),Basis.IDENTITY,Color.WHITE,.009)
+	b.bbox(ceramic,Vector3(-3.65,F+2.108,4.276),Vector3(.703,.052,.043),Basis.IDENTITY,Color.WHITE,.009)
 	# Glass bath screen on a metal shoe, with through-panel handle.
 	b.box(steel,Vector3(-6.271,F+.572,7.36),Vector3(.91,.026,.025))
 	b.box(steel,Vector3(-6.718,F+1.30,7.36),Vector3(.022,1.472,.023))
@@ -651,7 +588,6 @@ func _bath() -> void:
 	var towel := Mats.pbr("cotton_jersey",.257,Color(.62,.75,.75),{"normal":.79})
 	b.bbox(towel,Vector3(-5.42,F+.006,6.786),Vector3(1.09,.012,.568),Basis.IDENTITY,Color.WHITE,.005)
 	_cabinet(Vector3(-3.304,F,8.04),180.,1.16,ivory)
-	if not historical: art._frame(Vector3(-5.639,F+1.573,4.181),0.,Vector2(.66,.72),11322)
 
 
 func _light(p: Vector3, tint: Color, energy: float, reach: float, shadows := true) -> void:
@@ -696,18 +632,7 @@ func _lights() -> void:
 		sky.shadow_bias = .029
 		sky.shadow_normal_bias = .59
 		_mount(sky,9.7)
-	if historical:
-		preload("res://scripts/world/helen_light.gd").install(home)
-		return
-	for spec in [[-3.38,1.435,.142],[3.97,1.21,.161],[-4.41,10.74,.152],[-.88,11.70,.133],
-			[.08,6.13,.295],[4.31,8.585,.286],[-4.6,6.13,.24]]:
-		var at := Vector3(spec[0],TOP-.106,spec[1])
-		b.cylinder(brass,at+Vector3.UP*.077,.191,.029,40)
-		b.cylinder(lit,at+Vector3.UP*.023,.135,.056,40,Basis.IDENTITY,Color.WHITE,true,true,.174)
-		b.cylinder(lit,at,.065,.023,40,Basis.IDENTITY,Color.WHITE,true,true,.135)
-		b.cylinder(brass,at-Vector3.UP*.012,.025,.015,24)
-		_light(at-Vector3.UP*.153,Color("ffe2c4"),spec[2],4.25)
-	_light(Vector3(-3.65,F+2.08,4.45),Color("e2edff"),.33,3.8)
+	preload("res://scripts/world/helen_light.gd").install(home)
 
 
 # The period equipment is a reconstruction. No personal records or readable
@@ -838,11 +763,10 @@ func _office_chair(deck: Transform3D, frame: Material, rubber: Material) -> void
 		b.beam(frame,Vector3(d*.19,.388,.128),Vector3(d*.276,.623,.077),.033,.066)
 		b.bbox(frame,Vector3(d*.28,.647,.025),Vector3(.059,.045,.328),Basis.IDENTITY,Color.WHITE,.018)
 	b.bbox(frame,Vector3(0,.807,.306),Vector3(.446,.408,.093),Basis(Vector3.RIGHT,.152),Color.WHITE,.04)
-	if historical:
-		b.bbox(cloth,Vector3(0,.806,.344),Vector3(.423,.394,.059),Basis(Vector3.RIGHT,.152),Color.WHITE,.028)
-		b.bbox(frame,Vector3(0,.652,.359),Vector3(.113,.174,.051),Basis(Vector3.RIGHT,.152),Color.WHITE,.013)
-		for sign_x in [-1.,1.]:
-			b.cylinder(steel,Vector3(.033*sign_x,.68,.391),.005,.004,16,Basis(Vector3.RIGHT,PI/2.))
+	b.bbox(cloth,Vector3(0,.806,.344),Vector3(.423,.394,.059),Basis(Vector3.RIGHT,.152),Color.WHITE,.028)
+	b.bbox(frame,Vector3(0,.652,.359),Vector3(.113,.174,.051),Basis(Vector3.RIGHT,.152),Color.WHITE,.013)
+	for sign_x in [-1.,1.]:
+		b.cylinder(steel,Vector3(.033*sign_x,.68,.391),.005,.004,16,Basis(Vector3.RIGHT,PI/2.))
 	b.bbox(cloth,Vector3(0,.81,.258),Vector3(.433,.39,.085),Basis(Vector3.RIGHT,.152),Color.WHITE,.037)
 
 

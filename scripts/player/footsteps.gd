@@ -28,26 +28,23 @@ func _ready() -> void:
 static func surface_at(p: Vector3) -> StringName:
 	if p.y < -1.98: return &"wood" if p.z<7.30 else &"tile"
 	if p.y > 2.9:
-		if p.z>4.12 and p.z<8.14 and (p.x>2.35 if Game.reconstruction else p.x< -2.36): return &"tile"
+		if p.z>4.12 and p.z<8.14 and p.x>2.35: return &"tile"
 		if (p.z>8.14 and p.x<1.02) or (p.x>1.02 and p.z<4.12): return &"carpet"
 		return &"wood"
-	if Game.reconstruction:
-		if p.x> -1.566 and p.x<.59 and p.z>8. and p.z<12.085:
-			return &"wood" if p.z>9.53 and p.z<10.28 else &"tile"
-		if p.x> -8.66 and p.x< -7. and p.z> -2.32 and p.z<14.45: return &"concrete"
-		if absf(p.x)<6.72 and p.z< -1.9 and p.z> -8.64:
-			return &"tile" if p.z> -2.96 and p.x> -2.44 and p.x<.3 else &"concrete"
+	if p.x> -1.566 and p.x<.59 and p.z>8. and p.z<12.085:
+		return &"wood" if p.z>9.53 and p.z<10.28 else &"tile"
+	if p.x> -8.66 and p.x< -7. and p.z> -2.32 and p.z<14.45: return &"concrete"
+	if absf(p.x)<6.72 and p.z< -1.9 and p.z> -8.64:
+		return &"tile" if p.z> -2.96 and p.x> -2.44 and p.x<.3 else &"concrete"
 	if p.z>7.90 and p.z<13.90 and p.x<.74 and p.x> -6.90: return &"concrete"
 	if p.z>=7.9 and p.z<13.90 and p.x>.74 and p.x<6.87:
-		if Game.reconstruction: return &"wood"
-		return &"wood" if p.x>=3.55 and p.z<12.49 else &"tile"
+		return &"wood"
 	if absf(p.x) < 6.9 and p.z > -1.9 and p.z < 7.9:
 		if p.x < 1.0 and p.z < 3.0:
 			return &"tile"
 		if p.x > 2.52:
 			if p.z > 3.54:
-				if Game.reconstruction: return &"carpet" if Rect2(4.02,5.29,2.07,1.38).has_point(Vector2(p.x,p.z)) else &"wood"
-				return &"carpet"
+				return &"carpet" if Rect2(4.02,5.29,2.07,1.38).has_point(Vector2(p.x,p.z)) else &"wood"
 			if p.z > 1.54: return &"tile"
 		if Rect2(-5.8, 4.4, 2.6, 2.0).has_point(Vector2(p.x, p.z)):
 			return &"carpet"

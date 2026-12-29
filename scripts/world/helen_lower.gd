@@ -28,11 +28,7 @@ var red := Mats.solid(Color("77302d"),.46,.17)
 var opal := Mats.solid(Color("ffe9d9"),.41,.04,{"emit":Color("ffe8c7"),"energy":4.})
 
 
-var historical := false
-
-
-func build(root: Node3D, kit: HouseKit, period := false) -> void:
-	historical = period
+func build(root: Node3D, kit: HouseKit) -> void:
 	home = Node3D.new()
 	home.name = "LowerFloor"
 	root.add_child(home)
@@ -75,28 +71,20 @@ func _structure(kit: HouseKit) -> void:
 	b.box(hardwood,Vector3(3.82,F-.066,2.76),Vector3(5.92,.132,9.08))
 	b.uv_rot = false
 	b.box(tile,Vector3(3.82,F-.066,10.54),Vector3(5.92,.132,6.48))
-	if historical:
-		_slab(.86,6.78,-1.78,9.1)
-		_slab(2.22,6.78,9.1,12.22)
-		_slab(.86,6.78,12.22,13.78)
-	else:
-		_slab(.86,6.78,-1.78,8.75)
-		_slab(.86,5.19,8.75,12.48)
-		_slab(6.67,6.78,8.75,12.48)
-		_slab(.86,6.78,12.48,13.78)
+	_slab(.86,6.78,-1.78,9.1)
+	_slab(2.22,6.78,9.1,12.22)
+	_slab(.86,6.78,12.22,13.78)
 	for x: float in [.78,6.86]:
 		b.box(plaster,Vector3(x,-.955,3.21),Vector3(.16,2.49,9.98))
 		b.box(cement,Vector3(x,-.955,10.99),Vector3(.16,2.49,5.58))
 	b.box(plaster,Vector3(3.82,-.955,-1.86),Vector3(6.24,2.49,.16))
 	b.box(cement,Vector3(3.82,-.955,13.86),Vector3(6.24,2.49,.16))
 	# Flank wall beside the stair. Keep both the landing and approach open.
-	var jamb := 2.27 if historical else 5.13
-	var lintel := 4.04 if historical else 3.27
-	var right_edge := 6.78 if historical else 5.13
-	var left_edge := jamb if historical else .86
+	var jamb := 2.27
+	var lintel := 4.04
+	var right_edge := 6.78
+	var left_edge := jamb
 	b.box(plaster,Vector3(jamb,-.955,11.265),Vector3(.12,2.49,5.03))
-	if not historical:
-		b.box(cement,Vector3(5.93,-.955,12.54),Vector3(1.48,2.49,.12))
 	var portal := [{"s0":lintel-.96-left_edge,"s1":lintel+.96-left_edge,"y0":F,"y1":-.091}]
 	kit.wall(Vector2(left_edge,8.185),Vector2(right_edge,8.185),F,C,.13,portal,[cement,Color.WHITE,false],[plaster,Color.WHITE,false],oak)
 	b.box(plaster,Vector3(jamb,-.955,8.47),Vector3(.13,2.49,.58))
@@ -658,7 +646,7 @@ func _pad(mat: Material, at: Vector3, size: Vector3, turn := Basis.IDENTITY, sin
 
 
 func _laundry() -> void:
-	var shift := 1.52 if historical else 0.
+	var shift := 1.52
 	var axis := Basis(X,-PI*.5)
 	for x: float in [1.584+shift,2.369+shift]:
 		var p := Vector3(x,F,13.237)
@@ -775,7 +763,7 @@ func _lights() -> void:
 	bounce.omni_range = 3.27
 	bounce.omni_attenuation = .61
 	home.add_child(bounce)
-	var shift_for_light := 1.52 if historical else 0.
+	var shift_for_light := 1.52
 	# The published colour view has a brighter foreground and a much darker
 	# console. Use a broad source at the near end rather than uniform overhead light.
 	var bounce_light := AreaLight3D.new()

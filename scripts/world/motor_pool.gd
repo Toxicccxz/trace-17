@@ -17,14 +17,11 @@ const DRIVE := 0.012
 
 
 func build(root: Node3D) -> void:
-	if Game.reconstruction:
-		# A second vehicle is reported in the garage. Its make is a stand-in.
-		var garage := root.get_node_or_null("StaticArrival/GarageInterior") as Node3D
-		if not garage: garage = root.get_node("GarageInterior")
-		# Leave the passenger mirror clear of the new mudroom partition.
-		_park(garage, SEDAN, Vector3(-2.748,.072,11.20),90.,Color("777c80"),true)
-	else:
-		_park(root, AUDI, Vector3(-5.05, DRIVE, 11.32), -88.3, Color("353941"))
+	# A second vehicle is reported in the garage. Its make is a stand-in.
+	var garage := root.get_node_or_null("StaticArrival/GarageInterior") as Node3D
+	if not garage: garage = root.get_node("GarageInterior")
+	# Leave the passenger mirror clear of the new mudroom partition.
+	_park(garage, SEDAN, Vector3(-2.748,.072,11.20),90.,Color("777c80"),true)
 	_park(root, PATROL, Vector3(-14.5, ASPHALT, 19.85), 178.7, Color("22262b"))
 	_park(root, SEDAN, Vector3(15.5, ASPHALT, 19.8), 180.6, Color("66717c"))
 	_park(root, AUDI, Vector3(-25.5, DRIVE, 12.9), -91.3, Color("897a72"))

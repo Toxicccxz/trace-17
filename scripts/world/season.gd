@@ -7,17 +7,16 @@ const SPARSE := "res://assets/meadow/sparse_grass_"
 var rng := RandomNumberGenerator.new()
 
 
-func build(parent: Node3D) -> void:
+func build(parent: Node3D, vegetation: Node3D) -> void:
 	_bind_ground(parent)
 	rng.seed = 107
-	_windfall(parent.get_node("Birchwood"))
+	_windfall(vegetation)
 	rng.seed = 151
-	_garden(parent.get_node("Birchwood"))
-	if Game.reconstruction:
-		var lane := parent.find_child("WestPassage",true,false)
-		if lane: _side_garden(lane)
+	_garden(vegetation)
+	var lane := parent.find_child("WestPassage",true,false)
+	if lane: _side_garden(lane)
 	if not Game.opts.has("nograss"):
-		await _verges(parent)
+		await _verges(parent.get_node("Birchwood") as Node3D, vegetation)
 
 
 # A saved neighbourhood still has the original lawn material. Share the extra
@@ -40,7 +39,7 @@ func _bind_ground(parent: Node3D) -> void:
 		mat.set_shader_parameter("sod_nrm", Mats.tex(sod + "NormalGL.jpg"))
 		mat.set_shader_parameter("sod_ao", Mats.tex(sod + "AmbientOcclusion.jpg"))
 		mat.set_shader_parameter("scans_ready", true)
-		mat.set_shader_parameter("period_yard", Game.reconstruction)
+		mat.set_shader_parameter("period_yard", true)
 
 
 func _windfall(parent: Node3D) -> void:
@@ -162,9 +161,9 @@ func _leaf(material: Material, variant: int) -> ArrayMesh:
 	return st.commit()
 
 
-func _verges(parent: Node3D) -> void:
+func _verges(district: Node3D, vegetation: Node3D) -> void:
 	var grass := GrassField.new()
-	grass.update_baked_grass(parent.get_node("Birchwood") as Node3D)
+	grass.update_baked_grass(district)
 	grass.rng.seed = 9275
 	grass.exclude(-21.0, 15.50, 21.0, 17.0)
 	grass.exclude(-21.0, 18.35, 21.0, 25.65)
@@ -174,8 +173,8 @@ func _verges(parent: Node3D) -> void:
 	grass.exclude(.38,8.,7.05,10.99)
 	grass.exclude(.30,9.7,3.71,11.91)
 	grass.exclude(1.21,10.4,2.72,15.6)
-	await grass._tufts(parent.get_node("Birchwood"), Rect2(-19.0, 9.4, 38.0, 8.95))
-	grass.fringe(parent.get_node("Birchwood"))
+	await grass._tufts(vegetation, Rect2(-19.0, 9.4, 38.0, 8.95))
+	grass.fringe(vegetation)
 
 
 func _garden(parent: Node3D) -> void:

@@ -9,7 +9,6 @@ const Z := Vector3.BACK
 var home: Node3D
 var b := MeshBuilder.new()
 var concrete := Mats.pbr("brushed_concrete_03", 2.66, Color("a9a8a1"), {"normal":.81,"rough":.79})
-var riser := Mats.pbr("grooved_concrete_driveway",1.05,Color("b4b0a9"))
 var ash := Mats.pbr("wood_table_001",1.27,Color("b69475"))
 var steel := Mats.solid(Color("888883"),.42,.56)
 var zinc := Mats.solid(Color("bdc1bf"),.42,.63)
@@ -23,33 +22,29 @@ var gold := Mats.solid(Color("d09f42"),.55,.23)
 var tube := Mats.solid(Color("f3f7ff"),.32,0.,{"emit":Color("e2ecff"),"energy":5.7})
 
 
-func build(root: Node3D, kit: HouseKit, period := false) -> void:
+func build(root: Node3D, kit: HouseKit) -> void:
 	home = Node3D.new()
 	home.name = "GarageInterior"
 	root.add_child(home)
-	_floor(kit,period)
-	if period:
-		preload("res://scripts/world/helen_mudroom.gd").new().build(home,kit)
+	_floor(kit)
+	preload("res://scripts/world/helen_mudroom.gd").new().build(home,kit)
 	_overhead(-4.975)
-	_overhead(-1.325,period)
+	_overhead(-1.325,true)
 	Props.spawn(home,"covered_car",Vector3(-4.973,F,10.98),Vector3(0,-1.82,0),1.028)
 	_storage()
-	_workbench(period)
-	_lighting(period)
+	_workbench()
+	_lighting()
 	b.commit(home,"GarageShell",true)
 
 
-func _floor(kit: HouseKit,period: bool) -> void:
-	if period:
-		# The lower slab extends under the three wooden treads.
-		b.box(concrete,Vector3(-3.105,F-.061,10.9),Vector3(7.39,.122,5.80))
-		b.box(kit.foundation,Vector3(.69,.226,10.90),Vector3(.2,.452,5.8))
-	else:
-		_ramp(kit)
+func _floor(kit: HouseKit) -> void:
+	# The lower slab extends under the three wooden treads.
+	b.box(concrete,Vector3(-3.105,F-.061,10.9),Vector3(7.39,.122,5.80))
+	b.box(kit.foundation,Vector3(.69,.226,10.90),Vector3(.2,.452,5.8))
 	b.box(kit.foundation,Vector3(-3.61,.245,7.943),Vector3(6.38,.49,.12))
 	b.collide = false
 	b.box(kit.foundation,Vector3(-6.786,.17,10.90),Vector3(.062,.215,5.8))
-	b.box(kit.foundation,Vector3(.568,.154,12.96 if period else 12.49),Vector3(.046,.185,1.67 if period else 2.62))
+	b.box(kit.foundation,Vector3(.568,.154,12.96),Vector3(.046,.185,1.67))
 	b.box(rubber,Vector3(-4.21,F+.0008,10.563),Vector3(5.12,.001,.009))
 	b.box(rubber,Vector3(-3.115,F+.0008,10.91),Vector3(.008,.001,5.77))
 	for side: float in [-1.,1.]:
@@ -61,27 +56,14 @@ func _floor(kit: HouseKit,period: bool) -> void:
 		b.box(rubber,Vector3(-1.746,F+.004,8.201+.049*i),Vector3(.088,.003,.021))
 	b.box(concrete,Vector3(-4.18,.789,8.018),Vector3(5.18,.669,.037))
 	b.box(steel,Vector3(-4.18,1.126,8.037),Vector3(5.19,.04,.031))
-	var end := -1.682 if period else .59
+	var end := -1.682
 	b.cylinder(steel,Vector3(-6.8,2.764,8.047),.018,end+6.8,12,Basis(Z,-PI*.5))
 	for i in 5:
 		b.box(zinc,Vector3(lerpf(-6.52,end-.28,i*.25),2.764,8.033),Vector3(.025,.048,.069))
-	var outlet := -1.915 if period else -1.08
+	var outlet := -1.915
 	b.cylinder(steel,Vector3(outlet,1.39,8.05),.016,1.38,12)
 	b.bbox(steel,Vector3(outlet,1.41,8.073),Vector3(.113,.167,.085),Basis.IDENTITY,Color.WHITE,.009)
 	b.box(paint,Vector3(outlet,1.421,8.122),Vector3(.058,.078,.012))
-
-
-func _ramp(kit: HouseKit) -> void:
-	# Three level rectangles around an L-shaped ramp with a mitred return.
-	# The tongue at the top meets the threshold at the finished floor height.
-	b.box(concrete,Vector3(-4.22,F-.061,10.9),Vector3(5.16,.122,5.80))
-	b.box(concrete,Vector3(-.525,F-.061,12.49),Vector3(2.23,.122,2.62))
-	b.box(kit.foundation,Vector3(.085,.25,8.98),Vector3(1.01,.50,1.96))
-	var corner := Vector3(-.42,.5,9.96)
-	var point := Vector3(-1.64,F,11.18)
-	b.quad(riser,Vector3(-1.64,F,8.),Vector3(-.42,.5,8.),corner,point,UP)
-	b.quad(riser,corner,Vector3(.59,.5,9.96),Vector3(.59,F,11.18),point,UP)
-	b.box(kit.foundation,Vector3(.69,.226,11.88),Vector3(.2,.452,3.84))
 
 
 func _track_elbow(track: Vector3) -> void:
@@ -236,11 +218,10 @@ func _storage() -> void:
 	b.collide = false
 
 
-func _workbench(period: bool) -> void:
+func _workbench() -> void:
 	var bench := Vector3(.229,F,12.217)
-	if period:
-		# Shorter bench against the remaining stretch of wall beside the door.
-		b.xf = Transform3D(Basis.from_scale(Vector3(1,1,.74)),Z*(12.925-.74*bench.z))
+	# Shorter bench against the remaining stretch of wall beside the door.
+	b.xf = Transform3D(Basis.from_scale(Vector3(1,1,.74)),Z*(12.925-.74*bench.z))
 	var board := Mats.pbr("weathered_plank_siding",1.33,Color("927a5a"))
 	b.collide = true
 	b.bbox(ash,bench+UP*.933,Vector3(.665,.074,1.915),Basis.IDENTITY,Color.WHITE,.009)
@@ -278,13 +259,13 @@ func _workbench(period: bool) -> void:
 		b.cylinder(steel,p+UP*.201,.053,.018,20)
 		b.cylinder(rubber,p+UP*.217,.029,.027,20)
 	for side: float in [-1.,1.]:
-		Props.spawn(home,"cardboard_box_01",b.xf*(bench+Vector3(.0,.187,.411*side)),Vector3(0,3.*side,0),.76 if period else .96,[],false)
+		Props.spawn(home,"cardboard_box_01",b.xf*(bench+Vector3(.0,.187,.411*side)),Vector3(0,3.*side,0),.76,[],false)
 	b.xf = Transform3D.IDENTITY
 
 
-func _lighting(period: bool) -> void:
+func _lighting() -> void:
 	b.collide = false
-	for entry in [[-3.101,11.676,2.65,"f4f6ff",5.34],[-2.19 if period else -1.378,9.106,1.45,"ffdfb9",4.61],[-5.511,9.302,1.44,"f6f5ed",4.45]]:
+	for entry in [[-3.101,11.676,2.65,"f4f6ff",5.34],[-2.19,9.106,1.45,"ffdfb9",4.61],[-5.511,9.302,1.44,"f6f5ed",4.45]]:
 		var p := Vector3(entry[0],2.956,entry[1])
 		b.bbox(paint,p,Vector3(.253,.083,1.19),Basis.IDENTITY,Color.WHITE,.009)
 		for dx: float in [-.059,.059]:
@@ -295,10 +276,10 @@ func _lighting(period: bool) -> void:
 		lamp.position = p-UP*.297
 		lamp.light_energy = entry[2]
 		lamp.light_color = Color(entry[3])
-		lamp.light_size = .066 if period else .15
+		lamp.light_size = .066
 		lamp.omni_range = entry[4]
 		lamp.omni_attenuation = 1.19
-		lamp.light_specular = .058 if period else .33
+		lamp.light_specular = .058
 		lamp.shadow_enabled = true
 		lamp.shadow_bias = .05
 		lamp.shadow_normal_bias = .61

@@ -9,26 +9,24 @@ extends Node
 ##   --look=yaw,pitch   配合 --view 覆盖视角（角度）
 ##   --pos=x,y,z        配合 --view 覆盖位置（脚底坐标）
 ##   --flash            开启手电
+##   --sdfgi            强制打开 SDFGI（Vulkan 下可能卡死，默认关闭，只用于重测）
 
 const FONT_UI := ["Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Segoe UI", "Arial"]
 const FONT_MONO := ["Consolas", "Cascadia Mono", "Courier New", "Microsoft YaHei UI", "Microsoft YaHei"]
 
 const NEIGHBORHOOD_SCENE := "res://scenes/neighborhood.tscn"
+const HOUSE_SCENE := "res://scenes/helen.scn"
 
 var ui_font: SystemFont
 var ui_font_bold: SystemFont
 var mono_font: SystemFont
 
 var opts := {}
-var reconstruction := true
 var assembling := false
-var _closing := false
+var preloading := false
+var closing := false
 var _slice_started := 0
 var _slice_frame := -1
-
-
-func arrival_path() -> String:
-	return "res://scenes/helen.scn" if reconstruction else "res://scenes/arrival.scn"
 
 
 # Share a CPU budget across all procedural builders during the map shot.
@@ -62,7 +60,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = false
 	_parse_args()
-	reconstruction = not opts.has("fiction")
 	_setup_input()
 	_setup_fonts()
 	_setup_overlays()
@@ -110,7 +107,6 @@ func _setup_input() -> void:
 	_add_keys("album", [KEY_TAB])
 	_add_keys("instructions", [KEY_F1])
 	_add_keys("performance", [KEY_F2])
-	_add_keys("collection", [KEY_F3])
 	_add_keys("fullscreen", [KEY_F11])
 	_add_keys("skip", [KEY_SPACE, KEY_ENTER])
 	_add_keys("ui_cancel_mouse", [KEY_ESCAPE])
@@ -258,10 +254,13 @@ func _notification(what: int) -> void:
 
 
 func finish(status := 0) -> void:
-	if _closing: return
-	_closing = true
-	# Release long-running loops while the mixer can process the stop request.
+	if closing: return
+	closing = true
 	var tree := get_tree()
+	# The loader stops scheduling files and collects requests already in flight.
+	while preloading:
+		await tree.process_frame
+	# Release long-running loops while the mixer can process the stop request.
 	if tree.has_group(&"field_audio"):
 		tree.call_group(&"field_audio",&"silence")
 		await tree.create_timer(.14,true,false,true).timeout

@@ -1,6 +1,6 @@
 extends SceneTree
 ## godot --headless --path . --script res://tools/bake_arrival.gd
-## Static surfaces only. Player, evidence and hinges remain live.
+## Static surfaces only. Player and hinges remain live.
 func _initialize() -> void:
 	call_deferred("_bake")
 
@@ -17,7 +17,6 @@ func _bake() -> void:
 	var windows := MeshBuilder.new()
 	var kit := HouseKit.new(solid, windows)
 	var hero := HeroHouse.new()
-	hero.period = not OS.get_cmdline_user_args().has("--fiction")
 	hero.build(assembly, kit, false)
 	if not assembly.has_node("OakStairs") or not assembly.has_node("CellarStairs") or not assembly.has_node("BackSteps"):
 		push_error("Incomplete house assembly")
@@ -34,7 +33,7 @@ func _bake() -> void:
 	var packed := PackedScene.new()
 	var result := packed.pack(assembly)
 	if result == OK:
-		result = ResourceSaver.save(packed, "res://scenes/helen.scn" if hero.period else "res://scenes/arrival.scn", ResourceSaver.FLAG_COMPRESS)
+		result = ResourceSaver.save(packed, "res://scenes/helen.scn", ResourceSaver.FLAG_COMPRESS)
 	print("Static arrival mesh ",error_string(result)," nodes ",assembly.find_children("*","Node",true,false).size())
 	assembly.free()
 	host.free()

@@ -4,9 +4,11 @@ var failures := 0
 var world: Node
 var p: Player
 var out: String
+var _district_children: Array[Node] = []
 
 
 func _ready() -> void:
+	get_tree().node_added.connect(_track_district)
 	out = Game.opts.get("shotdir","res://previews/play")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
 	call_deferred("_run")
@@ -70,33 +72,6 @@ func _stride(axis:int, goal:float) -> void:
 
 
 func _floors() -> void:
-	if Game.reconstruction:
-		await _period_stairs()
-		return
-	await _stride(2,13.14)
-	await _stride(0,4.30)
-	await _stride(2,7.44)
-	_expect(p.is_on_floor() and absf(p.position.y-3.2)<.05, "reached upstairs")
-	await _stride(0,-.22)
-	await _stride(2,2.30)
-	_expect(p.position.y>3.14,"entered primary bedroom")
-	await _stride(2,7.42)
-	await _stride(0,4.30)
-	await _stride(2,13.16)
-	_expect(absf(p.position.y-.5)<.05,"returned from upstairs")
-	await _stride(0,5.92)
-	await _stride(2,6.82)
-	_expect(p.is_on_floor() and absf(p.position.y+2.20)<.05,"reached basement")
-	await _stride(0,3.25)
-	await _stride(0,5.92)
-	await _stride(2,13.17)
-	_expect(absf(p.position.y-.5)<.05,"returned from basement")
-	await _stride(0,1.84)
-	await _stride(2,8.91)
-	await _check_garage()
-
-
-func _period_stairs() -> void:
 	await _stride(2,12.98)
 	await _stride(0,1.66)
 	await _stride(2,6.82)
@@ -190,6 +165,26 @@ func _sight_line() -> void:
 	_expect(obj != null and (obj == door or door.is_ancestor_of(obj)), "seated sight line from sofa reaches closed front door")
 
 
+# Remember the district children as they enter. A name collision can
+# displace an instance from get_children() long before the player spawns.
+func _track_district(node: Node) -> void:
+	var parent := node.get_parent()
+	if parent and parent.name == &"Birchwood":
+		_district_children.append(node)
+
+
+func _check_district() -> void:
+	get_tree().node_added.disconnect(_track_district)
+	var district := world.get_node("Birchwood")
+	var missing := PackedStringArray()
+	for child in _district_children:
+		if is_instance_valid(child) and not child.is_queued_for_deletion() and district.get_node_or_null(NodePath(child.name)) != child:
+			missing.append(child.name)
+	_expect(not _district_children.is_empty() and missing.is_empty(),
+			"district children remain reachable" + ("" if missing.is_empty() else " / " + ", ".join(missing)))
+	_district_children.clear()
+
+
 # Validate both the live doorway arcs and the actual presets used by --view.
 # Ignore only a thin strip at shoe level so the sill isn't counted as furniture.
 func _clearances() -> void:
@@ -255,28 +250,27 @@ func _check_garage() -> void:
 	_expect(door.is_open,"garage door opens")
 	await _stride(0,-1.25)
 	_expect(p.position.x<.45 and p.is_on_floor(),"entered garage corridor")
-	if Game.reconstruction:
-		_footing(&"tile")
-		await _stride(0,-.47)
+	_footing(&"tile")
+	await _stride(0,-.47)
+	await _stride(2,10.81)
+	_expect(absf(p.position.y-.08)<.05,"descended three oak steps")
+	await _stride(0,-1.06)
+	var motor:=world.hero.doors.motor as Door
+	p.set_look(180.,-19.)
+	await get_tree().create_timer(.35).timeout
+	_expect(p._target==motor,"garage inner door ray")
+	if p._target==motor:
+		_key(KEY_E)
+		await get_tree().create_timer(1.36).timeout
+		_expect(motor.is_open,"garage inner door opens")
+		await _stride(2,13.32)
+		_footing(&"concrete")
 		await _stride(2,10.81)
-		_expect(absf(p.position.y-.08)<.05,"descended three oak steps")
-		await _stride(0,-1.06)
-		var motor:=world.hero.doors.motor as Door
-		p.set_look(180.,-19.)
-		await get_tree().create_timer(.35).timeout
-		_expect(p._target==motor,"garage inner door ray")
-		if p._target==motor:
-			_key(KEY_E)
-			await get_tree().create_timer(1.36).timeout
-			_expect(motor.is_open,"garage inner door opens")
-			await _stride(2,13.32)
-			_footing(&"concrete")
-			await _stride(2,10.81)
-			await _aim_door(motor,Vector3(.72,1.,0))
-			_expect(not motor.is_open,"garage door closes after return")
-		await _stride(0,-.47)
-		await _stride(2,8.91)
-		_expect(absf(p.position.y-.5)<.04,"climbed back to upper tile")
+		await _aim_door(motor,Vector3(.72,1.,0))
+		_expect(not motor.is_open,"garage door closes after return")
+	await _stride(0,-.47)
+	await _stride(2,8.91)
+	_expect(absf(p.position.y-.5)<.04,"climbed back to upper tile")
 	await _stride(0,1.84)
 	p.set_look(90.,-17.)
 	await get_tree().create_timer(.22).timeout
@@ -335,10 +329,6 @@ func _run() -> void:
 	await get_tree().process_frame
 	var scene := get_tree().current_scene
 	if not Game.opts.has("view"):
-		if Game.opts.has("toggle_case"):
-			_key(KEY_F3)
-			await get_tree().process_frame
-			_expect(not scene._historical,"F3 switches collection")
 		await _shot("01-map",1.4)
 		var pos: Vector2 = scene.marker.position + scene.marker.pivot_offset
 		for down in [true,false]:
@@ -353,14 +343,11 @@ func _run() -> void:
 		if scene.state not in ["preparing","flight"]:
 			Game.finish(1)
 			return
-		if Game.opts.has("fast"):
-			_key(KEY_SPACE)
-		else:
-			var ready_by := Time.get_ticks_msec() + 55000
-			while scene.state == "preparing" and Time.get_ticks_msec() < ready_by:
-				await get_tree().process_frame
-			_expect(scene.state == "flight","map leaves after warm-up")
-			await _shot("02-orbit",3.4)
+		var ready_by := Time.get_ticks_msec() + 55000
+		while scene.state == "preparing" and Time.get_ticks_msec() < ready_by:
+			await get_tree().process_frame
+		_expect(scene.state == "flight","map leaves after warm-up")
+		await _shot("02-orbit",3.4)
 	var deadline := Time.get_ticks_msec() + 55000
 	while Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
@@ -375,11 +362,11 @@ func _run() -> void:
 	if not p or not p.enabled:
 		Game.finish(1)
 		return
+	_check_district()
 	await _clearances()
 	if Game.opts.has("clearance_only"):
 		await _interrupt_door(world.hero.doors.front,Vector3(1.93,.5,15.2),Vector3(2.06,.5,13.69))
-		if Game.reconstruction:
-			await _interrupt_door(world.hero.doors.back,Vector3(-1.63,.5,-1.708),Vector3(-1.63,.52,-2.948))
+		await _interrupt_door(world.hero.doors.back,Vector3(-1.63,.5,-1.708),Vector3(-1.63,.52,-2.948))
 		print("RESULT / failures = ",failures)
 		Game.finish(0 if failures == 0 else 1)
 		return
@@ -405,16 +392,8 @@ func _run() -> void:
 		print("RESULT / failures = ",failures)
 		Game.finish(0 if failures == 0 else 1)
 		return
-	if Game.opts.has("toggle_case"):
-		_expect(not Game.reconstruction,"rebuild completed before landing")
-	if Game.reconstruction:
-		_expect(p.hud.total_evidence==12 and world.find_children("*","EvidenceMarker",true,false).is_empty(),"reconstruction without fictional markers")
-		_expect(not world.hero.doors.back.is_open,"intact back door")
-	if Game.opts.has("evidence_only") and not Game.reconstruction:
-		await _check_evidence()
-		print("RESULT / failures = ",failures)
-		Game.finish(0 if failures == 0 else 1)
-		return
+	_expect(p.hud.view.total==12 and p.hud.view.photos.is_empty(),"empty 12-photo album")
+	_expect(not world.hero.doors.back.is_open,"intact back door")
 	await _shot("04-yard",1.25)
 	_expect(Game.cloud_coverage == 0.0,"cloud cover cleared")
 	p.hud.view.showing = false
@@ -433,7 +412,7 @@ func _run() -> void:
 	await _shot("07-entrance")
 	await _walk_to(12.21)
 	_expect(p.global_position.z < 12.50 and p.is_on_floor(),"entered house")
-	_footing(&"wood" if Game.reconstruction else &"tile")
+	_footing(&"wood")
 	p.hud.view.showing = false
 	p.set_look(-31,-9)
 	await _shot("09-foyer")
@@ -445,35 +424,18 @@ func _run() -> void:
 	_key(KEY_E)
 	await get_tree().create_timer(1.15).timeout
 	_expect(not door.is_open,"close door from inside")
-	if not Game.opts.has("fast"): await _floors()
-	if Game.reconstruction:
-		await _stride(0,3.17)
-		p.set_look(0,-7)
-		await _walk_to(6.36)
-		_footing(&"wood")
-		p.set_look(-83,-16)
-		await _shot("08-living",1.2)
-		await get_tree().physics_frame
-		_sight_line()
-	else:
-		p.set_look(0,-7)
-		await _walk_to(6.21)
-		_footing(&"wood")
-		await _stride(0,-1.0)
-		p.set_look(60,-16)
-		await _shot("08-living",1.2)
-		p.set_look(0,-11)
-		await _walk_to(4.08)
-		p.set_look(86,-42)
+	await _floors()
+	await _stride(0,3.17)
+	p.set_look(0,-7)
+	await _walk_to(6.36)
+	_footing(&"wood")
+	p.set_look(-83,-16)
+	await _shot("08-living",1.2)
+	await get_tree().physics_frame
+	_sight_line()
 	p.hud.view.showing = true
-	await _shot("10-evidence",0.7)
-	if Game.reconstruction:
-		_expect(not p._target,"free camera in television room")
-	else:
-		_expect(p._target is EvidenceMarker,"photo ray at living room marker")
-	if not Game.reconstruction and not p._target is EvidenceMarker:
-		_place(Vector3(-1.44,0.51,4.0),88,-48)
-		await get_tree().create_timer(0.3).timeout
+	await _shot("10-television",0.7)
+	_expect(not p._target,"free camera in television room")
 	_key(KEY_E)
 	await _shot("11-note",0.7)
 	_expect(p.hud.view.photos.size()==1,"in-game capture")
@@ -503,88 +465,12 @@ func _run() -> void:
 	_footing(&"wood")
 	_place(Vector3(-2.8,0.51,1.5),20,-13)
 	_footing(&"tile")
-	# --skip_evidence 与 --evidence_only 可把走查拆成两半同时跑。
-	if Game.reconstruction:
-		_expect(p.hud.view.photos.get(1,[""])[0] == "电视间","photograph has period context")
-		for i in 12:
-			p.hud.record_room(p.global_position)
-			await RenderingServer.frame_post_draw
-			await get_tree().process_frame
-		_expect(p.hud.view.photos.size()==12 and p.hud.view.photos[1][0]=="餐厨区","12-photo rolling album")
-		if not Game.opts.has("fast"): await _grounds()
-	elif not Game.opts.has("skip_evidence"): await _check_evidence()
+	_expect(p.hud.view.photos.get(1,[""])[0] == "电视间","photograph has period context")
+	for i in 12:
+		p.hud.record_room(p.global_position)
+		await RenderingServer.frame_post_draw
+		await get_tree().process_frame
+	_expect(p.hud.view.photos.size()==12 and p.hud.view.photos[1][0]=="餐厨区","12-photo rolling album")
+	await _grounds()
 	print("RESULT / failures = ",failures)
 	Game.finish(0 if failures == 0 else 1)
-
-
-func _check_evidence() -> void:
-	# 给每个编号选择一个独立站位。保留碰撞、移动和射线判定。
-	var poses := [Vector2(-2.02,3.81),Vector2(-1.5,4.11),Vector2(-4.71,3.76),
-		Vector2(-4.38,3.87),Vector2(-5.63,4.99),Vector2(-3.59,3.92),
-		Vector2(-2.18,2.43),Vector2(-1.59,-0.16),Vector2(-2.54,1.08),
-		Vector2(-2.33,-0.23),Vector2(3.29,-0.53)]
-	p.hud.view.showing = false
-	world.hero.doors.bedroom.set_angle_instant(90)
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	var reachable := _reachable()
-	var count := 0
-	for node in world.get_children():
-		if not node is EvidenceMarker: continue
-		var mark := node as EvidenceMarker
-		var pos: Vector2 = poses[mark.number-1]
-		_place(Vector3(pos.x,0.52,pos.y),0,0)
-		await get_tree().create_timer(0.20).timeout
-		var aim := mark.global_position + Vector3.UP*0.067 - p.cam.global_position
-		p.set_look(rad_to_deg(atan2(-aim.x,-aim.z)),rad_to_deg(asin(aim.normalized().y)))
-		await get_tree().create_timer(0.17).timeout
-		var nearest := 9.0
-		for tile: Vector2i in reachable:
-			nearest = minf(nearest, (Vector2(tile)*0.1).distance_to(Vector2(p.position.x,p.position.z)))
-		_expect(nearest <= 0.18, "reachable stance %02d  %.2fm" % [mark.number,nearest])
-		var hit: bool = p._target == mark and p.is_on_floor()
-		_expect(hit, "evidence %02d at %s" % [mark.number,p.global_position])
-		if hit:
-			_key(KEY_E)
-			count += 1
-			await RenderingServer.frame_post_draw
-			await get_tree().process_frame
-		else:
-			await _shot("check-%02d" % mark.number,0.1)
-	_expect(count == 11 and p.hud.view.photos.size() == 11,"all 11 markers photographed")
-	p.hud.view.showing = true
-	p.hud.view.active = 2
-	_key(KEY_TAB)
-	await _shot("16-index",0.3)
-	_key(KEY_TAB)
-	_place(Vector3(-3.62,0.52,5.19),-23,-54)
-	p.focal_mm = 82
-	Input.action_press("crouch")
-	Game.opts["zoom"] = "1"
-	p.hud.view.showing = false
-	await _shot("17-macro",0.8)
-	Game.opts.erase("zoom")
-	Input.action_release("crouch")
-
-
-# 从玄关按 10 厘米网格，以玩家同尺寸的胶囊做连通性检查，排除困在家具里的取景点。
-func _reachable() -> Dictionary:
-	var space := p.get_world_3d().direct_space_state
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = (p.get_child(0) as CollisionShape3D).shape
-	query.collision_mask = 1
-	var visited := {}
-	var valid := {}
-	var queue := [Vector2i(18,62)]
-	while not queue.is_empty():
-		var cell: Vector2i = queue.pop_back()
-		if visited.has(cell): continue
-		visited[cell] = true
-		if abs(cell.x) >= 69 or cell.y < -17 or cell.y >= 77: continue
-		query.transform = Transform3D(Basis.IDENTITY,Vector3(cell.x*0.1,1.42,cell.y*0.1))
-		if not space.intersect_shape(query,1).is_empty(): continue
-		valid[cell] = true
-		for dir in [Vector2i.UP,Vector2i.DOWN,Vector2i.RIGHT,Vector2i.LEFT]:
-			queue.append(cell + dir)
-	print("[navigation] reachable cells: ",valid.size())
-	return valid

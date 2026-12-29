@@ -119,7 +119,7 @@ func _tuft_mesh() -> ArrayMesh:
 
 func _blade_material() -> ShaderMaterial:
 	return Mats.shader_mat("res://shaders/grass_blades.gdshader", {
-		"period_yard": Game.reconstruction,
+		"period_yard": true,
 		"lawn_alb": Mats.tex(SCANS+"grass_ground_diff_2k.jpg"),
 		"green_alb": Mats.tex("res://assets/textures_acg/Grass004/Grass004_2K-JPG_Color.jpg"),
 		"leaf_colour": Mats.tex(SCANS+"Foliage008_1K-JPG_Color.jpg"),

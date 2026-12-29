@@ -1,6 +1,6 @@
 extends RefCounted
 ## 餐桌与橱柜在 tools/kitchen.mjs 中按米建模，按表面材质离线合批。
-## 餐布及台面标高为 1.310 m、1.400 m，分别承接 9、10 号证物牌。
+## 餐布及台面标高分别为 1.310 m、1.400 m。
 
 const SOURCE := "res://assets/kitchen/sources/"
 const OAK := "res://assets/kitchen/red_oak_veneer_"
@@ -57,7 +57,7 @@ func build(root: Node3D) -> void:
 	linen.set_shader_parameter("arm", Mats.tex(Mats.TEX % ["cotton_jersey", "cotton_jersey", "arm"]))
 	var towel := linen.duplicate() as ShaderMaterial
 	towel.set_shader_parameter("hanging", true)
-	linen.set_shader_parameter("period_table", Game.reconstruction)
+	linen.set_shader_parameter("period_table", true)
 	var counter := ShaderMaterial.new()
 	counter.shader = preload("res://shaders/kitchen_slab.gdshader")
 	counter.set_shader_parameter("pattern", Mats.tex(Mats.TEX % ["granite_tile", "granite_tile", "diff"]))
@@ -103,7 +103,7 @@ func build(root: Node3D) -> void:
 		for child in model.find_children("*", "MeshInstance3D", true, false):
 			var mesh := child as MeshInstance3D
 			var finish := String(mesh.name).trim_prefix(section + "_")
-			if Game.reconstruction and section == "supper":
+			if section == "supper":
 				# Remove the scripted 2017 bottle, wine, label and cutlery as one set.
 				# The table base and cork details share the walnut surface.
 				if finish not in ["oak", "walnut", "linen", "seams"]:
@@ -137,8 +137,7 @@ func build(root: Node3D) -> void:
 	Props.spawn(root, "dining_chair_02", Vector3(-4.85, 0.502, 2.05), Vector3(0, 180, 0))
 	Props.spawn(root, "dining_chair_02", Vector3(-3.65, 0.502, 2.35), Vector3(0, 140, 0))
 	Props.spawn(root, "cardboard_box_01", Vector3(-6.3, 0.502, 2.5), Vector3(0, 15, 0), 0.9)
-	if Game.reconstruction:
-		await preload("res://scripts/world/kitchen_period.gd").new().build(root)
+	await preload("res://scripts/world/kitchen_period.gd").new().build(root)
 
 
 func _table_base(part: MeshInstance3D) -> void:
@@ -176,4 +175,3 @@ func _collider(body: StaticBody3D, center: Vector3, size: Vector3) -> void:
 	collision.shape = box
 	collision.position = center
 	body.add_child(collision)
-

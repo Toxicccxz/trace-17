@@ -15,7 +15,6 @@ const KITCHEN := Color("afb8ae")
 const HALL := LIVING
 const BED := Color("8c9ca3")
 const BATH := Color("c6ccc8")
-const STUDY := Color("9ea590")
 # 内墙净尺寸，走廊两侧整面墙的分段接缝不应出现假阴影。
 const ROOMS := [
 	Rect2(-6.8, 3.12, 7.8, 4.68), Rect2(-6.8, -1.8, 7.8, 4.8),
@@ -31,7 +30,6 @@ const Exterior := preload("res://scripts/world/field_house.gd")
 const Mudroom := preload("res://scripts/world/helen_mudroom.gd")
 var exterior := Exterior.new()
 var doors := {}
-var period := false
 
 
 static func op(s0: float, s1: float, y0: float, y1: float, kind := "win") -> Dictionary:
@@ -44,25 +42,19 @@ func build(root: Node3D, kit_: HouseKit, include_doors := true) -> void:
 	kit.drywall = _plaster("beige_wall_001")
 	kit.roof = Exterior.roof()
 	kit.foundation = exterior.stone
-	kit.brick = Exterior.surface("brick_wall_006",2.44,Color(.95,.84,.72))
-	if period: kit.brick = preload("res://scripts/world/helen_bay.gd").masonry()
+	kit.brick = preload("res://scripts/world/helen_bay.gd").masonry()
 	_walls()
 	_registers()
 	_floors_ceiling()
-	if period:
-		preload("res://scripts/world/helen_bay.gd").new().build(root,kit)
-		preload("res://scripts/world/helen_patio.gd").new().build(root,kit)
-		preload("res://scripts/world/helen_lane.gd").new().build(root,kit)
-	else:
-		_back_steps()
+	preload("res://scripts/world/helen_bay.gd").new().build(root,kit)
+	preload("res://scripts/world/helen_patio.gd").new().build(root,kit)
+	preload("res://scripts/world/helen_lane.gd").new().build(root,kit)
 	preload("res://scripts/world/helen_exterior.gd").new().build(root,kit)
-	preload("res://scripts/world/helen_levels.gd").new().build(root,kit,period)
-	preload("res://scripts/world/helen_garage.gd").new().build(root,kit,period)
-	preload("res://scripts/world/helen_lower.gd").new().build(root,kit,period)
-	preload("res://scripts/world/helen_upper.gd").new().build(root,kit,period)
+	preload("res://scripts/world/helen_levels.gd").new().build(root,kit)
+	preload("res://scripts/world/helen_garage.gd").new().build(root,kit)
+	preload("res://scripts/world/helen_lower.gd").new().build(root,kit)
+	preload("res://scripts/world/helen_upper.gd").new().build(root,kit)
 	_entry_finish(root)
-	if kit.b.has_meta("ramp"):
-		root.add_child(kit.b.get_meta("ramp"))
 	if include_doors: build_doors(root)
 
 
@@ -166,24 +158,21 @@ func _walls() -> void:
 	# 外墙（pos = 室外）
 	# 原正立面改为车库与主体之间的隔墙，玄关通向中廊。
 	var plaster := Mats.pbr("beige_wall_001",2.2,Color("dbcfb9"))
-	var cuts := [op(7.92,9.20,Y0,2.76,"arch")]
-	if period:
-		# The front parlour opens onto the family room, alongside the garage passage.
-		cuts = [op(9.43,10.83,Y0,2.66,"arch")]
-		for sign_ in [-1.,1.]:
-			kit.inner_casing(Vector3(3.33,1.58,7.9),Vector3.RIGHT,Vector3.BACK*sign_,1.4,2.16,.2)
+	# The front parlour opens onto the family room, alongside the garage passage.
+	var cuts := [op(9.43,10.83,Y0,2.66,"arch")]
+	for sign_ in [-1.,1.]:
+		kit.inner_casing(Vector3(3.33,1.58,7.9),Vector3.RIGHT,Vector3.BACK*sign_,1.4,2.16,.2)
 	# Stop interior walls at the underside of the 100 mm upper deck.
 	kit.wall(Vector2(-6.8,7.9),Vector2(6.8,7.9),Y0,TOP-.10,.2,
 		cuts,[plaster,Color.WHITE,false,true],
 		[plaster,Color.WHITE,false,true],kit.enamel)
-	if not period: kit.inner_casing(Vector3(1.76,1.63,8.),Vector3.RIGHT,Vector3.BACK,1.28,2.26,.002)
 	_seg_wall(Vector2(7.0, -1.9), Vector2(-7.0, -1.9), EXT_T, Y0, TOP,
 			[[4.54, BED], [5.94, HALL], [14.0, KITCHEN]],
-			[op(1.4, 3.2, wy0, wy1), op(6.19,9.19,Y0,2.82,"bay") if period else op(8.0, 8.9, Y0, dh, "door"), op(10.4, 11.6, 1.55, wy1)], true)
+			[op(1.4, 3.2, wy0, wy1), op(6.19,9.19,Y0,2.82,"bay"), op(10.4, 11.6, 1.55, wy1)], true)
 	_seg_wall(Vector2(-6.9, -1.8), Vector2(-6.9, 7.8), EXT_T, Y0, TOP,
 			[[4.86, KITCHEN], [9.6, LIVING]], [op(1.4, 2.8, wy0, wy1),op(7.5,8.92,wy0,wy1)], true)
 	_seg_wall(Vector2(6.9, 7.8), Vector2(6.9, -1.8), EXT_T, Y0, TOP,
-			[[4.26, LIVING if period else STUDY], [6.26, BATH], [9.6, BED]],
+			[[4.26, LIVING], [6.26, BATH], [9.6, BED]],
 			[op(1.4, 2.6, wy0, wy1), op(4.9, 5.6, 1.85, 2.55), op(7.0, 8.4, wy0, wy1)], true)
 	# 内墙
 	_seg_wall(Vector2(-6.8, 3.06), Vector2(1.0, 3.06), INT_T, FL, CEIL,
@@ -192,9 +181,9 @@ func _walls() -> void:
 			[[4.86, KITCHEN, HALL], [9.6, LIVING, HALL]],
 			[op(1.8, 2.7, FL, dh, "arch"), op(5.4, 9.18, FL, 2.70, "arch")], false)
 	_seg_wall(Vector2(2.46, -1.8), Vector2(2.46, 7.8), INT_T, FL, CEIL,
-			[[3.34, HALL, BED], [5.34, HALL, BATH], [9.6, HALL, LIVING if period else STUDY]],
-			[op(1.2, 2.06, FL, dh, "door"), op(3.9, 4.66, FL, dh, "door"), op(6.8, 7.66, FL, dh, "arch" if period else "door")], false)
-	_seg_wall(Vector2(2.52, 3.54), Vector2(6.8, 3.54), INT_T, FL, CEIL, [[4.28, LIVING if period else STUDY, BATH]], [], false)
+			[[3.34, HALL, BED], [5.34, HALL, BATH], [9.6, HALL, LIVING]],
+			[op(1.2, 2.06, FL, dh, "door"), op(3.9, 4.66, FL, dh, "door"), op(6.8, 7.66, FL, dh, "arch")], false)
+	_seg_wall(Vector2(2.52, 3.54), Vector2(6.8, 3.54), INT_T, FL, CEIL, [[4.28, LIVING, BATH]], [], false)
 	_seg_wall(Vector2(2.52, 1.54), Vector2(6.8, 1.54), INT_T, FL, CEIL, [[4.28, BATH, BED]], [], false)
 
 
@@ -233,7 +222,6 @@ func _floors_ceiling() -> void:
 	var wood := Mats.pbr("wood_floor", 1.7, Color(0.92, 0.86, 0.8), {"rough": 0.8})
 	var tile := Mats.pbr("floor_tiles_08", 2.9, Color(0.79, 0.80, 0.83), {"rough": 0.76, "normal": 0.63})
 	var bath_tile := Mats.pbr("marble_tiles_02", 1.8, Color(1.1, 1.1, 1.1), {"rough": 0.6})
-	var carpet := Mats.pbr("dirty_carpet", 0.6, Color(1.15, 1.08, 1.0))
 	var ceiling := _plaster("ceiling_interior", true)
 	var up := Vector3.UP
 	b.quad(wood, Vector3(-6.8, FL, -1.8), Vector3(6.8, FL, -1.8), Vector3(6.8, FL, 7.8), Vector3(-6.8, FL, 7.8), up)
@@ -241,7 +229,6 @@ func _floors_ceiling() -> void:
 	var y := FL + 0.002
 	b.quad(tile, Vector3(-6.8, y, -1.8), Vector3(1.0, y, -1.8), Vector3(1.0, y, 3.0), Vector3(-6.8, y, 3.0), up)
 	b.quad(bath_tile, Vector3(2.52, y, 1.6), Vector3(6.8, y, 1.6), Vector3(6.8, y, 3.48), Vector3(2.52, y, 3.48), up)
-	if not period: b.quad(carpet, Vector3(2.52, y, 3.6), Vector3(6.8, y, 3.6), Vector3(6.8, y, 7.8), Vector3(2.52, y, 7.8), up)
 	for room: Rect2 in ROOMS:
 		var r := room.grow(0.008)
 		b.quad(ceiling, Vector3(r.position.x, CEIL, r.position.y), Vector3(r.end.x, CEIL, r.position.y),
@@ -256,20 +243,6 @@ func _floors_ceiling() -> void:
 
 
 # ------------------------------------------------------------------ 屋顶、门廊、外部细节
-
-func _back_steps() -> void:
-	var ramp_root := StaticBody3D.new()
-	ramp_root.name = "BackSteps"
-	# 后门也保留连续的返回路径，避免从平台走下后只能绕回前门。
-	var back := CollisionShape3D.new()
-	var wedge := BoxShape3D.new()
-	wedge.size = Vector3(1.37,0.045,Vector2(0.87,0.54).length())
-	back.shape = wedge
-	back.position = Vector3(-1.45,0.214,-3.30)
-	back.rotation.x = -atan2(0.54,0.87)
-	ramp_root.add_child(back)
-	kit.b.set_meta("ramp", ramp_root)
-
 
 func _entry_finish(root: Node3D) -> void:
 	var m := MeshBuilder.new()
@@ -300,7 +273,7 @@ func _entry_finish(root: Node3D) -> void:
 
 # ------------------------------------------------------------------ 门
 
-func build_doors(root: Node3D, reconstruction := false) -> void:
+func build_doors(root: Node3D) -> void:
 	var specs := [
 		["front", Vector3(1.465, FL, 13.787), 0.0, 0.93, Color("eeeae1"), "entry", false, 0.0],
 		["secondary", Vector3(3.335, FL, 13.787), 180.0, 0.93, Color("eeeae1"), "entry", false, 0.0],
@@ -308,19 +281,16 @@ func build_doors(root: Node3D, reconstruction := false) -> void:
 		["back", Vector3(-1.01, FL+.012, -1.793), 180.0, 0.88, Color(0.85, 0.84, 0.8), "half_lite", true, 26.0],
 		["bedroom", Vector3(2.526, FL+.012, -0.59), -90.0, 0.84, Color(0.88, 0.87, 0.84), "six_panel", false, 0.0],
 		["bath", Vector3(2.526, FL+.012, 2.11), -90.0, 0.74, Color(0.88, 0.87, 0.84), "six_panel", false, 0.0],
-		["study", Vector3(2.526, FL+.012, 5.01), -90.0, 0.84, Color(0.88, 0.87, 0.84), "six_panel", false, 62.0],
+		["motor",Mudroom.MOTOR_HINGE,0.,Mudroom.MOTOR_WIDTH,Color("e5e4db"),"six_panel",false,0.0],
 	]
-	if reconstruction:
-		specs.append(["motor",Mudroom.MOTOR_HINGE,0.,Mudroom.MOTOR_WIDTH,Color("e5e4db"),"six_panel",false,0.0])
 	for s in specs:
-		if reconstruction and s[0] == "study": continue
 		var d: Door
-		if reconstruction and s[0]=="back":
+		if s[0]=="back":
 			d=preload("res://scripts/interact/helen_slider.gd").new()
 			s=["back",Vector3(-2.075,.554,-2.94),0.,.943,Color.WHITE,"slider",false,0.]
 		else:
 			d=Door.new()
-		if reconstruction and s[0]=="garage":
+		if s[0]=="garage":
 			s[1]=Vector3(.584,FL+.015,8.455)
 			s[2]=-90.
 			d.open_deg=-89.
@@ -329,16 +299,15 @@ func build_doors(root: Node3D, reconstruction := false) -> void:
 		d.height = 2.04
 		d.base_yaw_deg = s[2]
 		d.position = s[1]
-		if reconstruction and s[0] == "back":
+		if s[0] == "back":
 			d.height = 2.003
 		d.build(s[4], s[5], s[6])
-		if reconstruction and s[0]=="garage":
+		if s[0]=="garage":
 			d.label_open="打开过道门"
 			d.label_close="关上过道门"
 		if s[0]=="motor":
 			d.open_deg=-90.
 			Mudroom.dress(d)
-		if s[0]=="motor" or (s[0]=="garage" and not reconstruction):
 			d.label_open = "打开车库内门"
 			d.label_close = "关上车库内门"
 		if s[7] != 0.0:

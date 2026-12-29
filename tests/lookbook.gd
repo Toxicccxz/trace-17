@@ -110,24 +110,13 @@ func _run() -> void:
 	world.hud.visible = false
 	var picks := str(Game.opts.get("lookbook","")).split(",")
 	var frames := FRAMES.duplicate()
-	if not Game.reconstruction:
-		# The old stairwell and the garage have a different floor plan.
-		frames.merge({
-			"garage": [-1.91,.072,12.63,53,-10],
-			"foyer": [2.08,.5,13.1,-18,-7],
-			"stairs": [2.1,.5,12.87,-43,2],
-			"landing": [4.36,3.2,7.24,85,-7],
-			"master": [-.59,3.2,1.16,115,-10],
-			"upstairs": [.10,3.2,12.02,63,-10],
-			"lower": [5.88,-2.2,6.7,24,-12]
-		}, true)
 	for key in ["alley","carentry","baygarden"]:
 		frames[key+"_torch"]=FRAMES[key]
 	for title in frames:
 		if picks.size() > 0 and picks[0] in frames and not title in picks: continue
 		var f: Array = frames[title]
 		var switches := {"passage_lit":"LandingSwitch","office_lit":"StudySwitch","rear_lit":"BackSwitch","sports":"BackSwitch","studywide":"StudySwitch"}
-		var plate: Node = world.find_child(switches[title],true,false) if Game.reconstruction and title in switches else null
+		var plate: Node = world.find_child(switches[title],true,false) if title in switches else null
 		if plate: plate.interact(p)
 		p.set_physics_process(f.size()<6)
 		p.head.position=Vector3.UP*(f[5] if f.size()>5 else Player.EYE)

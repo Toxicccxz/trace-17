@@ -43,7 +43,6 @@ const VIEWS := {
 	"lower": [Vector3(5.88,-2.2,6.7),24.,-12.],
 	"laundry": [Vector3(3.87,-2.2,9.0),160.,-12.],
 	"living": [Vector3(-1.08, 0.5, 6.16), 62.0, -14.0],
-	"blood": [Vector3(-1.85, 0.5, 5.0), 55.0, -38.0],
 	"kitchen": [Vector3(-3.6, 0.5, 6.2), 4.0, -10.0],
 	"kitchen2": [Vector3(-5.6, 0.5, 2.6), -125.0, -14.0],
 	"hall": [Vector3(1.75, 0.5, 7.2), 0.0, -6.0],
@@ -59,7 +58,7 @@ const VIEWS := {
 
 
 func _physics_process(_d: float) -> void:
-	# 高空时雾很淡（能看清整片街区），接近地面时恢复黄昏的薄雾
+	# 高空时雾很淡（能看清整片街区），接近地面时恢复薄雾
 	var cam := get_viewport().get_camera_3d()
 	if cam and env:
 		var alt := cam.global_position.y
@@ -72,23 +71,41 @@ func _physics_process(_d: float) -> void:
 			indoor = smoothstep(-.3,.62,edge) * (1.0-smoothstep(5.80,6.2,eye.y))
 			# Meter off the window side of the room. Reserve headroom for the
 			# lit fabric and glazed surfaces without dimming the street.
-			_lens.auto_exposure_scale = _meter * (lerpf(.69,.89,indoor) if Game.reconstruction else lerpf(1.0,.74,indoor))
+			_lens.auto_exposure_scale = _meter * lerpf(.69,.89,indoor)
 			env.ssao_intensity = lerpf(1.5,2.28,indoor)
 			env.sdfgi_energy = lerpf(.83,.71,indoor)
+			if not env.sdfgi_enabled: _indirect_fill(indoor,alt)
 		var aerial := smoothstep(2.2,19.,alt)
 		if player and not player.enabled:
-			# Retain the low sun, but expose for the roofs before tilting up
-			# towards the much brighter sky at the fence.
-			_lens.auto_exposure_scale = _meter * (lerpf(.69,.97,aerial) if Game.reconstruction else lerpf(1.,.62,aerial))
+			# Expose for the roofs before tilting up towards the brighter sky.
+			_lens.auto_exposure_scale = _meter * lerpf(.69,.97,aerial)
 		env.adjustment_contrast = lerpf(1.062,1.127,aerial)
 		sun.directional_shadow_max_distance = clampf(alt*1.87+33.,55.,340.)
 		env.fog_density = lerpf(.0012,.00065,aerial)
 		env.volumetric_fog_density = lerpf(.004,.00052,aerial)*(1.-.65*indoor)
 
 
-# Right-click photographs keep the measured surface and the whole evidence
-# marker in focus. Never change the interaction ray's length or focus through
-# glass on distant scenery when the crosshair has no matching collider.
+# Without SDFGI the rooms lose the warm light that comes back off walls and
+# floors, and gain bluish sky light through the roof. Trade one for the other.
+# Levels are matched to the SDFGI pictures, lower upstairs where lamps are off.
+func _indirect_fill(indoor: float, alt: float) -> void:
+	var level := lerpf(.022,.0145,smoothstep(3.1,4.2,alt)) / .9
+	env.ambient_light_color = Color(level,level*.80,level*.57).linear_to_srgb()
+	env.ambient_light_sky_contribution = 1.-.9*indoor
+
+
+# In Godot 4.8 SDFGI on Vulkan sometimes submits a frame that never completes.
+# The game freezes and Windows may reset the graphics driver, most often in the
+# back yard. Same fault as github.com/godotengine/godot/issues/126699.
+# Run with --sdfgi to test a newer engine.
+func _sdfgi_allowed() -> bool:
+	if Game.opts.has("nosdfgi"): return false
+	return Game.opts.has("sdfgi") or RenderingServer.get_current_rendering_driver_name() != "vulkan"
+
+
+# Right-click photographs keep the measured surface in focus. Never change the
+# interaction ray's length or focus through glass on distant scenery when the
+# crosshair has no matching collider.
 func _focus_lens(delta: float) -> void:
 	var ray := player.ray
 	var active := player.zooming and not _performance and ray.is_colliding()
@@ -134,18 +151,16 @@ func _ready() -> void:
 	# interactions and room lights are always constructed per game.
 	var kit: HouseKit
 	hero = HeroHouse.new()
-	hero.period = Game.reconstruction
-	var arrival := Game.arrival_path()
-	if not Game.opts.has("bake") and not Game.opts.has("rebuild") and ResourceLoader.exists(arrival):
-		add_child((load(arrival) as PackedScene).instantiate())
-		hero.build_doors(self, Game.reconstruction)
+	if not Game.opts.has("bake") and not Game.opts.has("rebuild") and ResourceLoader.exists(Game.HOUSE_SCENE):
+		add_child((load(Game.HOUSE_SCENE) as PackedScene).instantiate())
+		hero.build_doors(self)
 	else:
 		var hb := MeshBuilder.new()
 		hb.bevel = .006
 		var hg := MeshBuilder.new()
 		kit = HouseKit.new(hb, hg)
 		hero.build(self, kit, false)
-		hero.build_doors(self, Game.reconstruction)
+		hero.build_doors(self)
 		hb.commit(self, "HeroHouse", true)
 		hg.commit(self, "HeroGlass", false).layers = 8
 	_stamp("house")
@@ -208,20 +223,26 @@ func _district(kit: HouseKit, cache_path: String) -> void:
 
 
 func _finish_build(t0: int, warm: Camera3D, indirect: bool) -> void:
-	for vehicle in get_node("Birchwood").get_children():
+	var district := get_node("Birchwood") as Node3D
+	for vehicle in district.get_children():
 		if str(vehicle.name).begins_with("Cars") or vehicle.name == &"ParkedCars":
 			vehicle.queue_free()
-	await preload("res://scripts/world/landscape.gd").new().build(get_node("Birchwood"))
+	# The packed street already contains auto-generated names. New shrubs
+	# and tree batches can reuse those names and orphan the original nodes.
+	# Keep live planting under a fresh parent with the same local coordinates.
+	var vegetation := Node3D.new()
+	vegetation.name = "LiveVegetation"
+	district.add_child(vegetation)
+	await preload("res://scripts/world/landscape.gd").new().build(district, vegetation)
 	_stamp("plants")
-	await preload("res://scripts/world/season.gd").new().build(self)
-	get_node("Birchwood").position.z = 6.0
+	await preload("res://scripts/world/season.gd").new().build(self, vegetation)
+	district.position.z = 6.0
 	_stamp("grass")
 	if staging: await get_tree().process_frame
 	# 现场
 	var scene := CrimeScene.new()
 	await scene.build(self, hud)
-	if Game.reconstruction:
-		_night_lighting()
+	_night_lighting()
 	_prepare_storeys()
 	_stamp("scene")
 	if warm:
@@ -319,12 +340,9 @@ func _prepare_storeys() -> void:
 			lamp.shadow_caster_mask &= 1|MOTOR
 		else:
 			lamp.shadow_caster_mask &= ~(UPPER|LOWER|MOTOR)
-	var slabs := [[-6.74,3.50,-1.76,13.74,3.13],[3.50,6.74,-1.76,8.69,3.13],
-			[.88,5.15,-1.72,13.70,.38],[5.15,6.68,-1.72,8.68,.38],[-6.7,6.7,-1.72,13.73,5.84]]
-	if Game.reconstruction:
-		slabs = [[-6.74,1.,-1.76,13.74,3.13],[1.,6.74,-1.76,9.39,3.13],
-			[2.32,6.74,9.39,13.74,3.13],[.88,6.7,-1.72,9.04,.38],
-			[2.35,6.7,9.04,13.7,.38],[-6.7,6.7,-1.72,13.73,5.84]]
+	var slabs := [[-6.74,1.,-1.76,13.74,3.13],[1.,6.74,-1.76,9.39,3.13],
+		[2.32,6.74,9.39,13.74,3.13],[.88,6.7,-1.72,9.04,.38],
+		[2.35,6.7,9.04,13.7,.38],[-6.7,6.7,-1.72,13.73,5.84]]
 	for slab in slabs:
 		var occ := OccluderInstance3D.new()
 		var box := BoxOccluder3D.new()
@@ -340,7 +358,7 @@ func _zone(eye:Vector3) -> void:
 	var garage := internal and eye.z>7.78 and eye.x<.84
 	var cellar := eye.y<1.1 or (internal and near_stairs and eye.y<2.84)
 	var garage_door := hero.doors.garage as Door
-	var see_garage := garage or (Game.reconstruction and eye.z>7.8 and eye.z<13.85 and eye.x>-.2 and eye.x<1.35) or garage_door.is_open or absf(garage_door._angle)>.1
+	var see_garage := garage or (eye.z>7.8 and eye.z<13.85 and eye.x>-.2 and eye.x<1.35) or garage_door.is_open or absf(garage_door._angle)>.1
 	var up := eye.y>2.59 or not internal or near_stairs
 	var mode := int(see_garage)+2*int(cellar)+4*int(up)
 	if _floor_mode==mode: return
@@ -356,7 +374,7 @@ func _stamp(section: String) -> void:
 		print("[build] ", section, " at ",Time.get_ticks_msec())
 
 
-## 傍晚斜阳（约 16:45）：HDRI 天空中的太阳高度 9.3°，方向光与之精确对齐。
+## 夜空沿用暮色 HDRI 的云层形状，由 hdri_sky.gdshader 压暗。
 const HDRI := "res://assets/hdri/evening_road_01_puresky_4k.hdr"
 const HDRI_SUN_AZ := 38.84    # 全景图中太阳的方位角
 const HDRI_SUN_EL := 9.3      # 太阳高度角
@@ -375,8 +393,7 @@ func _build_env() -> void:
 	sky_mat.shader = load("res://shaders/hdri_sky.gdshader")
 	sky_mat.set_shader_parameter("pano", load(HDRI))
 	sky_mat.set_shader_parameter("energy", float(Game.opts.get("skyenergy", "1.34")))
-	if Game.reconstruction:
-		sky_mat.set_shader_parameter("night",true)
+	sky_mat.set_shader_parameter("night",true)
 	sky_mat.set_shader_parameter("yaw", yaw)
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
@@ -400,7 +417,7 @@ func _build_env() -> void:
 	env.ssr_fade_in = 0.15
 	env.ssr_fade_out = 2.0
 	env.ssr_depth_tolerance = 0.25
-	env.sdfgi_enabled = true
+	env.sdfgi_enabled = _sdfgi_allowed()
 	env.sdfgi_use_occlusion = true
 	env.sdfgi_cascades = 4
 	env.sdfgi_min_cell_size = 0.105
@@ -435,8 +452,6 @@ func _build_env() -> void:
 	env.adjustment_contrast = 1.062
 	env.adjustment_saturation = 0.96
 	# 调试开关
-	if Game.opts.has("nosdfgi"):
-		env.sdfgi_enabled = false
 	if Game.opts.has("nossil"):
 		env.ssil_enabled = false
 	if Game.opts.has("nossr"):
@@ -480,21 +495,20 @@ func _build_env() -> void:
 	sun.directional_shadow_blend_splits = true
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	sun.light_volumetric_fog_energy = 1.0
-	if Game.reconstruction:
-		# City skyglow outside, practical lights and their indirect bounce inside.
-		# Limit gain to keep a dark street from metering like a late afternoon.
-		sun.light_color = Color("afc8ee")
-		sun.light_energy = .078
-		sun.basis = Basis.looking_at(Vector3(.56,-.53,-.65).normalized(),Vector3.UP)
-		sun.light_volumetric_fog_energy = .2
-		env.fog_light_color = Color("546687")
-		env.fog_light_energy = .068
-		env.fog_sun_scatter = .04
-		env.glow_intensity = .23
-		env.adjustment_saturation = .89
-		ca.auto_exposure_speed = 1.94
-		ca.auto_exposure_max_sensitivity = 615.
-		_meter = .278
+	# City skyglow outside, practical lights and their indirect bounce inside.
+	# Limit gain to keep a dark street from metering like a late afternoon.
+	sun.light_color = Color("afc8ee")
+	sun.light_energy = .078
+	sun.basis = Basis.looking_at(Vector3(.56,-.53,-.65).normalized(),Vector3.UP)
+	sun.light_volumetric_fog_energy = .2
+	env.fog_light_color = Color("546687")
+	env.fog_light_energy = .068
+	env.fog_sun_scatter = .04
+	env.glow_intensity = .23
+	env.adjustment_saturation = .89
+	ca.auto_exposure_speed = 1.94
+	ca.auto_exposure_max_sensitivity = 615.
+	_meter = .278
 	add_child(sun)
 
 
@@ -560,18 +574,17 @@ func _bounds() -> void:
 
 func view_pose(view: String) -> Array:
 	var v: Array = VIEWS[view]
-	if Game.reconstruction:
-		match view:
-			"garage": v=[Vector3(-.805,.072,13.166),60.,-10.]
-			"foyer": v=[Vector3(2.76,.5,13.08),-28.,-12.]
-			"lower": v=[Vector3(1.67,-2.20,6.76),-20.,-11.]
-			"living": v=[Vector3(3.15,.5,7.39),-55.,-15.]
-			"study": v=[Vector3(-3.14,3.2,10.44),153.,-14.]
-			"landing": v=[Vector3(4.93,3.2,9.51),125.,-12.]
-			"upstairs": v=[Vector3(.35,3.2,9.48),147.,-18.]
-			"backyard": v=[Vector3(-.724,.041,-10.021),-177.,-6.]
-			"master": v=[Vector3(-.626,3.2,1.225),116.,-14.]
-			"laundry": v=[Vector3(3.87,-2.2,9.06),173.,-9.]
+	match view:
+		"garage": v=[Vector3(-.805,.072,13.166),60.,-10.]
+		"foyer": v=[Vector3(2.76,.5,13.08),-28.,-12.]
+		"lower": v=[Vector3(1.67,-2.20,6.76),-20.,-11.]
+		"living": v=[Vector3(3.15,.5,7.39),-55.,-15.]
+		"study": v=[Vector3(-3.14,3.2,10.44),153.,-14.]
+		"landing": v=[Vector3(4.93,3.2,9.51),125.,-12.]
+		"upstairs": v=[Vector3(.35,3.2,9.48),147.,-18.]
+		"backyard": v=[Vector3(-.724,.041,-10.021),-177.,-6.]
+		"master": v=[Vector3(-.626,3.2,1.225),116.,-14.]
+		"laundry": v=[Vector3(3.87,-2.2,9.06),173.,-9.]
 	return v
 
 
@@ -689,10 +702,10 @@ func _set_performance(on: bool) -> void:
 		vp.use_taa = true
 	env.ssil_enabled = not on and not Game.opts.has("nossil")
 	env.ssr_enabled = not on and not Game.opts.has("nossr")
-	env.sdfgi_enabled = not on and not Game.opts.has("nosdfgi")
+	env.sdfgi_enabled = not on and _sdfgi_allowed()
 	env.volumetric_fog_enabled = not on and not Game.opts.has("novfog")
 	env.ambient_light_energy = 0.53 if on else 1.0
-	# 没有 SDFGI 遮挡时，天空反射会穿过屋顶，把室内地板和血迹照得发白。
+	# 没有 SDFGI 遮挡时，天空反射会穿过屋顶，把室内地板照得发白。
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED if on else Environment.REFLECTION_SOURCE_SKY
 	if hud: hud.toast("流畅模式   /   F2 恢复原画质" if on else "已恢复原画质")
 

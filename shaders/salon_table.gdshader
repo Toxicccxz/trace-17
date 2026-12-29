@@ -13,8 +13,8 @@ void vertex(){
 		dot(delta.xz,vec2(sin(turn),cos(turn))));
 }
 
-// Static objects from evidence.glb and Reading. Preserve millimetre contact
-// where the shadow maps of the windows cannot resolve the paper and remote.
+// Contact below the notebook from reading_room.gd, which the shadow maps of
+// the windows cannot resolve.
 float footprint(vec2 p, vec2 extent, float yaw, float penumbra) {
 	vec2 d=abs(vec2(dot(p,vec2(cos(yaw),-sin(yaw))),dot(p,vec2(sin(yaw),cos(yaw)))))-extent;
 	float dist=length(max(d,vec2(0.)))+min(max(d.x,d.y),0.);
@@ -25,9 +25,7 @@ void fragment(){
 	vec3 arm=texture(response,UV).rgb;
 	float contact=0.;
 	if(local.y>.518) {
-		contact=.43*footprint(local.xz-vec2(.27,.166),vec2(.126,.1575),.15,.013);
-		contact+=.55*footprint(local.xz-vec2(-.26,-.13),vec2(.026,.089),-.18,.018);
-		contact+=.49*footprint(local.xz-vec2(-.488,.125),vec2(.089,.107),.34-turn,.018);
+		contact=.49*footprint(local.xz-vec2(-.488,.125),vec2(.089,.107),.34-turn,.018);
 	}
 	ALBEDO=wood*vec3(.56,.584,.675)*(1.-contact*.43);
 	NORMAL_MAP=texture(grain,UV).rgb;

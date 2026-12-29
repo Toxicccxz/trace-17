@@ -1,6 +1,6 @@
 extends CanvasLayer
-## 把编号牌、玩家镜头与相册放在同一组生命周期内。
-var total_evidence := 0
+## 把玩家镜头与相册放在同一组生命周期内。
+const ALBUM_SIZE := 12
 var view := preload("res://scripts/ui/field_view.gd").new()
 var sound := preload("res://scripts/world/field_audio.gd").new()
 
@@ -13,7 +13,7 @@ func _ready() -> void:
 
 func bind(player: Player) -> void:
 	view.player = player
-	view.total = total_evidence
+	view.total = ALBUM_SIZE
 	sound.setup(player)
 
 
@@ -29,18 +29,12 @@ func toast(msg: String, duration := 3.0) -> void:
 	view.toast(msg,duration)
 
 
-func show_evidence(num: int, title: String, body: String) -> void:
-	if view.saving or view.reviewing: return
-	sound.shutter()
-	view.take_photo(num,title,body)
-
-
 func play_caption() -> void:
 	view.caption_left = 6.8
 	view.help_left = 13.0
 
 # Caption the camera's room, not the object under the cursor. This lets the
-# photographer compose freely and keeps assumptions separate from evidence.
+# photographer compose freely and keeps assumptions separate from sources.
 func record_room(p: Vector3) -> void:
 	if view.saving or view.reviewing: return
 	var title := "临街立面"
@@ -98,8 +92,9 @@ func record_room(p: Vector3) -> void:
 		else:
 			title = "一楼"
 			context = "此处连接餐厨、起居与侧室。通道宽度和房间用途未经原图纸验证。"
-	if view.photos.size() == total_evidence:
-		for i in range(1, total_evidence):
+	if view.photos.size() == ALBUM_SIZE:
+		for i in range(1, ALBUM_SIZE):
 			view.photos[i] = view.photos[i+1]
-		view.photos.erase(total_evidence)
-	show_evidence(view.photos.size()+1, title, context)
+		view.photos.erase(ALBUM_SIZE)
+	sound.shutter()
+	view.take_photo(view.photos.size()+1, title, context)
