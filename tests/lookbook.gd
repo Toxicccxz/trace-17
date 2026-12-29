@@ -58,7 +58,7 @@ const FRAMES := {
 	"television": [3.18,.5,5.51,-99,-12,1.29,46],
 	"lower": [1.59,-2.2,6.49,-23,-12],
 	"laundry": [3.87,-2.2,9,160,-12],
-	"sofa": [-5.89,0.51,4.56,-105,-20],
+	"sofa": [-5.66,0.51,4.56,-105,-20],
 	"coffee": [-3.55,0.51,3.57,153,-28],
 	"upholstery": [-3.72,0.51,4.41,-135,-36],
 	"counter": [-2.59,0.51,1.01,38,-14],
@@ -79,10 +79,10 @@ const FRAMES := {
 	"east": [8.2,0,23.7,-100,6],
 	"table": [-2.94,0.51,2.6,44,-26],
 	"bed": [3.1,0.51,-0.19,-90,-17],
-	"living": [-0.85,0.51,6.45,62,-16],
+	"living": [-1.08,0.51,6.16,62,-16],
 	"front": [1.93,0,24,0,9.5],
 	"galley": [-3.25,0.51,4.25,9,-10],
-	"study": [3.0,0.51,7.4,-48,-12],
+	"study": [3.55,0.51,7.21,-48,-12],
 	"porch": [1.95,0.5,15.62,-20,-5],
 	"curb": [-9.6,0,22.55,126,-4],
 	"driveway": [-0.67,0,21.73,43,-8],
@@ -110,6 +110,17 @@ func _run() -> void:
 	world.hud.visible = false
 	var picks := str(Game.opts.get("lookbook","")).split(",")
 	var frames := FRAMES.duplicate()
+	if not Game.reconstruction:
+		# The old stairwell and the garage have a different floor plan.
+		frames.merge({
+			"garage": [-1.91,.072,12.63,53,-10],
+			"foyer": [2.08,.5,13.1,-18,-7],
+			"stairs": [2.1,.5,12.87,-43,2],
+			"landing": [4.36,3.2,7.24,85,-7],
+			"master": [-.59,3.2,1.16,115,-10],
+			"upstairs": [.10,3.2,12.02,63,-10],
+			"lower": [5.88,-2.2,6.7,24,-12]
+		}, true)
 	for key in ["alley","carentry","baygarden"]:
 		frames[key+"_torch"]=FRAMES[key]
 	for title in frames:

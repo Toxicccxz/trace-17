@@ -1,6 +1,5 @@
 extends RefCounted
-## Two seat upholstery and a separate woven throw. Keep the original sofa's
-## navigation footprint. Only the edge of the fringe projects behind it.
+## Match the solid shell to the imported model scale; the soft fringe can drape outside.
 const MODEL := preload("res://assets/upholstery/loveseat.glb")
 const CLOTH := preload("res://shaders/sofa_fabric.gdshader")
 const DIR := "res://assets/upholstery/"
@@ -19,17 +18,15 @@ func build(root: Node3D, long_seat := false, opposite := false) -> void:
 		body.name = "Companion"
 		body.position = Vector3(5.24,.5,7.21)
 		body.rotation_degrees.y = 180
-	var bounds := BoxShape3D.new()
-	bounds.size = Vector3(1.57147,.79652,.65801)
-	if long_seat: bounds.size.x *= 1.31
-	var cs := CollisionShape3D.new()
-	cs.position.y = .39826
-	cs.shape = bounds
-	body.add_child(cs)
 	var model := MODEL.instantiate() as Node3D
-	# Cushions overhang the existing collider slightly. Seat height 43 cm.
 	model.scale = Vector3(1.06,1.063,1.135)
 	if long_seat: model.scale.x *= 1.31
+	var bounds := BoxShape3D.new()
+	bounds.size = Vector3(1.568,.732,.646) * model.scale
+	var cs := CollisionShape3D.new()
+	cs.position.y = bounds.size.y*.5
+	cs.shape = bounds
+	body.add_child(cs)
 	body.add_child(model)
 	var throw := _fabric("wool_boucle","",Vector2(.315,.39),true)
 	var tassels := Mats.solid(Color("b69b7d"),.94,0.0,{"double":true})

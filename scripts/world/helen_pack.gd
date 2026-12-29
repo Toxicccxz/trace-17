@@ -30,6 +30,16 @@ func build(home: Node3D) -> void:
 	_badge()
 	_straps()
 	b.commit(home,"Daypack")
+	var body := StaticBody3D.new()
+	body.name = "DaypackBounds"
+	body.transform = b.xf
+	var collider := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(.286,.38,.221)
+	collider.shape = shape
+	collider.position = Vector3(-.009,.192,-.025)
+	body.add_child(collider)
+	home.add_child(body)
 
 
 func _power(x: float, exponent: float) -> float:

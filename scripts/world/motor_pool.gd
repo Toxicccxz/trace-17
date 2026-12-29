@@ -21,7 +21,8 @@ func build(root: Node3D) -> void:
 		# A second vehicle is reported in the garage. Its make is a stand-in.
 		var garage := root.get_node_or_null("StaticArrival/GarageInterior") as Node3D
 		if not garage: garage = root.get_node("GarageInterior")
-		_park(garage, SEDAN, Vector3(-2.647,.072,11.20),90.,Color("777c80"),true)
+		# Leave the passenger mirror clear of the new mudroom partition.
+		_park(garage, SEDAN, Vector3(-2.748,.072,11.20),90.,Color("777c80"),true)
 	else:
 		_park(root, AUDI, Vector3(-5.05, DRIVE, 11.32), -88.3, Color("353941"))
 	_park(root, PATROL, Vector3(-14.5, ASPHALT, 19.85), 178.7, Color("22262b"))
@@ -115,14 +116,20 @@ func _park(root: Node3D, model: PackedScene, at: Vector3, yaw: float, paint: Col
 	if indoor:
 		contact.layers = 128
 		car.scale = Vector3(.88,.98,.96)
+	# Only these two cars are inside the walkable lot. Place the collider in
+	# unscaled parent space so the garage car's aspect ratio cannot distort it.
+	if indoor or (model == AUDI and absf(at.x) < 12.):
 		var body := StaticBody3D.new()
+		body.name = "GarageSedan" if indoor else "DrivewayCar"
+		body.position = at
+		body.rotation_degrees.y = yaw
 		var hit := CollisionShape3D.new()
 		var bounds := BoxShape3D.new()
-		bounds.size = Vector3(5.18,1.39,1.88)
+		bounds.size = Vector3(4.55,1.36,1.785) if indoor else Vector3(4.65,1.407,1.875)
 		hit.shape = bounds
-		hit.position.y = .704
+		hit.position.y = bounds.size.y * .5
 		body.add_child(hit)
-		car.add_child(body)
+		root.add_child(body)
 	root.add_child(car)
 
 

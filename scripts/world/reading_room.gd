@@ -20,11 +20,12 @@ func build(root: Node3D, period := false) -> void:
 	_row(-2.192, 1.776, [8, 75, 54, 2, 23, 15, 41, 13])
 	_stack(Vector3(-2.722, 2.164, 7.35), [69, 49, 37, 24, 79], .05)
 	_stack(Vector3(-2.506, 1.051, 6.674), [73, 74], .72, true)
-	# Re-mat the existing two frames, then hang prints on the two bare walls.
+	# Match the three frame backs in tools/build_interiors.mjs.
 	_frame(Vector3(-6.05,2.272,3.12),0,Vector2(.544,.75),11306,true)
-	if not period: _frame(Vector3(-6.8,2.035,6.674),90,Vector2(.593,.808),11322,true)
+	if not period: _frame(Vector3(-4.34,2.035,7.8),180,Vector2(.593,.808),11322,true)
 	_frame(Vector3(.28,1.957,7.8),180,Vector2(.544,.75),441104,true)
-	if not period: _frame(Vector3(.999,2.071,5.664),-90,Vector2(1.032,.73),11311)
+	# The arch to the hall occupies z=3.60..7.38. Hang this above the kitchen aisle.
+	if not period: _frame(Vector3(1.,2.071,1.968),-90,Vector2(1.032,.73),11311)
 	_frame(Vector3(4.01,2.068,1.479),180,Vector2(.693,.56),435883)
 	_frame(Vector3(5.968,2.044,1.479),180,Vector2(.808,.577),11227)
 	b.xf = Transform3D.IDENTITY

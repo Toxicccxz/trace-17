@@ -21,12 +21,27 @@ var stripe := Mats.pbr("cotton_jersey",.196,Color("8a5650"),{"normal":1.14,"roug
 func build(home: Node3D) -> void:
 	b.collide = false
 	b.xf = Transform3D(Basis(Y,-.57),Vector3(4.362,FLOOR,.908))
+	var body := StaticBody3D.new()
+	body.name = "SportsBounds"
+	home.add_child(body)
+	var bag := CollisionShape3D.new()
+	var barrel := BoxShape3D.new()
+	barrel.size = Vector3(LENGTH*2.,.263,.304)
+	bag.shape = barrel
+	bag.transform = b.xf.translated_local(Y*.133)
+	body.add_child(bag)
 	_barrel()
 	for s: float in [-1.,1.]:
 		_end(s)
 		_handle(s)
 	_zip()
 	b.xf = Transform3D(Basis(Y,.38)*Basis(X,-.44)*Basis(Z,.37),Vector3(4.183,FLOOR+R,1.237))
+	var ball := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = R
+	ball.shape = sphere
+	ball.position = b.xf.origin
+	body.add_child(ball)
 	_ball()
 	b.xf = Transform3D(Basis(Y,-.34),Vector3(4.593,FLOOR,1.463))
 	_towel()

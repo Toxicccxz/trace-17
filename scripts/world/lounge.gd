@@ -4,6 +4,9 @@ extends RefCounted
 
 const COFFEE := preload("res://assets/salon/WoodenTable_01_4k.gltf")
 const CONSOLE := preload("res://assets/lounge/stereo.glb")
+# Leave the hanging fabric and the edge of the window sill behind the cabinet.
+const STRAIGHT := Vector3(-6.25,.5,5.35)
+const ANGLED := Vector3(-5.88,.5,6.72)
 
 
 func build(root: Node3D) -> void:
@@ -15,7 +18,7 @@ func build(root: Node3D) -> void:
 	}
 	_place(root, COFFEE, finishes, Vector3(-4.55, 0.512, 5.55), 104, Vector3(1.57, 0.524, 0.79))
 	var archive := Game.reconstruction
-	_place(root, CONSOLE, finishes, Vector3(-6.0, .5, 6.72) if archive else Vector3(-6.45, 0.5, 5.35), 116 if archive else 90, Vector3(1.74, 0.95, 0.59))
+	_place(root, CONSOLE, finishes, ANGLED if archive else STRAIGHT, 116 if archive else 90, Vector3(1.74, 0.95, 0.59))
 	var side := Props.spawn(root,"side_table_01",Vector3(-2.55,.5,6.65),Vector3(0,8,0))
 	var patina := _finish("wood_table_worn", .92, Color(.75,.66,.58), .92)
 	patina.uv1_triplanar = true

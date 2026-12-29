@@ -74,6 +74,8 @@ func _fine_details() -> void:
 		for child in model.find_children("*", "MeshInstance3D", true, false):
 			var mesh := child as MeshInstance3D
 			var finish_name := String(mesh.name).trim_prefix(section + "_")
+			if Game.reconstruction and section == "private_rooms" and finish_name == "stereo_cord":
+				mesh.visible = false
 			if section == "curtains":
 				mesh.layers = DRAPERY
 			if finishes.has(finish_name):
@@ -102,36 +104,38 @@ func _fine_details() -> void:
 # ------------------------------------------------------------------ 客厅
 
 func _living_room() -> void:
-	preload("res://scripts/world/lounge.gd").new().build(root)
+	const Lounge := preload("res://scripts/world/lounge.gd")
+	Lounge.new().build(root)
+	var top: Vector3 = (Lounge.ANGLED if Game.reconstruction else Lounge.STRAIGHT) + Vector3.UP*.95
 	if Game.reconstruction:
 		preload("res://scripts/world/television_room.gd").new().build(root,bn)
 		# The informal TV room opens off the dining room. The west bay stays
 		# furnished as a separate sitting area alongside the kitchen.
 		preload("res://scripts/world/sofa.gd").new().build(root)
 		_prop("ArmChair_01",Vector3(-6.02,.5,4.31),Vector3(0,61,0),.975)
-		_prop("mantel_clock_01",Vector3(-5.85,1.45,6.94),Vector3(0,121,0),.86,[],false)
-		_prop("book_encyclopedia_set_01",Vector3(-6.146,1.45,6.31),Vector3(0,116,0),.91,[],false)
+		_prop("mantel_clock_01",top+Vector3(.15,0,.22),Vector3(0,121,0),.86,[],false)
+		_prop("book_encyclopedia_set_01",top+Vector3(-.146,0,-.41),Vector3(0,116,0),.91,[],false)
 	else:
-		_prop("Television_01", Vector3(-6.5, FL + 0.95, 5.35), Vector3(0, 90, 0), 1.0, [], false)
+		_prop("Television_01", top+Vector3(-.05, 0, 0), Vector3(0, 90, 0), 1.0, [], false)
 		# 电视雪花屏
 		var scr := MeshInstance3D.new()
 		var qm := QuadMesh.new()
 		qm.size = Vector2(0.4, 0.3)
 		scr.mesh = qm
 		scr.material_override = Mats.shader_mat("res://shaders/tv_static.gdshader")
-		scr.position = Vector3(-6.255, FL + 0.95 + 0.25, 5.35)
+		scr.position = top+Vector3(.195,.25,0)
 		scr.rotation_degrees = Vector3(0, 90, 0)
 		root.add_child(scr)
-		_prop("book_encyclopedia_set_01", Vector3(-6.43, FL + 0.95, 5.88), Vector3(0, 90, 0), 0.68, [], false)
-		_prop("mantel_clock_01", Vector3(-6.45, FL + 0.95, 4.85), Vector3(0, 77, 0), 0.5, [], false)
+		_prop("book_encyclopedia_set_01", top+Vector3(.02,0,.53), Vector3(0, 90, 0), 0.68, [], false)
+		_prop("mantel_clock_01", top+Vector3(0,0,-.5), Vector3(0, 77, 0), 0.5, [], false)
 		preload("res://scripts/world/sofa.gd").new().build(root)
 		# 翻倒的扶手椅（仰面倒地）
-		_prop("ArmChair_01", Vector3(-5.55, FL + 0.385, 7.05), Vector3(-90, 35, 0))
-		_prop("Ottoman_01", Vector3(-3.7, FL, 7.05), Vector3(0, 22, 0))
-		_floor_lamp_fallen(Vector3(-3.027, FL, 7.023), -66.0)
+		_prop("ArmChair_01", Vector3(-5.15, FL + 0.385, 7.49), Vector3(-90, 20, 0))
+		_prop("Ottoman_01", Vector3(-3.96, FL, 7.13), Vector3(0, 14, 0))
+		_floor_lamp_fallen(Vector3(-3.05, FL, 6.952), -66.0)
 	_prop("wooden_bookshelf_worn", Vector3(-2.42, FL, 7.47), Vector3(0, 180, 0))
 	_prop("book_encyclopedia_set_01", Vector3(-2.5, FL + 0.06, 7.45), Vector3(0, 180, 0), 1.0, [], false)
-	_prop("potted_plant_02", Vector3(-4.89 if Game.reconstruction else -6.3, FL, 7.35), Vector3(0, 30, 0), 0.9)
+	_prop("potted_plant_02", Vector3(-4.76 if Game.reconstruction else -6.22, FL, 7.35), Vector3.ZERO, 0.9)
 	var pendant := _prop("modern_ceiling_lamp_01", Vector3(-4.55, CEIL_Y - 0.57, 5.5), Vector3.ZERO, 0.6, [], false)
 	Props.set_shadows(pendant, false)
 	bn.cylinder(Mats.solid(Color(0.14, 0.13, 0.11), 0.5), Vector3(-4.55, 2.727, 5.5), 0.005, 0.27, 12)
@@ -249,9 +253,9 @@ func _study() -> void:
 	bn.cylinder(brass, Vector3(6.1, FL + 0.76, 3.8), 0.012, 0.42, 8)
 	bn.cylinder(Mats.solid(Color(0.15, 0.25, 0.18), 0.4, 0.2, {"double": true}), Vector3(6.1, FL + 1.1, 3.8), 0.12, 0.13, 20, Basis.IDENTITY, Color.WHITE, false, true, 0.06)
 	if Game.reconstruction: return
-	_prop("wooden_bookshelf_worn", Vector3(2.85, FL, 6.4), Vector3(0, 90, 0))
+	_prop("wooden_bookshelf_worn", Vector3(2.85, FL, 6.74), Vector3(0, 90, 0))
 	_prop("cardboard_box_01", Vector3(4.2, FL, 7.3), Vector3(0, -20, 0))
-	_prop("cardboard_box_01", Vector3(4.35, FL + 0.34, 7.25), Vector3(0, 5, 0), 0.9, [], false)
+	_prop("cardboard_box_01", Vector3(4.26, FL + 0.342, 7.25), Vector3(0, 5, 0), 0.9, [], false)
 
 
 # ------------------------------------------------------------------ 灯光
@@ -457,9 +461,39 @@ func _omni(p: Vector3, c: Color, e: float, r: float, shadow: bool, flicker := ""
 
 
 func _tripod_light(base: Vector3, target: Vector3, energy: float) -> void:
+	# Keep the real gaps between the folding legs, but don't let the
+	# camera pass through the lamp or the central post.
+	var rig := StaticBody3D.new()
+	rig.name = "PatioLamp" if base.z > 8. else "RoomLamp"
+	root.add_child(rig)
+	for i in 3:
+		var foot := Vector3.RIGHT.rotated(Vector3.UP,-TAU*i/3.-.3)
+		var start := base + foot*.431 + Vector3.UP*.016
+		var end := base + foot*.022 + Vector3.UP*1.15
+		var leg := CollisionShape3D.new()
+		var shaft := CapsuleShape3D.new()
+		shaft.radius = .019
+		shaft.height = start.distance_to(end) + .028
+		leg.shape = shaft
+		leg.position = (start+end)*.5
+		leg.quaternion = Quaternion(Vector3.UP,(end-start).normalized())
+		rig.add_child(leg)
 	var top := base + Vector3(0, 1.75, 0)
 	var dir := (target - top).normalized()
 	var basis := Basis.looking_at(dir, Vector3.UP)
+	var pole := CollisionShape3D.new()
+	var rod := CylinderShape3D.new()
+	rod.radius = .028
+	rod.height = 1.14
+	pole.shape = rod
+	pole.position = base + Vector3.UP*.99
+	rig.add_child(pole)
+	var light_box := CollisionShape3D.new()
+	var housing := BoxShape3D.new()
+	housing.size = Vector3(.48,.316,.154)
+	light_box.shape = housing
+	light_box.transform = Transform3D(basis,top-dir*.033)
+	rig.add_child(light_box)
 	var s := SpotLight3D.new()
 	s.position = top + dir * 0.06
 	s.basis = basis
@@ -601,7 +635,9 @@ func _tape() -> void:
 	for i in pts.size():
 		var p: Vector3 = pts[i]
 		if i != 0 and i != pts.size() - 1:
+			tb.collide = true
 			tb.cylinder(stake, Vector3(p.x, 0, p.z), 0.014, h + 0.1, 12)
+			tb.collide = false
 			tb.cylinder(stake, Vector3(p.x, 0, p.z), 0.113, 0.035, 24, Basis.IDENTITY, Color.WHITE, true, true, 0.09)
 	for i in pts.size() - 1:
 		if i != 4:  # 前院步道保留宽 1.8 米的出入口
@@ -614,21 +650,25 @@ func _tape() -> void:
 
 func _loose_end(tb: MeshBuilder, mat: Material, x: float, y: float, sign_x: float, length: float) -> void:
 	var wrap := PackedVector3Array()
-	for j in 6:
-		var corner := Vector3(-.075 if j%4 in [0,3] else .075,0,.075 if j%4<2 else -.075)
-		wrap.append(Vector3(x + corner.x*sign_x, y - .004*j, 15.57 + corner.z))
+	# Rounded porch columns taper from 143 to 127 mm over 2.36 m.
+	const WRAP := 36
+	for j in WRAP+1:
+		var u := float(j)/WRAP
+		var a := TAU*(u-.88)
+		var radius := .143-.016*(y-.62)/2.36+.004+u*.003
+		wrap.append(Vector3(x+sin(a)*radius*sign_x, y-.021*u, 15.562+cos(a)*radius))
 	var distance_on_tape := 0.
 	var a := wrap[0]
 	var cross_a := Vector3.UP * .0375
-	for i in range(1,38):
-		var t := maxf(0.,(i-5.)/32.)
+	for i in range(1,WRAP+33):
+		var t := maxf(0.,(i-WRAP)/32.)
 		var b_end: Vector3
 		var cross_b := Vector3.UP * .0375
-		if i < 6:
+		if i <= WRAP:
 			b_end = wrap[i]
 		else:
 			var bend := 1.-exp(-13.*t)
-			b_end = wrap[5] + Vector3(sign_x*(.14*bend+.04*sin(t*8.)), -length*t*(.48+.52*bend), .067*bend+.04*sin(10.*t)*t)
+			b_end = wrap[WRAP] + Vector3(sign_x*(.14*bend+.04*sin(t*8.)), -length*t*(.48+.52*bend), .067*bend+.04*sin(10.*t)*t)
 			var tangent := (b_end-a).normalized()
 			var twist := .65*sin(7.*t)+t*1.4
 			var width := (Vector3.RIGHT*sign_x*cos(twist)+Vector3.BACK*sin(twist))
@@ -636,8 +676,8 @@ func _loose_end(tb: MeshBuilder, mat: Material, x: float, y: float, sign_x: floa
 		var finish := distance_on_tape + a.distance_to(b_end)
 		var u := distance_on_tape / 1.2
 		var v := finish / 1.2
-		var pin := maxf(0.,(i-6.)/32.)*.41
-		var lift := maxf(0.,(i-5.)/32.)*.41
+		var pin := maxf(0.,(i-WRAP-1)/32.)*.41
+		var lift := maxf(0.,(i-WRAP)/32.)*.41
 		tb.quad(mat,a-cross_a,b_end-cross_b,b_end+cross_b,a+cross_a,
 				(b_end-a).cross(cross_b).normalized(),Color.WHITE,
 				PackedVector2Array([Vector2(u,1),Vector2(v,1),Vector2(v,0),Vector2(u,0)]),

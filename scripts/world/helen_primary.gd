@@ -48,6 +48,7 @@ func _obstacle(at: Vector3, size: Vector3) -> void:
 func _frame() -> void:
 	b.xf = Transform3D(Basis(U,PI),Vector3(-3.79,F,4.015))
 	_obstacle(Vector3(0,.195,1.074),Vector3(1.89,.39,2.11))
+	_obstacle(Vector3(0,.78,.047),Vector3(1.922,.84,.118))
 	b.bbox(wood,Vector3(0,.689,.019),Vector3(1.91,.951,.077),Basis.IDENTITY,Color.WHITE,.01)
 	b.bbox(oak,Vector3(0,1.18,.022),Vector3(1.967,.049,.113),Basis.IDENTITY,Color.WHITE,.009)
 	b.box(wood,Vector3(0,.151,2.035),Vector3(1.807,.174,.042))
@@ -110,7 +111,7 @@ func _lamp(p:Vector3) -> void:
 func _mattress() -> void:
 	# One long edge rests on the floor. The far side leans over the rail.
 	var basis := Basis(U,.092)*Basis(Z,-1.923)
-	b.xf = Transform3D(basis,Vector3(-4.733,F+.861,2.315))
+	b.xf = Transform3D(basis,Vector3(-4.733,F+.877,2.315))
 	_obstacle(Vector3.ZERO,Vector3(1.742,.244,2.022))
 	b.bbox(cotton,Vector3.ZERO,Vector3(1.748,.222,2.015),Basis.IDENTITY,Color.WHITE,.045)
 	var thread := Mats.solid(Color("a49678"),.86)
@@ -138,6 +139,7 @@ func _mattress() -> void:
 func _tray(at:Vector3,depth:float,width:float) -> void:
 	b.box(shadow,at,Vector3(width,.15,.02))
 	if depth>.04:
+		_obstacle(at+Z*(depth*.5+.018),Vector3(width,.153,depth+.048))
 		b.box(pine,at+Vector3(0,-.065,depth*.5),Vector3(width-.03,.012,depth))
 		for s in [-1.,1.]:
 			b.box(pine,at+Vector3(s*(width*.5-.025),0,depth*.5),Vector3(.013,.131,depth))
@@ -180,7 +182,7 @@ func _textiles() -> void:
 				var q := mapping*p
 				var skirt := (1.-smoothstep(2.106,2.324,q.z))*(1.-smoothstep(.952,1.029,absf(q.x)))
 				var top := .301+.016*sin(13.*q.x+q.z)+.016*sin(19.*q.z-8.*q.x)
-				var minimum := top*skirt
+				var minimum := maxf(top,.286)*skirt
 				var clearance := h-.242*smoothstep(0.,.524,h)-minimum
 				p.y = .5+minimum+.5*(clearance+sqrt(clearance*clearance+.0018))+rise*smoothstep(.1,.4,h)+.002
 				verts[i] = p
@@ -197,8 +199,9 @@ func _textiles() -> void:
 
 
 func _drawers() -> void:
-	# Low elements below the capsule step height do not trap the player.
+	# The tipped-out drawer stands proud of the soft clothing on the floor.
 	b.xf = Transform3D(Basis(U,.28),Vector3(-1.23,F+.012,-.44))
+	_obstacle(Vector3(0,.096,.003),Vector3(.713,.205,.381))
 	b.box(pine,Vector3.ZERO,Vector3(.697,.015,.366))
 	for s in [-1.,1.]:
 		b.box(pine,Vector3(.343*s,.081,0),Vector3(.016,.172,.372))

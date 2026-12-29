@@ -28,6 +28,7 @@ const SURFACE_VECTORS := 108  # 与 plaster.gdshader 中的 surfaces 对应，�
 var kit: HouseKit
 var _surfaces := PackedVector4Array()
 const Exterior := preload("res://scripts/world/field_house.gd")
+const Mudroom := preload("res://scripts/world/helen_mudroom.gd")
 var exterior := Exterior.new()
 var doors := {}
 var period := false
@@ -289,43 +290,46 @@ func _entry_finish(root: Node3D) -> void:
 
 func build_doors(root: Node3D, reconstruction := false) -> void:
 	var specs := [
-		["front", Vector3(1.465, FL, 13.875), 0.0, 0.93, Color("eeeae1"), "entry", false, 0.0],
-		["secondary", Vector3(3.335, FL, 13.875), 180.0, 0.93, Color("eeeae1"), "entry", false, 0.0],
-		["garage", Vector3(.69,FL,9.365),90.,.91,Color("e1dfd9"),"six_panel",false,0.0],
-		["back", Vector3(-1.01, FL, -1.9), 180.0, 0.88, Color(0.85, 0.84, 0.8), "half_lite", true, 26.0],
-		["bedroom", Vector3(2.46, FL, -0.59), -90.0, 0.84, Color(0.88, 0.87, 0.84), "six_panel", false, 0.0],
-		["bath", Vector3(2.46, FL, 2.11), -90.0, 0.74, Color(0.88, 0.87, 0.84), "six_panel", false, 0.0],
-		["study", Vector3(2.46, FL, 5.01), -90.0, 0.84, Color(0.88, 0.87, 0.84), "six_panel", false, 62.0],
+		["front", Vector3(1.465, FL, 13.787), 0.0, 0.93, Color("eeeae1"), "entry", false, 0.0],
+		["secondary", Vector3(3.335, FL, 13.787), 180.0, 0.93, Color("eeeae1"), "entry", false, 0.0],
+		["garage", Vector3(.584,FL+.012,9.365),90.,.91,Color("e1dfd9"),"six_panel",false,0.0],
+		["back", Vector3(-1.01, FL+.012, -1.793), 180.0, 0.88, Color(0.85, 0.84, 0.8), "half_lite", true, 26.0],
+		["bedroom", Vector3(2.526, FL+.012, -0.59), -90.0, 0.84, Color(0.88, 0.87, 0.84), "six_panel", false, 0.0],
+		["bath", Vector3(2.526, FL+.012, 2.11), -90.0, 0.74, Color(0.88, 0.87, 0.84), "six_panel", false, 0.0],
+		["study", Vector3(2.526, FL+.012, 5.01), -90.0, 0.84, Color(0.88, 0.87, 0.84), "six_panel", false, 62.0],
 	]
 	if reconstruction:
-		specs.append(["motor",Vector3(-1.518,.072,12.085),0.,.89,Color("e5e4db"),"six_panel",false,0.0])
+		specs.append(["motor",Mudroom.MOTOR_HINGE,0.,Mudroom.MOTOR_WIDTH,Color("e5e4db"),"six_panel",false,0.0])
 	for s in specs:
 		if reconstruction and s[0] == "study": continue
 		var d: Door
 		if reconstruction and s[0]=="back":
 			d=preload("res://scripts/interact/helen_slider.gd").new()
-			s=["back",Vector3(-2.079,.544,-2.945),0.,.947,Color.WHITE,"slider",false,0.]
+			s=["back",Vector3(-2.075,.554,-2.94),0.,.943,Color.WHITE,"slider",false,0.]
 		else:
 			d=Door.new()
 		if reconstruction and s[0]=="garage":
-			s[1]=Vector3(.69,FL,8.455)
+			s[1]=Vector3(.584,FL+.015,8.455)
 			s[2]=-90.
-			d.open_deg=89.
+			d.open_deg=-89.
 		d.name = "Door_" + s[0]
 		d.width = s[3]
 		d.height = 2.04
 		d.base_yaw_deg = s[2]
 		d.position = s[1]
 		if reconstruction and s[0] == "back":
-			d.height = 2.018
+			d.height = 2.003
 		d.build(s[4], s[5], s[6])
-		if s[0]=="secondary": d.open_deg = -95.0
+		# The two entry leaves mirror each other about the centre seam.
+		if s[0]=="secondary":
+			d._body.position.z = -.026
+			d.open_deg = -95.0
 		if reconstruction and s[0]=="garage":
 			d.label_open="打开过道门"
 			d.label_close="关上过道门"
 		if s[0]=="motor":
-			d.open_deg=89.
-			preload("res://scripts/world/helen_mudroom.gd").dress(d)
+			d.open_deg=-90.
+			Mudroom.dress(d)
 		if s[0]=="motor" or (s[0]=="garage" and not reconstruction):
 			d.label_open = "打开车库内门"
 			d.label_close = "关上车库内门"

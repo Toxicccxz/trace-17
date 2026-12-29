@@ -119,6 +119,7 @@ func _tuft_mesh() -> ArrayMesh:
 
 func _blade_material() -> ShaderMaterial:
 	return Mats.shader_mat("res://shaders/grass_blades.gdshader", {
+		"period_yard": Game.reconstruction,
 		"lawn_alb": Mats.tex(SCANS+"grass_ground_diff_2k.jpg"),
 		"green_alb": Mats.tex("res://assets/textures_acg/Grass004/Grass004_2K-JPG_Color.jpg"),
 		"leaf_colour": Mats.tex(SCANS+"Foliage008_1K-JPG_Color.jpg"),
@@ -231,9 +232,9 @@ func _tufts(root: Node3D, region: Rect2) -> void:
 				var pz := rng.randf_range(region.position.y, region.end.y)
 				var r: float = spec[3]
 				if not _clear(Vector2(px, pz), r): continue
-				var distance_to_tree := minf(Vector2(px+6.2,pz-12.6).length(),Vector2(px-15.25,pz-17.72).length())
+				var distance_to_tree := minf(Vector2(px-7.9,pz-13.49).length(),Vector2(px-15.25,pz-17.72).length())
 				if distance_to_tree < .32: continue
-				var verge := pz < 9.74 or pz > 15.14 or absf(px+1.) < .97 or distance_to_tree < 1.2
+				var verge := pz < 9.74 or pz > 15.14 or absf(px-1.96) < .97 or distance_to_tree < 1.2
 				var patch := .54 + .27*sin(px*3.5+pz) + .22*cos(pz*4.6-px)
 				if not verge and (rng.randf() > patch or spec[1] == "tall_c"): continue
 				var size := rng.randf_range(.72,1.27)*(1.07 if verge else .94)
@@ -252,8 +253,8 @@ func fringe(root: Node3D) -> void:
 	var mesh := _tuft_mesh()
 	mesh.surface_set_material(0, mat)
 	var strips := [
-		[Vector2(-1.60, 10.62), Vector2(-1.60, 15.48), Vector2.LEFT],
-		[Vector2(-0.40, 10.62), Vector2(-0.40, 15.48), Vector2.RIGHT],
+		[Vector2(1.21, 11.94), Vector2(1.21, 15.48), Vector2.LEFT],
+		[Vector2(2.72, 11.94), Vector2(2.72, 15.48), Vector2.RIGHT],
 		[Vector2(7.50, 9.42), Vector2(7.50, 15.48), Vector2.LEFT],
 		[Vector2(-12.22, 15.50), Vector2(7.49, 15.50), Vector2.UP],
 		[Vector2(-18.90, 17.00), Vector2(18.90, 17.00), Vector2.DOWN],

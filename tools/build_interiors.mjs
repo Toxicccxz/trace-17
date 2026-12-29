@@ -21,6 +21,7 @@ globalThis.FileReader=class { async readAsArrayBuffer(b){ this.result=await b.ar
 const finishes={
   ash:[0x745037,.48],walnut:[0x452d22,.44],ebony:[0x221919,.6],brass:[0xb29258,.33,.87],
   nickel:[0xbcc1c0,.25,.94],graphite:[0x252729,.43,.5],rubber:[0x161619,.8],enamel:[0xede4cd,.21],
+  stereo_cord:[0x161619,.8],
   ivory:[0xddd9c9,.5],linen:[0x927660,.92],paper:[0xefe6d3,.91],ink:[0x19222c,.71],
   sage:[0x3c5d58,.38],ochre:[0xc88826,.39],oxblood:[0x84342d,.56],wine:[0x4d0615,.1],
   glass:[0xaebfc3,.055],display:[0x131b20,.15,0,0x1e313c],letters:[0xb5d9df,.4,0,0xd6e7f0],
@@ -66,7 +67,8 @@ async function save(name){
     const geometry=mergeGeometries(gs);
     for(const attr of Object.values(geometry.attributes))assert(attr.array.every(Number.isFinite));
     geometry.computeBoundingBox();
-    assert(geometry.boundingBox.min.length()<15 && geometry.boundingBox.max.length()<15);
+    const limit=name==='lights'?22:15; // The portable light is on the front lawn.
+    assert(geometry.boundingBox.min.length()<limit && geometry.boundingBox.max.length()<limit);
     triangles+=geometry.index.count/3;
     parts+=gs.length;
     const [color,roughness,metalness=0,emissive=0]=finishes[k];
@@ -283,7 +285,7 @@ function tripod(base,target){
   });
 }
 tripod([-.55,.5,6.9],[-4,.5,4.1]);
-tripod([-5.2,0,13.6],[-1,1.4,8]);
+tripod([5.9,0,19.64],[2.4,1.74,14]);
 await save('lights');
 
 // Broken phone. Millimetre dimensions, black anodized side keys, earpiece,
@@ -459,7 +461,8 @@ function landscape(origin,yaw,name,variation,w=.544,h=.75){
   });
 }
 landscape([-6.05,2.272,3.12],0,'CUYAHOGA',true);
-landscape([-6.8,2.035,6.674],pi/2,'GLACIER',false,.593,.808);
+// The west window spans z=5.70..7.12. Use the solid wall opposite the kitchen instead.
+landscape([-4.34,2.035,7.8],pi,'GLACIER',false,.593,.808);
 landscape([.28,1.957,7.8],pi,'ACADIA',false);
 landscape([1.12,1.966,1.5],pi/2,'DENALI',false);
 landscape([2.4,1.966,6.6],-pi/2,'SEQUOIA',true);
@@ -488,7 +491,7 @@ local([-6.8,0,4.015],[0,pi/2,0],()=>{
 // Duplex receptacles, slotted plate screws and switch levers.
 for(const [x,y,z,a,switchPlate] of [[-6.8,.854,1.71,pi/2],[-6.8,.84,3.51,pi/2],[-2.02,1.65,7.8,pi,1],
     [2.52,1.624,.464,pi/2,1],[5.36,.832,1.48,pi],[6.8,1.435,.989,-pi/2],
-    [3.051,.843,-1.8,0],[-1.999,1.66,-1.8,0,1],[-6.8,1.628,-.642,pi/2,1],[2.52,1.618,4.798,pi/2,1]]){
+    [3.051,.843,-1.8,0],[-2.357,1.66,-1.7825,0,1],[-6.8,1.628,-.642,pi/2,1],[2.52,1.618,4.798,pi/2,1]]){
   local([x,y,z],[0,a,0],()=>{
     box('ivory',[0,0,.004],[.078,.123,.009],.004);
     for(const s of S){
@@ -506,8 +509,13 @@ for(const [x,y,z,a,switchPlate] of [[-6.8,.854,1.71,pi/2],[-6.8,.84,3.51,pi/2],[
     }
   });
 }
-// The stereo and bedside lamp are wired to outlets.
-line('rubber',[[-6.738,1.126,5.235],[-6.772,.83,5.18],[-6.75,.51,5.153],[-6.648,.505,4.16],[-6.702,.505,3.754],[-6.743,.56,3.513],[-6.755,.823,3.51]],.0041,64);
-box('rubber',[-6.769,.831,3.51],[.031,.032,.026],.004);
+// The straight stereo has a different position than the angled period cabinet.
+// Keep the cable separate from the rubber keyboard caps so that it can be hidden.
+// Set the wire down with two short bends, then keep the floor run level.
+line('stereo_cord',[[-6.537,1.126,5.235],[-6.737,.83,5.18],[-6.75,.548,5.15],
+  [-6.75,.514,5.121],[-6.745,.506,5.075],[-6.737,.506,4.98],[-6.648,.506,4.16],
+  [-6.702,.506,3.754],[-6.718,.506,3.611],[-6.732,.515,3.555],
+  [-6.743,.56,3.513],[-6.755,.823,3.51]],.0041,96);
+box('stereo_cord',[-6.769,.831,3.51],[.031,.032,.026],.004);
 line('ebony',[[6.566,1.053,-1.279],[6.654,1.056,-1.295],[6.707,1.021,-1.31],[6.725,.533,-1.342],[6.701,.505,-1.47]],.0033,40);
 await save('private_rooms');

@@ -49,6 +49,20 @@ func build(root: Node3D, kit: HouseKit, period := false) -> void:
 	kit.b = outside
 
 
+# Low-detail collision follows the same local transform as the upholstery.
+# This keeps a standing capsule clear of the cushion edges without adding
+# thousands of rounded seam triangles to the static collision mesh.
+func _block(at: Vector3, size: Vector3) -> void:
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	collider.transform = b.xf.translated_local(at)
+	var body := StaticBody3D.new()
+	body.add_child(collider)
+	home.add_child(body)
+
+
 func _slab(x0: float, x1: float, z0: float, z1: float) -> void:
 	b.box(acoustic,Vector3(.5*(x0+x1),.345,.5*(z0+z1)),Vector3(x1-x0,.11,z1-z0))
 
@@ -166,7 +180,7 @@ func _den() -> void:
 	Props.spawn(home,"mantel_clock_01",Vector3(6.36,F+.55,4.78),Vector3(0,-88,0),.95,[],false)
 	Props.spawn(home,"cardboard_box_01",Vector3(6.283,F,5.51),Vector3(0,12,0),1.38)
 	Props.spawn(home,"cardboard_box_01",Vector3(6.319,F+.468,5.5),Vector3(0,-8,0),1.12,[],false)
-	Props.spawn(home,"cardboard_box_01",Vector3(6.019,F,6.129),Vector3(0,88,0),1.17)
+	Props.spawn(home,"cardboard_box_01",Vector3(6.019,F,6.19),Vector3(0,88,0),1.17)
 
 
 func _projection() -> void:
@@ -206,7 +220,7 @@ func _massage_chair() -> void:
 	padded.roughness = .98
 	var bolster := hide.duplicate() as StandardMaterial3D
 	bolster.albedo_color = Color("202022")
-	var base := Vector3(1.691,F,3.997)
+	var base := Vector3(1.594,F,3.997)
 	b.xf = Transform3D(Basis(UP,1.315),base)
 	# Fixed plinth, sliding track, carriage and the reclining back shell.
 	b.collide = true
@@ -215,6 +229,8 @@ func _massage_chair() -> void:
 	b.bbox(vinyl,Vector3(0,.787,-.346),Vector3(.694,.984,.213),Basis(X,-.355),Color.WHITE,.09)
 	b.bbox(iron,Vector3(0,.293,.542),Vector3(.576,.385,.189),Basis(X,-.19),Color.WHITE,.052)
 	b.collide = false
+	_block(Vector3(0,.43,.05),Vector3(.85,.467,.662))
+	_block(Vector3(0,.3,.669),Vector3(.542,.375,.193))
 	b.bbox(steel,Vector3(0,.127,.055),Vector3(.692,.025,.846),Basis.IDENTITY,Color.WHITE,.009)
 	_pad(padded,Vector3(0,.432,.109),Vector3(.541,.574,.155),Basis(X,-1.508),.026)
 	_pad(padded,Vector3(0,.825,-.205),Vector3(.54,.687,.156),Basis(X,-.355),.016)
@@ -313,14 +329,13 @@ func _speaker(at: Vector3, yaw: float) -> void:
 func _media() -> void:
 	# AV components on a steel rack and an adjacent red-stained cabinet.
 	var p := Vector3(3.124,F,-1.413)
-	b.collide = true
+	_block(p+UP*.578,Vector3(.564,1.156,.458))
 	for s: float in [-1.,1.]:
 		for t: float in [-1.,1.]:
-			b.cylinder(iron,p+Vector3(.279*s,0,.21*t),.019,1.074,12)
-	b.collide = false
+			b.cylinder(iron,p+Vector3(.261*s,0,.21*t),.019,1.074,12)
 	for j in 5:
 		var at := p+UP*(.062+.251*j)
-		b.bbox(black,at,Vector3(.61,.035,.468),Basis.IDENTITY,Color.WHITE,.006)
+		b.bbox(black,at,Vector3(.562,.035,.468),Basis.IDENTITY,Color.WHITE,.006)
 		if j==4: break
 		var body := steel if j==2 else vinyl
 		var h := .09 if j==3 else .16
@@ -382,9 +397,9 @@ func _recliners() -> void:
 		var reach: float = [.028,0.,.231,.623][j]
 		b.xf = frame * Transform3D(Basis(UP,turn),Vector3(x,0,reach))
 		if j==3: near_seat=b.xf
-		b.collide = true
+		_block(Vector3(0,.272,.035),Vector3(.944,.469,.928))
+		_block(Vector3(0,.779,-.236),Vector3(.919,.632,.45))
 		b.bbox(iron,Vector3(0,.168,-.027),Vector3(.974,.231,.809),Basis.IDENTITY,Color.WHITE,.024)
-		b.collide = false
 		var lean := -.24 if j==1 else -.177
 		var width := .782 if j<2 else .746
 		# Separate swept shell, lumbar roll and soft cap with a drawn edge.
@@ -400,9 +415,10 @@ func _recliners() -> void:
 	# arms have solid pillow tops. A small bolster covers the release end.
 	for j in 5:
 		var x: float = [-.49,.49,1.528,2.527,3.344][j]
-		var reach: float = [.08,0.,.104,.426,.947][j]
+		var reach: float = [.032,0.,.104,.426,.947][j]
 		var turn: float = [.116,.052,-.169,-.516,-.722][j]
 		b.xf = frame * Transform3D(Basis(UP,turn),Vector3(x,0,reach))
+		_block(Vector3(0,.359,.023),Vector3(.221,.608,.959))
 		if j==2 or j==3:
 			# Fill the wedge behind each angled join, not the aisle in front.
 			_pad(skin,Vector3(.015,.698,-.372),Vector3(.32,.734,.286),Basis(X,-.161))
@@ -454,11 +470,8 @@ func _well(z: float) -> void:
 
 
 func _footrest() -> void:
-	# The upper half curves over a deeper upholstered lower skirt. Keep
-	# the collision proxy inside the soft edge and clear of the feet.
-	b.collide = true
+	_block(Vector3(0,.275,.812),Vector3(.762,.50,.689))
 	b.bbox(iron,Vector3(0,.202,.782),Vector3(.702,.256,.551),Basis.IDENTITY,Color.WHITE,.027)
-	b.collide = false
 	for s: float in [-1.,1.]:
 		for t: float in [-1.,1.]:
 			b.beam(iron,Vector3(s*.287,.18+t*.078,.364),Vector3(s*.287,.18-t*.078,.751),.019,.028)

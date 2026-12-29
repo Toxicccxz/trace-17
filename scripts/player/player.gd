@@ -3,6 +3,7 @@ extends CharacterBody3D
 ## 第一人称勘查者：缓慢步行、手持摄影机般的轻微晃动、手电（带滞后）、蹲下、射线交互。
 
 const Footsteps := preload("res://scripts/player/footsteps.gd")
+const RADIUS := .26
 const EYE := 1.66
 const EYE_CROUCH := 1.02
 const WALK := 1.5
@@ -40,7 +41,7 @@ func _ready() -> void:
 	floor_snap_length = 0.35
 	floor_max_angle = deg_to_rad(50.0)
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.26
+	cap.radius = RADIUS
 	cap.height = 1.8
 	var cs := CollisionShape3D.new()
 	cs.shape = cap

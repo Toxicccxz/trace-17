@@ -49,7 +49,7 @@ func _block(root: Node3D, at: Vector3, size: Vector3) -> void:
 
 func _table(root: Node3D) -> void:
 	# Narrow veneered table with a moulded lip and a slatted lower shelf.
-	_block(root,TABLE+U*.228,Vector3(1.092,.452,.513))
+	_block(root,TABLE+U*.233,Vector3(1.161,.466,.587))
 	var inset := Mats.pbr("wood_table_001",1.032,Color("845236"),{"rough":.61,"normal":.26})
 	inset.clearcoat_enabled=true
 	inset.clearcoat=.18
@@ -75,7 +75,8 @@ func _table(root: Node3D) -> void:
 func _television(root: Node3D) -> void:
 	var turn := Basis(U,-PI*.5)
 	b.xf=Transform3D(turn,TV)
-	_block(root,TV-U*.31,Vector3(.554,.609,1.278))
+	_block(root,TV-U*.3075,Vector3(.604,.615,1.284))
+	_block(root,TV+U*.326,Vector3(.565,.632,.966))
 	b.bbox(oak,Vector3(0,-.565,0),Vector3(1.2,.083,.517),Basis.IDENTITY,Color.WHITE,.014)
 	for i in 3:
 		b.bbox(oak,Vector3(0,-.522+i*.25,0),Vector3(1.284,.043,.601),Basis.IDENTITY,Color.WHITE,.009)
@@ -126,7 +127,9 @@ func _window() -> void:
 				var u := k/48.
 				var wave := u*TAU*5.
 				var x := 6.626+.042*cos(wave)
-				var z: float = 5.8+side*(.56+.365*u)
+				# Draw the fabric clear of both rear corners of the television cabinet.
+				var opening := .76 if side>0. else .60
+				var z: float = 5.8+side*lerpf(opening,.925,u)
 				points.append(Vector3(x,2.764,z))
 				points.append(Vector3(x+.009,.539+.024*sin(wave),z+side*.039))
 			b.quad(fabric,points[0],points[1],points[3],points[2],-X)

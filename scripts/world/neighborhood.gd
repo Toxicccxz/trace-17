@@ -38,17 +38,17 @@ const VIEWS := {
 	"garage": [Vector3(-1.91,.072,12.63),53.,-10.],
 	"foyer": [Vector3(2.05,.50,12.95),-14.,-9.],
 	"landing": [Vector3(4.3,3.20,7.38),85.,-6.],
-	"master": [Vector3(-.22,3.20,.72),115.,-10.],
-	"upstairs": [Vector3(-.22,3.20,12.02),63.,-10.],
+	"master": [Vector3(-.59,3.20,1.16),115.,-10.],
+	"upstairs": [Vector3(.25,3.20,9.48),147.,-17.],
 	"lower": [Vector3(5.88,-2.2,6.7),24.,-12.],
 	"laundry": [Vector3(3.87,-2.2,9.0),160.,-12.],
-	"living": [Vector3(-0.6, 0.5, 6.4), 62.0, -14.0],
-	"blood": [Vector3(-2.2, 0.5, 5.0), 55.0, -38.0],
+	"living": [Vector3(-1.08, 0.5, 6.16), 62.0, -14.0],
+	"blood": [Vector3(-1.85, 0.5, 5.0), 55.0, -38.0],
 	"kitchen": [Vector3(-3.6, 0.5, 6.2), 4.0, -10.0],
 	"kitchen2": [Vector3(-5.6, 0.5, 2.6), -125.0, -14.0],
 	"hall": [Vector3(1.75, 0.5, 7.2), 0.0, -6.0],
 	"bedroom": [Vector3(3.0, 0.5, 1.15), -55.0, -14.0],
-	"study": [Vector3(3.0, 0.5, 7.4), -48.0, -12.0],
+	"study": [Vector3(3.55, 0.5, 7.21), -48.0, -12.0],
 	"lane": [Vector3(-7.811,.1,16.373),1.,-14.],
 	"mudroom": [Vector3(-.47,.5,8.73),-179.,-36.],
 	"backyard": [Vector3(2.0, 0.0, -14.0), 170.0, 2.0],
@@ -558,6 +558,23 @@ func _bounds() -> void:
 	add_child(body)
 
 
+func view_pose(view: String) -> Array:
+	var v: Array = VIEWS[view]
+	if Game.reconstruction:
+		match view:
+			"garage": v=[Vector3(-.805,.072,13.166),60.,-10.]
+			"foyer": v=[Vector3(2.76,.5,13.08),-28.,-12.]
+			"lower": v=[Vector3(1.67,-2.20,6.76),-20.,-11.]
+			"living": v=[Vector3(3.15,.5,7.39),-55.,-15.]
+			"study": v=[Vector3(-3.14,3.2,10.44),153.,-14.]
+			"landing": v=[Vector3(4.93,3.2,9.51),125.,-12.]
+			"upstairs": v=[Vector3(.35,3.2,9.48),147.,-18.]
+			"backyard": v=[Vector3(-.724,.041,-10.021),-177.,-6.]
+			"master": v=[Vector3(-.626,3.2,1.225),116.,-14.]
+			"laundry": v=[Vector3(3.87,-2.2,9.06),173.,-9.]
+	return v
+
+
 func _spawn_player() -> void:
 	player = Player.new()
 	player.name = "Player"
@@ -567,18 +584,7 @@ func _spawn_player() -> void:
 	_schedule_test_input()
 	var view := String(Game.opts.get("view", ""))
 	if view != "" and VIEWS.has(view):
-		var v: Array = VIEWS[view]
-		if Game.reconstruction:
-			match view:
-				"foyer": v=[Vector3(2.76,.5,13.08),-28.,-12.]
-				"lower": v=[Vector3(1.67,-2.20,6.76),-20.,-11.]
-				"living": v=[Vector3(3.15,.5,7.39),-55.,-15.]
-				"study": v=[Vector3(-3.14,3.2,10.44),153.,-14.]
-				"landing": v=[Vector3(4.93,3.2,9.51),125.,-12.]
-				"upstairs": v=[Vector3(.35,3.2,9.48),147.,-18.]
-				"backyard": v=[Vector3(-.724,.041,-10.021),-177.,-6.]
-				"master": v=[Vector3(-.626,3.2,1.225),116.,-14.]
-				"laundry": v=[Vector3(4.68,-2.2,9.06),173.,-9.]
+		var v := view_pose(view)
 		player.global_position = Game.opt_vec("pos", v[0])
 		var look := Game.opt_vec("look", Vector3(v[1], v[2], 0))
 		player.set_look(look.x, look.y)

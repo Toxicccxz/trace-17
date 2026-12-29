@@ -29,7 +29,7 @@ void vertex() {
 	float pocket = sin(dot(ground,vec2(-9.3,13.6))+grow*8.)*.5+.5;
 	float patch = smoothstep(.10,.78,.65*grow+.35*pocket);
 	float rise = mix(.59,1.26,patch)*mix(1.14,1.,edge)*(1.-.9*under_tree);
-	if(abs(root.z-22.)<3.65 || rim<-.015) { fade=0.; }
+	if(rim < .003) { fade=0.; }
 	fresh = clamp(.78*grow+.22*pocket-.24*(1.-edge),0.,1.);
 	float phase = dot(root.xz,vec2(1.03,.74))+TIME*1.56;
 	float breeze = sin(phase)+.31*sin(phase*2.13+root.x*3.2);

@@ -150,7 +150,7 @@ func _chair() -> void:
 	# Rear collision is intentionally simple. The leather itself curves
 	# across the shoulders, away from the occupant at the top.
 	b.collide = true
-	b.box(iron,Vector3(0,.698,.212),Vector3(.274,.587,.007),Basis(X,.132))
+	b.box(iron,Vector3(0,.698,.216),Vector3(.274,.570,.007),Basis(X,.132))
 	b.collide = false
 	var us := [-1.,-.966,-.87,-.833,-.80,-.77,-.65,-.45,-.22,0.,.22,.45,.65,.77,.80,.833,.87,.966,1.]
 	var vs := [0.,.08,.19,.33,.48,.64,.76,.817,.845,.871,.94,.988,1.]

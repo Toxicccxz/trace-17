@@ -2,6 +2,12 @@ extends RefCounted
 ## Foreground trees preserve the source silhouettes and trunk UVs. Reserve the
 ## district's impostors for the skyline, where the alpha cards are subpixel.
 const VEGETATION := 16
+# Coordinates in the district, before its six metre shift. The period patio
+# extends to district Z -14.64, so the tree, roots and border need to move together.
+static func garden_tree() -> Vector3:
+	return Vector3(6.42,0,-17.30 if Game.reconstruction else -11.30)
+
+
 const ROOT := "res://assets/field_trees/"
 const MODELS := ["wide","small","island","fir","spruce","avenue","sapling","forked","leaning"]
 const HEIGHTS := [19.32,4.53,3.39,13.97,18.84,19.32,3.39,5.01,2.60]
@@ -38,7 +44,7 @@ func build(block: Node3D) -> void:
 				[15.25,17.72,2,7.31,.86,-32],[12.44,10.54,3,14.13,0,131],
 				[13.9,9.03,8,3.91,.67,130],[28.7,13.12,0,11.81,.62,85],
 				[18.88,26.32,1,10.57,.72,171],[-23.1,26.4,7,8.58,.81,96],
-				[6.42,-11.3,7,7.82,.76,-11],[-6.3,-17.4,0,14.43,.19,63],
+				[6.42,garden_tree().z,7,7.82,.76,-11],[-6.3,-17.4,0,14.43,.19,63],
 				[3.4,-21.3,4,15.62,0,103],[-11.94 if Game.reconstruction else -9.41,-5.78,8,4.17,.5,188],
 				[-11.09,-9.83,3,11.7,0,166],[10.98,-6.66,1,5.9,.49,27],
 				[-14.12,29.1,4,13.86,0,47],[30.28,29.5,3,11.9,0,42],
@@ -46,7 +52,7 @@ func build(block: Node3D) -> void:
 			if Game.yield_build(): await block.get_tree().process_frame
 			_plant(block,Vector3(p[0],0,p[1]),p[2],p[3],p[4],p[5])
 		for root in [[7.9,13.49,1.21,39.0],[-15.6,12.5,1.50,44.0],[15.25,17.72,1.09,6.0],
-				[6.42,-11.3,1.31,88.0],[-6.3,-17.4,1.34,37.0],[18.88,26.32,.94,176.0],
+				[6.42,garden_tree().z,1.31,88.0],[-6.3,-17.4,1.34,37.0],[18.88,26.32,.94,176.0],
 				[-23.1,26.4,1.02,173.0],[12.44,10.54,1.18,71.0]]:
 			_flare(block,Vector3(root[0],0,root[1]),root[2],root[3])
 	# Vary height, spacing and lean along both beds. Remove the old
@@ -60,7 +66,7 @@ func build(block: Node3D) -> void:
 		_understory(block,Vector3(slot[0]+.17,.014,10.55),slot[1]*.65,false)
 		_understory(block,Vector3(slot[0]-.16,.015,10.50),slot[1]*.58,false)
 	_seed_heads(block)
-	for at in [Vector3(7.84,0,13.49),Vector3(-15.45,0,12.46),Vector3(15.25,0,17.72),Vector3(6.42,0,-11.3)]:
+	for at in [Vector3(7.84,0,13.49),Vector3(-15.45,0,12.46),Vector3(15.25,0,17.72),garden_tree()]:
 		for j in 6:
 			var angle := float(j)*1.06+rng.randf_range(-.15,.15)
 			var offset := Vector3(.54*cos(angle),0,.36*sin(angle))
@@ -113,9 +119,11 @@ func _seed_heads(block: Node3D) -> void:
 		sprig.free()
 		batch.instance_count = 44
 		for i in batch.instance_count:
-			var x := rng.randf_range(-6.81,-2.78) if i%2 else rng.randf_range(.79,6.73)
-			var z := rng.randf_range(8.45,9.19)
+			# The previous beds are now under the garage apron and stairs.
+			var x := rng.randf_range(4.19,6.72)
+			var z := rng.randf_range(10.02,10.71)
 			var size := rng.randf_range(.57,1.24)
+			if i < 24 and i%2: size *= .63
 			if i >= 24:
 				var target := Vector2(7.9,13.49) if i%2 else Vector2(-15.6,12.5)
 				var coord := target+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(.35,.89)

@@ -88,10 +88,10 @@ func _adjacent(kit:HouseKit) -> void:
 	var timber := Mats.pbr("weathered_plank_siding",1.37,Color("827260"),{"vcol":true})
 	b.collide = true
 	b.box(timber,Vector3(-8.53,.925,3.54),Vector3(.131,1.85,.131))
-	b.collide = false
 	b.uv_rot = true
 	for i in 9:
 		b.bbox(timber,Vector3(-8.44,.925,3.68+i*.127),Vector3(.038,1.61,.121),Basis.IDENTITY,Color.WHITE.darkened(rng.randf_range(.0,.17)),.005)
+	b.collide = false
 	b.uv_rot = false
 	for y:float in [.32,1.51]:
 		b.box(timber,Vector3(-8.506,y,4.20),Vector3(.064,.137,1.15))
@@ -122,8 +122,8 @@ func _rainwater(kit:HouseKit) -> void:
 	b.box(dark,outlet+Z*.105,Vector3(.075,.074,.002))
 	# Shallow cast concrete channels slope toward the grass. The garage
 	# outlets and their existing pads remain clear of the walking surface.
-	for coord in [Vector3(-8.536,.048,14.515),Vector3(-7.154,.062,13.999)]:
-		var axis := Basis(Y,.061 if coord.x < -8. else -.12)*Basis(X,.085)
+	for coord in [Vector3(-8.536,.048,14.515),Vector3(-7.154,.062,13.999),Vector3(-7.154,.062,-1.997)]:
+		var axis := Basis(Y,.061 if coord.x < -8. else -.12)*Basis(X,.085*signf(coord.z))
 		b.bbox(slab,coord,Vector3(.285,.059,.652),axis,Color("bbb9b2"),.011)
 		for s:float in [-1.,1.]:
 			b.bbox(render,coord+axis*Vector3(.126*s,.044,0),Vector3(.033,.056,.63),axis,Color.WHITE,.009)
@@ -166,7 +166,8 @@ func _path() -> void:
 func _crate() -> void:
 	# The blue item at the edge of the photo reads as an open mesh bin.
 	# Rounded rails and a real through-grid retain the silhouette at night.
-	var pos := Vector3(-7.232,LEVEL+.185,10.49)
+	# The lower outer corner clears the wall and the raised edge course.
+	var pos := Vector3(-7.285,LEVEL+.204,10.49)
 	b.xf = Transform3D(Basis(Y,.23)*Basis(Z,.154),pos)
 	var foot := Vector3(.365,.019,.475)
 	b.collide = true
@@ -204,7 +205,9 @@ func _services() -> void:
 			b.cylinder(zinc,p+Y*h,.026,.033,10)
 		b.cylinder(bare,p+Y*.729,.019,.197,12,Basis(X,-s*PI*.5))
 		b.cylinder(umber,p+Y*.729-Z*(s*.061),.031,.035,8,Basis(X,-s*PI*.5))
+	b.collide = true
 	b.bbox(bare,base+Y*.543,Vector3(.173,.257,.224),Basis.IDENTITY,Color.WHITE,.036)
+	b.collide = false
 	b.bbox(bare,base+Y*.491,Vector3(.182,.024,.239),Basis.IDENTITY,Color.WHITE,.011)
 	b.cylinder(bare,base+Y*.67,.047,.063,12)
 	b.bbox(blue,base+Vector3(.088,.576,.003),Vector3(.056,.084,.17),Basis.IDENTITY,Color.WHITE,.011)

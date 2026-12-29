@@ -51,6 +51,7 @@ func build(root:Node3D, _kit:HouseKit) -> void:
 	_sack(Vector3(-.156,0,.123),Vector3(.319,.414,.226),Color("ab3024"),.198,true)
 	_sack(Vector3(.17,0,-.048),Vector3(.375,.367,.358),Color("673733"),-.368)
 	_sack(Vector3(.458,0,.013),Vector3(.32,.284,.227),Color("385282"),.478,true)
+	_solid(Vector3(.146,.166,.016),Vector3(.916,.332,.321))
 	_place(Vector3(-4.94,.072,-5.566),-.133)
 	_planter(.477,.336,Color("913e2c"))
 	_solid(Y*.165,Vector3(.435,.332,.435))
@@ -163,12 +164,19 @@ func _table() -> void:
 		b.cylinder(coal,radial*.635,.027,.017)
 		_tube(black,radial*.58+Y*.347,radial*.235+Y*.379,.013)
 	b.cylinder(black,Y*.37,.24,.021,32)
-	_solid(Y*.36,Vector3(1.18,.72,1.18))
+	var tabletop := CylinderShape3D.new()
+	tabletop.radius = .72
+	tabletop.height = .73
+	var bounds := CollisionShape3D.new()
+	bounds.shape = tabletop
+	bounds.transform = b.xf * Transform3D(Basis.IDENTITY,Y*.365)
+	collision.add_child(bounds)
 
 
 func _tool() -> void:
 	var tilt := Basis(X,-.341)
 	var root := Vector3(0,.185,0)
+	_solid(root,Vector3(.471,.372,.124))
 	b.bbox(biscuit,root,Vector3(.475,.38,.025),tilt,Color.WHITE,.008)
 	for i in 7:
 		var pt := Vector3((i-3)*.063,.033,.014)
@@ -271,7 +279,9 @@ func _shelter() -> void:
 	var across := Vector3(2.26,-.481,0)
 	var run := Vector3(0,0,2.524)
 	for s:float in [-1.,1.]:
-		var post := edge+across*.969+Z*(1.165*s)
+		# The edge starts at the rear fascia, not at the canopy centre.
+		# Keep both legs on the patio instead of driving one through the kitchen.
+		var post := edge+across*.969+run*.5+Z*(1.165*s)
 		var foot := Vector3(post.x,0,post.z)
 		b.beam(black,foot,post,.066,.066)
 		b.beam(black,post-Y*.297,post-X*.35+Y*.077,.036,.036)

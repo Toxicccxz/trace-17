@@ -55,6 +55,9 @@ func _block(body: StaticBody3D, center: Vector3, size: Vector3) -> void:
 func build(root: Node3D) -> void:
 	var room := ROOM.instantiate() as Node3D
 	room.name = "BedroomFurnishings"
+	# The inner sill reaches x=6.729. Keep the slatted headboard and
+	# bedside lamp clear of it while moving the original collision group.
+	room.position.x -= .048
 	root.add_child(room)
 	var shade := Mats.shader_mat("res://shaders/bedroom_shade.gdshader", {
 		"linen": preload("res://assets/bedroom/cloth/rough_linen_diff_1k.jpg"),
@@ -99,6 +102,8 @@ func build(root: Node3D) -> void:
 	body.name = "Furniture"
 	room.add_child(body)
 	_block(body, Vector3(5.72, 0.82, -0.25), Vector3(2.12, 0.64, 1.632))
+	# At shin height the scanned cover extends beyond the end rail.
+	_block(body, Vector3(4.595, .703, -.25), Vector3(.216, .396, 1.706))
 	_block(body, Vector3(6.735, 1.31, -0.25), Vector3(0.072, 0.65, 1.655))
 	for z in [-1.381, 0.931]:
 		_block(body, Vector3(6.445, 0.78, z), Vector3(0.452, 0.556, 0.501))

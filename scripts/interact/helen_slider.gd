@@ -1,12 +1,14 @@
 extends Door
 ## Two tracks. Only the moving leaf blocks the clear half of the opening.
 ## Parent origin is the left jamb as viewed from the kitchen.
-const RUN := .893
+const RUN := .886
 const UP := Vector3.UP
 const X := Vector3.RIGHT
 const Z := Vector3.BACK
 
 func build(_paint:Color,_style:="slider",_broken:=false,_metal:=Color.WHITE) -> void:
+	_duration = .86
+	open_deg = RUN
 	label_open = "推开后院玻璃门"
 	label_close = "关上后院玻璃门"
 	_body = AnimatableBody3D.new()
@@ -26,6 +28,10 @@ func build(_paint:Color,_style:="slider",_broken:=false,_metal:=Color.WHITE) -> 
 		b.box(vinyl,centre+UP*(height*.5-.076)*side,Vector3(width-.132,.006,.024))
 		var p := Vector3(.043,1.04,.027*side)
 		b.bbox(seal,p,Vector3(.039,.244,.015),Basis.IDENTITY,Color.WHITE,.005)
+		# The outside pull has to pass between the two tracks.
+		if side < 0.:
+			b.bbox(vinyl,p-Z*.008,Vector3(.023,.168,.005),Basis.IDENTITY,Color.WHITE,.002)
+			continue
 		b.bbox(enamel,p+Z*.049*side,Vector3(.022,.202,.023),Basis.IDENTITY,Color.WHITE,.009)
 		for s:float in [-1.,1.]:
 			b.bbox(enamel,p+UP*.087*s+Z*.025*side,Vector3(.023,.027,.053),Basis.IDENTITY,Color.WHITE,.006)
@@ -46,7 +52,7 @@ func build(_paint:Color,_style:="slider",_broken:=false,_metal:=Color.WHITE) -> 
 	var fixed_shape := CollisionShape3D.new()
 	var fixed_box := BoxShape3D.new()
 	fixed_box.size=Vector3(.919,height,.046)
-	fixed_shape.position=Vector3(1.38,height*.5,-.065)
+	fixed_shape.position=Vector3(1.375,height*.5,-.070)
 	fixed_shape.shape=fixed_box
 	fixed.add_child(fixed_shape)
 	add_child(fixed)
@@ -56,15 +62,14 @@ func build(_paint:Color,_style:="slider",_broken:=false,_metal:=Color.WHITE) -> 
 	add_child(_audio)
 
 
-func interact(player:Node3D) -> void:
-	if _tween and _tween.is_running(): return
-	var near := to_local(player.global_position)
-	if is_open and absf(near.z)<.34 and near.x>-.28 and near.x<width+.26:
-		if player.has_method("toast"): player.toast("请先让开玻璃门的滑轨。")
-		return
-	is_open = not is_open
-	if is_open: opened.emit()
-	_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	_tween.tween_property(_body,"position:x",RUN if is_open else 0.,.86).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_audio.volume_db=-8.
-	_play_sound(false)
+func _in_frame(player:Node3D) -> Vector3:
+	return to_local(player.global_position)
+
+
+func _clearance(point:Vector3, travel:float) -> float:
+	return Vector2(point.x-clampf(point.x,travel,travel+width),maxf(absf(point.z)-.027,0.)).length()
+
+
+func _move_panel(value:float) -> void:
+	_angle = value
+	_body.position.x = value

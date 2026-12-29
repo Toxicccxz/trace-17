@@ -87,8 +87,8 @@ func _shell() -> void:
 	var frame:=Vector3(CENTRE,1.555,-2.978)
 	b.box(enamel,frame+X*.956,Vector3(.072,2.117,.164))
 	b.box(enamel,frame-X*.956,Vector3(.072,2.117,.164))
-	b.box(enamel,frame+X*.461+U*1.012,Vector3(.93,.076,.124))
-	b.box(enamel,frame+X*.461-U*1.008,Vector3(.93,.076,.124))
+	b.box(enamel,frame+N*.032+X*.461+U*1.012,Vector3(.93,.076,.058))
+	b.box(enamel,frame+N*.032+X*.461-U*1.008,Vector3(.93,.076,.058))
 	b.box(enamel,frame+N*.036,Vector3(.064,2.04,.059))
 	b.collide=false
 	b.box(Mats.glass(Color(.31,.34,.4,.23)),frame+X*.466+N*.032,Vector3(.883,1.97,.008))

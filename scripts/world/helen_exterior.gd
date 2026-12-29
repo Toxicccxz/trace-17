@@ -43,7 +43,7 @@ func build(root: Node3D, kit: HouseKit) -> void:
 	_lights()
 	_plate(Vector3(-3.15, 2.58, 14.026), .85)
 	_plate(Vector3(3.92, 1.715, 14.026), 1.)
-	_roof()
+	_roof(root.has_node("WestPassage"))
 	b.collide = old_collision
 	b.bevel = old_bevel
 
@@ -341,7 +341,7 @@ func _gutter(a: Vector3, z: Vector3, outside: Vector3) -> void:
 		b.beam(zinc,at+outside*.163-UP*.129,at+outside*.163-UP*.026,.021,.024)
 
 
-func _downspout(xsign: float, z: float) -> void:
+func _downspout(xsign: float, z: float, narrow_lane: bool) -> void:
 	var elbow := Vector3(xsign*7.538,5.899,z)
 	var pipe := Vector3(xsign*7.077,5.432,z)
 	var toe := Vector3(pipe.x,.235,z)
@@ -352,6 +352,14 @@ func _downspout(xsign: float, z: float) -> void:
 		var at := Vector3(pipe.x,pos_y,z)
 		b.box(iron,at,Vector3(.099,.045,.103))
 		b.box(zinc,at-RIGHT*xsign*.062,Vector3(.039,.042,.159))
+	if narrow_lane:
+		# Aim along the two splash channels instead of crossing the stones.
+		var along := OUT * signf(z)
+		var end := toe - RIGHT*.058 - UP*.098 + along*.134
+		b.beam(zinc,toe,end,.081,.087)
+		b.beam(zinc,end-along*.021,end+along*.132,.089,.081)
+		b.box(seal,end+along*.133,Vector3(.074,.067,.004))
+		return
 	var outlet := toe + RIGHT*xsign*.228 - UP*.139
 	b.beam(zinc,toe,outlet,.081,.087)
 	b.beam(zinc,outlet-RIGHT*xsign*.022,outlet+RIGHT*xsign*.293,.089,.081)
@@ -359,7 +367,7 @@ func _downspout(xsign: float, z: float) -> void:
 	b.bbox(k.foundation,outlet+RIGHT*xsign*.316-UP*.071,Vector3(.713,.055,.273),Basis(RIGHT,0.),Color.WHITE,.009)
 
 
-func _roof() -> void:
+func _roof(has_lane: bool) -> void:
 	# Four intersecting planes. UVs are metric so slate courses follow each eave.
 	var peak0 := Vector3(0,9.39,5.)
 	var peak1 := Vector3(0,9.39,7.)
@@ -376,8 +384,8 @@ func _roof() -> void:
 		var rear := Vector3(front.x,6.03,-2.46)
 		b.quad(k.roof,front,rear,peak0,peak1,UP,SLATES)
 		_eaves(front,rear,RIGHT*sign_z)
-		_downspout(sign_z,13.576)
-		_downspout(sign_z,-1.574)
+		_downspout(sign_z,13.576,has_lane and sign_z<0.)
+		_downspout(sign_z,-1.574,has_lane and sign_z<0.)
 	for x: float in [-2.045,2.045]:
 		_dormer(x)
 	# Dark ridge vents and rubber boots on the rear pitch.

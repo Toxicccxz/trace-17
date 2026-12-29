@@ -190,6 +190,60 @@ func _sight_line() -> void:
 	_expect(obj != null and (obj == door or door.is_ancestor_of(obj)), "seated sight line from sofa reaches closed front door")
 
 
+# Validate both the live doorway arcs and the actual presets used by --view.
+# Ignore only a thin strip at shoe level so the sill isn't counted as furniture.
+func _clearances() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space := p.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.collision_mask = p.collision_mask
+	var feet := CapsuleShape3D.new()
+	feet.radius = Player.RADIUS
+	feet.height = 1.75
+	query.shape = feet
+	for id in world.VIEWS:
+		var spot: Vector3 = world.view_pose(id)[0]
+		query.transform = Transform3D(Basis.IDENTITY,spot+Vector3.UP*.925)
+		var overlap := space.intersect_shape(query,1)
+		_expect(overlap.is_empty(),"clear spawn "+id+_obstacle(overlap))
+	for id in world.hero.doors:
+		var d: Door = world.hero.doors[id]
+		var slide := d.has_node("FixedPane")
+		var slab := BoxShape3D.new()
+		slab.size = Vector3(d.width-.008,d.height-.025,d.thick)
+		query.shape = slab
+		query.exclude = [d._body.get_rid()]
+		var steps := 90 if slide else ceili(absf(d.open_deg))
+		var overlap: Array[Dictionary] = []
+		for i in steps+1:
+			var t := d.open_deg*i/float(steps)
+			var pose := Transform3D(Basis(Vector3.UP,deg_to_rad(d.base_yaw_deg+(0. if slide else t))),d.global_position)
+			query.transform = pose.translated_local(Vector3(d.width*.5+(t if slide else 0.),d.height*.5,d._body.position.z))
+			overlap = space.intersect_shape(query,1)
+			if not overlap.is_empty(): break
+		_expect(overlap.is_empty(),"clear door travel "+id+_obstacle(overlap))
+
+
+func _obstacle(results: Array[Dictionary]) -> String:
+	return "" if results.is_empty() else " against "+str(world.get_path_to(results[0].collider))
+
+
+func _interrupt_door(d: Door, start: Vector3, block: Vector3) -> void:
+	_place(start,0.,0.)
+	d.interact(p)
+	await get_tree().create_timer(1.4).timeout
+	_expect(d.is_open and not d._moving,d.name+" opens")
+	d.interact(p)
+	await get_tree().create_timer(.12).timeout
+	_place(block,0.,0.)
+	await get_tree().create_timer(1.).timeout
+	_expect(d._waiting and p.global_position.distance_to(block)<.10,d.name+" stopped without pushing player")
+	_place(start,0.,0.)
+	await get_tree().create_timer(1.).timeout
+	_expect(not d._moving and not d.is_open and is_zero_approx(d._angle),d.name+" closes after player moves away")
+
+
 func _check_garage() -> void:
 	var door := world.hero.doors.garage as Door
 	p.set_look(90.,-20.)
@@ -320,6 +374,14 @@ func _run() -> void:
 	_expect(p != null and p.enabled, "control transferred")
 	if not p or not p.enabled:
 		Game.finish(1)
+		return
+	await _clearances()
+	if Game.opts.has("clearance_only"):
+		await _interrupt_door(world.hero.doors.front,Vector3(1.93,.5,15.2),Vector3(2.06,.5,13.69))
+		if Game.reconstruction:
+			await _interrupt_door(world.hero.doors.back,Vector3(-1.63,.5,-1.708),Vector3(-1.63,.52,-2.948))
+		print("RESULT / failures = ",failures)
+		Game.finish(0 if failures == 0 else 1)
 		return
 	if Game.opts.has("grounds_only"):
 		_place(Vector3(1.74,.51,8.92),90.,-15.)
@@ -458,11 +520,11 @@ func _run() -> void:
 func _check_evidence() -> void:
 	# 给每个编号选择一个独立站位。保留碰撞、移动和射线判定。
 	var poses := [Vector2(-2.02,3.81),Vector2(-1.5,4.11),Vector2(-4.71,3.76),
-		Vector2(-4.38,3.87),Vector2(-5.77,4.99),Vector2(-3.59,3.92),
+		Vector2(-4.38,3.87),Vector2(-5.63,4.99),Vector2(-3.59,3.92),
 		Vector2(-2.18,2.43),Vector2(-1.59,-0.16),Vector2(-2.54,1.08),
 		Vector2(-2.33,-0.23),Vector2(3.29,-0.53)]
 	p.hud.view.showing = false
-	world.hero.doors.bedroom.set_angle_instant(96)
+	world.hero.doors.bedroom.set_angle_instant(90)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var reachable := _reachable()

@@ -171,7 +171,13 @@ func _wall(a: Vector2, end: Vector2, doors: Array, positive: Material, negative:
 			kit._moulding(begin+axis*start,axis*(cut.s0-.075-start),Vector3.UP,n,HouseKit.BASE)
 			kit.inner_casing(at+axis*(cut.s0+CLEAR*.5)+Vector3.UP*1.05,axis,n,CLEAR,2.10,T)
 			start = cut.s1+.075
-		kit._moulding(begin+axis*start,axis*(length-start),Vector3.UP,n,HouseKit.BASE)
+		if historical and a.is_equal_approx(Vector2(1.02,FRONT+.06)) and n.x>0.:
+			# The wall continues down the stair. Skirting belongs only on
+			# the two floors at the ends, never suspended across the opening.
+			kit._moulding(begin,axis*(9.5-a.y),Vector3.UP,n,HouseKit.BASE)
+			kit._moulding(begin+axis*(12.62-a.y),axis*(end.y-12.62),Vector3.UP,n,HouseKit.BASE)
+		else:
+			kit._moulding(begin+axis*start,axis*(length-start),Vector3.UP,n,HouseKit.BASE)
 	for cut: Dictionary in cuts:
 		if historical and is_equal_approx(a.y,REAR) and cut.s0 < .5: continue
 		var hinge: Vector3 = at + axis*(cut.s0+.031) + face*swing*.066
@@ -210,22 +216,27 @@ func _rails() -> void:
 	# collision guard on each edge so a moving capsule never catches a picket.
 	var path := [Vector3(3.50,F,8.79),Vector3(3.50,F,12.53),Vector3(5.10,F,12.53),Vector3(5.10,F,8.79)]
 	if historical:
-		path = [Vector3(1.095,F,12.65),Vector3(1.095,F,9.45),Vector3(2.27,F,9.45),Vector3(2.27,F,12.65)]
-	if historical:
 		var joiner := preload("res://scripts/world/helen_hall.gd").new()
 		joiner.b = b
+		# Return to the solid bedroom wall across the supported landing.
+		# The sloping flight already owns the terminal newel on the last tread.
+		var front := joiner.START-.083
+		path = [Vector3(1.164,F,front),Vector3(joiner.OUTER,F,front),
+			Vector3(joiner.OUTER,F,joiner.LAST),Vector3(joiner.RAIL_X,F,joiner.LAST)]
 		for i in path.size():
 			var p: Vector3 = path[i]
-			joiner._newel(p)
+			if i < path.size()-1: joiner._newel(p)
 			if i == 0: continue
 			var v: Vector3 = path[i-1]-p
 			var n := ceili(v.length()/.118)
-			_solid(p+.5*v+Vector3.UP*.5,v.abs()+Vector3(.08,1.,.08))
-			b.beam(joiner.oak,p+Vector3.UP*.031,p+v+Vector3.UP*.031,.082,.055)
-			for j in range(1,n):
-				joiner._spindle(p+v*j/n,.908)
-			for h: float in [.882,.912,.935]:
-				b.beam(joiner.wood,p+Vector3.UP*h,p+v+Vector3.UP*h,.063 if h<.90 else .079,.027)
+			_solid(p+.5*v+Vector3.UP*.5,v.abs()+Vector3(.10,1.,.10))
+			var inset := v.normalized()*joiner.POST*.5
+			var sole := p+Vector3.UP*.028
+			b.beam(joiner.oak,sole+inset,sole+v-inset,.082,.056)
+			if i < path.size()-1:
+				for j in range(1,n):
+					joiner._spindle(p+v*j/n+Vector3.UP*.056,joiner.RAIL_H-.042-.056)
+			joiner._handrail(p,p+v)
 		return
 	for at: Vector3 in path:
 		b.bbox(walnut,at+Vector3.UP*.523,Vector3(.11,1.046,.11),Basis.IDENTITY,Color.WHITE,.005)
@@ -258,7 +269,8 @@ func _rooms() -> void:
 	_cabinet(Vector3(.92,F,.12),-90.,2.34,walnut)
 	_cabinet(Vector3(6.75,F,2.93),-90.,1.78,ivory)
 	if not historical: _cabinet(Vector3(.92,F,11.79),-90.,1.88,ash)
-	_desk(Vector3(4.47,F,-1.66),0.)
+	# Curtain folds reach z=-1.59. Keep the desk and its books in front.
+	_desk(Vector3(4.47,F,-1.578),0.)
 	if historical:
 		_desk(Vector3(6.67,F,11.97),-90.)
 		_cabinet(Vector3(-2.46,F,6.08),-90.,3.27,walnut)
@@ -290,7 +302,7 @@ func _rooms() -> void:
 	Props.spawn(home,"ArmChair_01",Vector3(-6.04,F,11.50),Vector3(0,64,0),.89)
 	if not historical: Props.spawn(home,"wooden_bookshelf_worn",Vector3(-6.45,F,9.25),Vector3(0,90,0),.91)
 	if not historical: Props.spawn(home,"book_encyclopedia_set_01",Vector3(-4.48,F+.874,8.45),Vector3(0,-4,0),.61,[],false)
-	Props.spawn(home,"potted_plant_02",Vector3(.23,F,-1.26),Vector3(0,39,0),.83)
+	Props.spawn(home,"potted_plant_02",Vector3(-.156,F,-1.276),Vector3(0,39,0),.83)
 	if not historical: Props.spawn(home,"potted_plant_02",Vector3(1.81,F,13.12),Vector3(0,-36,0),.85)
 	if historical:
 		_files(Vector3(-6.738,F+.003,9.174),PI/2.)
@@ -405,6 +417,9 @@ func _bed(at: Vector3, yaw: float, scale_x: float, quilt: Color, blanket: Color)
 	b.bbox(walnut,Vector3(0,.589,.019),Vector3(half*2+.07,1.154,.064),Basis.IDENTITY,Color.WHITE,.01)
 	b.bbox(fabric_mat,Vector3(0,.818,.058),Vector3(half*2-.08,.563,.047),Basis.IDENTITY,Color.WHITE,.019)
 	_solid(Vector3(0,.287,1.063),Vector3(half*2,.574,2.10))
+	_solid(Vector3(0,.846,.031),Vector3(half*2+.07,.639,.089))
+	# The drop to the floor is deeper than the frame, as in Bedroom.
+	_solid(Vector3(0,.203,2.175),Vector3(1.706*scale_x,.396,.216))
 	for side: float in [-1.,1.]:
 		for v: float in [.127,1.91]:
 			b.box(walnut,Vector3((half-.08)*side,.05,v),Vector3(.087,.116,.087))
@@ -504,12 +519,12 @@ func _console(at: Vector3, yaw: float, w: float, disturbed := false) -> void:
 				if d > 0:
 					_papers(c+Vector3(-.136,-.078,.158),-.07)
 					art._stack(b.xf*(c+Vector3(.12,-.077,.159)),[41,13,24],.053)
+				_solid(c+Vector3(0,0,depth*.5+.02),Vector3(w*.48,.221,depth+.055))
 				c.z += depth
 			b.bbox(ash,c,Vector3(w*.48,.222,.027),Basis.IDENTITY,Color.WHITE,.004)
 			b.bbox(brass,c+Vector3(0,0,.036),Vector3(.145,.014,.028),Basis.IDENTITY,Color.WHITE,.005)
 	_solid(Vector3(0,.44,.22),Vector3(w,.88,.44))
 	if disturbed:
-		_solid(Vector3(.36,.67,.59),Vector3(.72,.19,.319))
 		_papers(Vector3(-.044,.874,.208),.22)
 		_papers(Vector3(-.448,.002,.93),-.51)
 	if historical and disturbed:
@@ -604,6 +619,7 @@ func _bath() -> void:
 	b.box(steel,Vector3(-6.718,F+1.30,7.36),Vector3(.022,1.472,.023))
 	var screen := Mats.glass(Color(.70,.82,.85,.185),.095)
 	b.box(screen,Vector3(-6.27,F+1.306,7.36),Vector3(.896,1.46,.009))
+	_solid(Vector3(-6.27,F+1.306,7.36),Vector3(.896,1.46,.024))
 	b.cylinder(steel,Vector3(-5.919,F+1.04,7.319),.009,.226,16)
 	for h: float in [1.06,1.246]:
 		b.cylinder(steel,Vector3(-5.919,F+h,7.319),.009,.047,12,Basis(Vector3.RIGHT,PI*.5))
@@ -778,6 +794,7 @@ func _office_chair(deck: Transform3D, frame: Material, rubber: Material) -> void
 	var turn := deck*Transform3D(Basis(Vector3.UP,-.37),Vector3(-.092,0,1.186))
 	b.xf = turn
 	_solid(Vector3(0,.365,.042),Vector3(.59,.674,.59))
+	_solid(Vector3(0,.812,.311),Vector3(.445,.398,.142))
 	b.cylinder(frame,Vector3(0,.067,0),.052,.211,22)
 	b.cylinder(steel,Vector3(0,.274,0),.025,.123,20)
 	for k in 5:

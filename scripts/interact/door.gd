@@ -1,7 +1,7 @@
 class_name Door
 extends Node3D
 ## 可开关的门。节点原点 = 合页轴（门底），关闭时门板沿局部 +X 展开。
-## 入户门合页位于室内，门挡限制门扇只能内开。其余门向远离玩家的方向推开。
+## 每个门框按房间净空指定开向。开关途中有人走进扇区时暂停。
 
 signal opened
 
@@ -10,12 +10,19 @@ var height := 2.03
 var thick := 0.045
 var locked := false
 var locked_msg := "门锁着。"
-var open_deg := 98.0
+var open_deg := 90.0
 var label_open := "开门"
 var label_close := "关门"
 var is_open := false
 var _angle := 0.0
-var _tween: Tween
+var _clearance_limit := .278
+var _operator: Node3D
+var _moving := false
+var _waiting := false
+var _duration := 1.1
+var _elapsed := 0.
+var _from := 0.
+var _to := 0.
 var _body: AnimatableBody3D
 var _audio: AudioStreamPlayer3D
 var _lever: Node3D
@@ -168,63 +175,101 @@ var base_yaw_deg := 0.0
 
 
 func set_angle_instant(deg: float) -> void:
-	_angle = deg
-	rotation.y = deg_to_rad(base_yaw_deg + deg)
-	is_open = absf(deg) > 5.0
+	_moving = false
+	set_physics_process(false)
+	_angle = clampf(deg, minf(0., open_deg), maxf(0., open_deg))
+	rotation.y = deg_to_rad(base_yaw_deg + _angle)
+	is_open = absf(_angle) > 5.0
 
 
 func _ready() -> void:
 	rotation.y = deg_to_rad(base_yaw_deg + _angle)
+	set_physics_process(false)
 
 
 func get_prompt() -> String:
-	if _tween and _tween.is_running():
-		return ""
+	if _moving:
+		return "请让开门扇" if _waiting else ""
 	if locked:
 		return "试试开门"
 	return label_close if is_open else label_open
 
 
 func interact(player: Node3D) -> void:
-	if _tween and _tween.is_running():
+	if _moving:
 		return
 	if locked:
 		if player.has_method("toast"):
 			player.toast(locked_msg)
 		_play_sound(true)
 		return
-	var target := 0.0
-	if _lever:
-		# 以关闭时的局部坐标检查开合扇区，避免在狭窄门槛处把玩家挤进墙。
-		var p := Basis(Vector3.UP, deg_to_rad(_angle)) * to_local(player.global_position)
-		if p.z < 0.28 and p.x > -0.29 and Vector2(p.x, p.z).length() < width + 0.275:
+	_clearance_limit = player.RADIUS + .018
+	_from = _angle
+	_to = 0. if is_open else open_deg
+	# Reject the swing from either side. A person against the stationary
+	# panel may open it away from themselves without having to back up.
+	var point := _in_frame(player)
+	var previous := _clearance(point, _from)
+	for i in range(1, 33):
+		var gap := _clearance(point, lerpf(_from, _to, i/32.))
+		if gap < _clearance_limit and gap < previous - .00001:
 			if player.has_method("toast"):
-				player.toast("请先让开门前的位置。")
+				player.toast("请先让开门扇。")
 			return
-	if not is_open:
-		var local := to_local(player.global_position)
-		var sgn := 1.0 if _lever or local.z > 0.0 else -1.0
-		target = open_deg * sgn
-		is_open = true
-		opened.emit()
-	else:
-		target = 0.0
-		is_open = false
-	_tween = create_tween()
-	_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+		previous = gap
+	_operator = player
+	_elapsed = 0.
+	_moving = true
+	_waiting = false
+	is_open = not is_open
+	if is_open: opened.emit()
 	if _lever and is_open:
-		_tween.tween_property(_lever, "rotation:z", 0.36, 0.13).set_trans(Tween.TRANS_SINE)
-	var dur := 1.1 if target != 0.0 else CLOSE_TIME
-	var ease := Tween.EASE_OUT if is_open else Tween.EASE_IN_OUT
-	_tween.tween_method(_set_angle, _angle, target, dur).set_trans(Tween.TRANS_SINE).set_ease(ease)
-	if _lever and is_open:
-		_tween.parallel().tween_property(_lever, "rotation:z", 0.0, 0.25).set_delay(0.14).set_trans(Tween.TRANS_SINE)
+		var handle := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+		handle.tween_property(_lever, "rotation:z", .36, .13).set_trans(Tween.TRANS_SINE)
+		handle.tween_property(_lever, "rotation:z", 0., .25).set_trans(Tween.TRANS_SINE)
+	set_physics_process(true)
 	_play_sound(false)
 
 
-func _set_angle(deg: float) -> void:
-	_angle = deg
-	rotation.y = deg_to_rad(base_yaw_deg + deg)
+func _in_frame(player: Node3D) -> Vector3:
+	return Basis(Vector3.UP,deg_to_rad(_angle)) * to_local(player.global_position)
+
+
+func _clearance(point: Vector3, angle: float) -> float:
+	var local := Basis(Vector3.UP,deg_to_rad(-angle)) * point
+	var gap := Vector2(local.x-clampf(local.x,0.,width),maxf(absf(local.z-_body.position.z)-thick*.5,0.))
+	return gap.length()
+
+
+func _move_panel(value: float) -> void:
+	_angle = value
+	rotation.y = deg_to_rad(base_yaw_deg + _angle)
+
+
+func _physics_process(delta: float) -> void:
+	# Advance the clock only on a clear step. A player entering during the
+	# motion pauses the leaf in place, even if they stand still for seconds.
+	var delay := .13 if is_open and _lever else 0.
+	var duration := _duration if is_open else CLOSE_TIME
+	var clock := minf(_elapsed + delta, duration + delay)
+	var u := clampf((clock-delay)/duration,0.,1.)
+	var eased := sin(u*PI*.5) if is_open else .5-.5*cos(u*PI)
+	var next := lerpf(_from, _to, eased)
+	if is_instance_valid(_operator) and _operator.is_inside_tree():
+		var point := _in_frame(_operator)
+		var gap := _clearance(point,next)
+		if gap < _clearance_limit and gap < _clearance(point,_angle):
+			if not _waiting: _audio.stream_paused = true
+			_waiting = true
+			return
+	if _waiting: _audio.stream_paused = false
+	_waiting = false
+	_elapsed = clock
+	_move_panel(next)
+	if clock >= duration + delay:
+		_moving = false
+		_operator = null
+		set_physics_process(false)
 
 
 func _play_sound(rattle: bool) -> void:

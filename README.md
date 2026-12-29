@@ -64,7 +64,7 @@
 
 1. 先安装 [Git LFS](https://git-lfs.com/)，再用 `git clone` 获取仓库。网页上的 Download ZIP 可能缺少两棵树的网格。用 Godot 4.8 导入 `project.godot`，等资源导入完成后按 F5。Windows 试玩版不在仓库内，本机导出后位于 `build\Trace17.exe`。使用 Forward+ 渲染。首次启动可能需要等待着色器编译。
 2. 点击地球上的红点或地址。游戏会在地球画面下提前准备街区。若红点正在转动，请等候几秒，准备好后会自动起飞。摄像机旋转、下降，穿过云层，从街区上空落到门前步道。空格或回车也可启动，飞行中再按一次即可跳过。
-3. 按 W 沿步道走上台阶。看向门廊的白色双扇门，出现「推开前门」后按 E。复原模式下，进门靠左下楼可到地下室影音区，沿木楼梯右侧向里走，经过钢琴和餐桌，穿过门洞便是电视间。从餐桌旁回望前门可见上楼的梯段，梯脚旁的内门通往车库过道，下三级木阶再开门进入停车区。虚构模式沿用右侧楼梯的动线。需要关门时先向屋里多走两步，避开门扇。
+3. 按 W 沿步道走上台阶。看向门廊的白色双扇门，出现「推开前门」后按 E。复原模式下，进门靠左下楼可到地下室影音区，沿木楼梯右侧向里走，经过钢琴和餐桌，穿过门洞便是电视间。从餐桌旁回望前门可见上楼的梯段，梯脚旁的内门通往车库过道，下三级木阶再开门进入停车区。虚构模式沿用右侧楼梯的动线。门按门框固定的方向打开。若提示「请先让开门扇」，向旁边退一步再按 E。开关途中有人挡住时，门会暂停，等人让开后自动继续。
 4. 复原模式中，避开房门和墙壁开关，按左键或 E 自由拍照，按 Tab 回看最近 12 张照片和拍摄位置对应的资料说明。
 5. 虚构模式中，接近黄色编号牌，对准后按 E 拍照。同一编号可以重拍。按 Tab 回看照片和笔记。11 处记录全部拍摄后，仍可自由勘查。照片只保存在本次运行的内存中。
 
@@ -104,7 +104,7 @@
 
 ## 开发与验证
 
-复原模式下，`scripts/world/helen_mudroom.gd` 生成车库过道，`helen_lane.gd` 生成侧巷，`helen_bay.gd` 和 `helen_patio.gd` 分别生成后墙门窗与院内陈设。后门的交互和防夹检测在 `scripts/interact/helen_slider.gd`。
+复原模式下，`scripts/world/helen_mudroom.gd` 生成车库过道，`helen_lane.gd` 生成侧巷，`helen_bay.gd` 和 `helen_patio.gd` 分别生成后墙门窗与院内陈设。`scripts/interact/door.gd` 在开关前检查门扇经过的区域，移动中逐个物理帧检查玩家与门板的间距。`scripts/interact/helen_slider.gd` 通过直线滑轨计算后门的间距。
 
 - `scenes/globe_intro.tscn` 是 F5 入口，`scripts/globe/` 控制地球、标记和飞行。`scenes/neighborhood.tscn` 运行时装配住宅及玩家，街区烘焙结果可在 `scenes/birchwood.scn` 里查看。
 - 街区和室内资源在地球界面后台读取，建筑、植被、灯光与反射分帧准备。`scenes/helen.scn` 和 `scenes/arrival.scn` 分别存放复原模式和虚构模式的静态部件，`scenes/arrival_assets.json` 列出动态加载的资源。若区域影像丢失，可在项目根目录执行 `node tools/markham.mjs` 补齐，再重新导入。
@@ -116,7 +116,12 @@
 - 直接运行无需重新生成资产。重做沙发、床褥或车辆时请先依照 [CREDITS.md](CREDITS.md) 获取原始 GLB，按下列文件名放在本地 `build` 内。
 
 ```powershell
+# 重烘焙复原场景后，直接检查门套、扶手、楼梯侧墙、踏面和楼板边缘的可见网格
+godot --headless --path . --script res://tests/check_joinery.gd
 godot --path . -- --walkthrough --shotdir=res://build/check --quit=300
+# 快速检查每个出生点、完整门扇轨迹和开关时中途挡门的情形
+godot --path . -- --view=foyer --walkthrough --clearance_only --quit=75
+godot --path . -- --fiction --view=foyer --walkthrough --clearance_only --quit=75
 godot --path . -- --view=foyer --walkthrough --grounds_only --quit=150
 godot --path . -- --walkthrough --fast --toggle_case --shotdir=res://build/toggle --quit=195
 # 按真实时间采样到取得控制权后 3 秒。不要使用录制视频的固定帧率模式
@@ -132,6 +137,7 @@ godot --headless --path . --export-debug "Windows Desktop" build/Trace17.exe
 godot --path . -- --view=street --bake --quit=30
 # 改动住宅静态部件或增添动态资源后，重新生成入场场景和资源清单，再导出
 godot --headless --path . --script res://tools/bake_arrival.gd
+godot --headless --path . --script res://tools/bake_arrival.gd -- --fiction
 godot --path . -- --view=street --inventory --quit=15
 # 仅修改精细装配时才需要重新生成
 npm install --prefix build/three_vendor --ignore-scripts three@0.180.0

@@ -168,6 +168,16 @@ func _storage() -> void:
 			for dx: float in [-.94,.94]:
 				b.cylinder(zinc,rack+Vector3(dx,.12+j*.456+col*.091,.295),.006,.008,8,axis)
 	# Spare wheels and a folded stepladder against the west wall.
+	var tire_stack := CylinderShape3D.new()
+	tire_stack.radius = .327
+	tire_stack.height = .788
+	var bounds := CollisionShape3D.new()
+	bounds.shape = tire_stack
+	bounds.position = Vector3(-6.376,F+tire_stack.height*.5,8.586)
+	var body := StaticBody3D.new()
+	body.name = "TireStack"
+	body.add_child(bounds)
+	home.add_child(body)
 	for j in 4:
 		var p := Vector3(-6.376,F+.196*j,8.586)
 		b.cylinder(rubber,p,.326,.195,36)
@@ -180,6 +190,7 @@ func _storage() -> void:
 			b.cylinder(frame,p+UP*(.036+.037*k),.327,.004,36,Basis.IDENTITY,Color.WHITE,false)
 	var foot := Vector3(-6.37,F,11.28)
 	var v := Vector3(-.307,2.293,0)
+	b.collide = true
 	for sign_z: float in [-1.,1.]:
 		var base := foot+Z*sign_z*.23
 		b.beam(zinc,base,base+v,.054,.065)
@@ -188,6 +199,7 @@ func _storage() -> void:
 	for j in 8:
 		var mid := foot+v*(.086+.12*j)
 		b.box(steel,mid,Vector3(.078,.033,.442),Basis(Z,.131))
+	b.collide = false
 
 
 func _workbench(period: bool) -> void:

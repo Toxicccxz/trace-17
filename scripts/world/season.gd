@@ -40,9 +40,11 @@ func _bind_ground(parent: Node3D) -> void:
 		mat.set_shader_parameter("sod_nrm", Mats.tex(sod + "NormalGL.jpg"))
 		mat.set_shader_parameter("sod_ao", Mats.tex(sod + "AmbientOcclusion.jpg"))
 		mat.set_shader_parameter("scans_ready", true)
+		mat.set_shader_parameter("period_yard", Game.reconstruction)
 
 
 func _windfall(parent: Node3D) -> void:
+	var rear := preload("res://scripts/world/landscape.gd").garden_tree()
 	var material := Mats.shader_mat("res://shaders/meadow_cover.gdshader", {
 		"albedo_map": Mats.tex(LEAVES + "Color.jpg"),
 		"normal_map": Mats.tex(LEAVES + "NormalGL.jpg"),
@@ -58,17 +60,21 @@ func _windfall(parent: Node3D) -> void:
 			var x := rng.randfn(-5.7, 3.63)
 			var z := rng.randfn(12.1, 3.4)
 			if i < 87:
-				x = -1.0 + (1.0 if i % 2 else -1.0) * rng.randfn(0.63, 0.16)
-				z = rng.randf_range(10.57, 15.54)
+				x = 1.96 + (1.0 if i % 2 else -1.0) * rng.randfn(0.74, 0.16)
+				z = rng.randf_range(11.96, 15.45)
 			elif i < 142:
 				x = rng.randfn(4.3, 2.13)
 				z = rng.randfn(9.81, 1.24)
 			if z < 9.46 or z > 18.30 or x < -12.6 or x > 7.44: continue
-			if z < 10.61 and absf(x + 1.0) < 1.06: continue
-			if z < 9.88 and absf(x + 1.0) < 1.71: continue
-			var path := absf(x + 1.0) < 0.6 and z <= 15.5
-			var y := 0.012 if path else rng.randf_range(0.009, 0.031)
-			if z > 15.5 and z < 17.0: y = 0.010
+			if z < 10.84 and x > .5 and x < 7.: continue
+			var walk := absf(x - 1.96) < .71 and z <= 15.5
+			var landing := x > .35 and x < 3.67 and z < 11.89
+			var drive := x > -6.66-.24*(z-8.)/10.5 and x < .43+.37*(z-8.)/10.5
+			var y := rng.randf_range(0.009, 0.031)
+			if z > 15.5 and z < 17.0: y = .010
+			if drive: y = .014
+			if walk: y = .015
+			if landing: y = .018
 			mats.append(_wind_pose(x, y, z))
 		# Windrows near street trees. Avoid both curb faces and flat rows of leaves.
 		for i in 480:
@@ -82,8 +88,11 @@ func _windfall(parent: Node3D) -> void:
 				y = 0.013
 			elif i % 5 >= 3:
 				street = rng.randf_range(3.71, 4.95)
-				y = 0.015 if side == 1 or (x > 7.5 and x < 10.5) or absf(x) > 20.0 else rng.randf_range(0.009, 0.041)
-			mats.append(_wind_pose(x, y, 22.0 + street * side))
+				y = 0.015 if side == 1 or absf(x) > 20.0 else rng.randf_range(0.009, 0.041)
+			var z := 22.0 + street * side
+			if z < 18.5 and x > -6.66-.24*(z-8.)/10.5 and x < .43+.37*(z-8.)/10.5:
+				y = .014
+			mats.append(_wind_pose(x, y, z))
 		# Loose leaves caught in the expansion gaps of the two drives.
 		for i in 92:
 			var s := 1. if i % 2 == 0 else -1.
@@ -93,7 +102,7 @@ func _windfall(parent: Node3D) -> void:
 				mats.append(_wind_pose(x,.014,z))
 		# The rear garden has three trees and a more sheltered understory.
 		for i in 132:
-			var tree: Vector2 = [Vector2(6.42,-11.3), Vector2(-6.3,-17.4), Vector2(2.3,-21.3)][i % 3]
+			var tree: Vector2 = [Vector2(rear.x,rear.z), Vector2(-6.3,-17.4), Vector2(3.4,-21.3)][i % 3]
 			var pt := tree + Vector2(rng.randfn(0.0, 2.37), rng.randfn(0.0, 2.63))
 			if absf(pt.x) < 9.7 and pt.y < -4.5 and pt.y > -25.7:
 				mats.append(_wind_pose(pt.x, rng.randf_range(0.01, 0.046), pt.y))

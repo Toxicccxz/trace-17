@@ -99,8 +99,10 @@ func _entry() -> void:
 	if historical:
 		var oak := Mats.pbr("wood_floor",1.58,Color("dbccbb"),{"normal":.62,"rough":.65})
 		_slab(oak,.50,.79,6.8,8.,9.1,.1)
-		_slab(oak,.50,.79,2.22,9.1,9.5,.1)
-		_slab(oak,.50,2.22,6.8,9.1,12.22,.1)
+		# Match the trimmed stair, including the return over the basement.
+		var inner := preload("res://scripts/world/helen_hall.gd").INNER
+		_slab(oak,.50,.79,inner,9.1,9.5,.1)
+		_slab(oak,.50,inner,6.8,9.1,12.22,.1)
 		_slab(oak,.50,.79,6.8,12.22,13.8,.1)
 		b.uv_rot=false
 		_slab(plaster_top,3.10,-6.8,1.08,8.,13.8,.1)
@@ -111,7 +113,10 @@ func _entry() -> void:
 	_slab(stone,.50,.79,5.19,8.,13.8,.10)
 	_slab(stone,.50,5.19,6.8,8.,END,.10)
 	_slab(stone,.50,5.19,6.8,START,13.8,.10)
-	_slab(stone,.50,6.67,6.8,END,START,.10)
+	# Close the basement flight against the recessed foundation. Both
+	# returns and the rail brackets need a wall at x=6.67.
+	b.box(plaster,Vector3(6.725,-.955,(END+START)*.5),Vector3(.11,2.49,RUN))
+	b.box(plaster,Vector3(6.735,1.70,(END+START)*.5),Vector3(.13,2.6,RUN))
 	_slab(plaster_top,3.10,-6.8,3.55,8.,13.8,.10)
 	_slab(plaster_top,3.10,5.05,6.8,8.,13.8,.10)
 	_slab(plaster_top,3.10,3.55,5.05,8.,END,.10)
@@ -127,6 +132,7 @@ func _entry() -> void:
 
 func _flight(root:Node3D,l:float,r:float,up:bool) -> void:
 	var dy := RISE if up else -RISE
+	var rail_height := .933
 	var x := (l+r)*.5
 	var width := r-l
 	var slope := atan2(dy,RUN)
@@ -143,7 +149,9 @@ func _flight(root:Node3D,l:float,r:float,up:bool) -> void:
 	ramp.add_child(collision)
 	root.add_child(ramp)
 	b.collide=false
-	b.box(plaster,mid-Vector3.UP*.128,Vector3(width,.115,length),basis)
+	# The hall side of the upper run is enclosed by a cut stringer below.
+	# The underside must not share its visible face.
+	b.box(plaster,mid-Vector3.UP*.128,Vector3(width-.056,.115,length),basis)
 	var step := RUN/N
 	for j in N:
 		var low := .5+j*dy/N
@@ -151,23 +159,51 @@ func _flight(root:Node3D,l:float,r:float,up:bool) -> void:
 		var z := START-j*step
 		var y := maxf(low,hi)
 		var front := z if up else z-step
-		b.bbox(timber,Vector3(x,y-.021,z-step*.5),Vector3(width,.042,step+.038),Basis.IDENTITY,Color.WHITE,.005)
-		b.box(k.enamel,Vector3(x,(low+hi)*.5-.017,front),Vector3(width-.014,absf(dy)/N-.021,.018))
-		b.bbox(walnut,Vector3(x,y-.016,front+(.014 if up else -.014)),Vector3(width,.032,.031),Basis.IDENTITY,Color.WHITE,.006)
+		# Finish the tread at the next riser. The nosing only projects on
+		# the downhill edge, including where the flight meets the landing.
+		var sign_z := 1. if up else -1.
+		var overhang := .016 if up and j<N-1 else 0.
+		var tread_x := x-overhang*.5
+		b.bbox(timber,Vector3(tread_x,y-.021,z-step*.5),Vector3(width+overhang,.042,step),Basis.IDENTITY,Color.WHITE,.003)
+		b.box(k.enamel,Vector3(x,(low+hi)*.5-.020,front-sign_z*.009),
+			Vector3(width,absf(dy)/N-.040,.018),Basis.IDENTITY,Color.WHITE,["nx"])
+		b.bbox(walnut,Vector3(tread_x,y-.021,front+sign_z*.014),Vector3(width+overhang,.042,.028),Basis.IDENTITY,Color.WHITE,.004)
 		if up:
+			# Painted return runs from each tread down into the diagonal
+			# skirt. Its top stops at the underside of the projecting oak.
+			b.quad(k.enamel,Vector3(l,low-.055,z),Vector3(l,hi-.042,z),
+				Vector3(l,hi-.042,z-step),Vector3(l,hi-.055,z-step),Vector3.LEFT)
 			for n in 2:
-				var at := Vector3(l+.058,y,z-step*(.25+n*.5))
-				var h := .846+.084*n
+				# Leave space on both sides of each solid newel. Terminate
+				# the spindle inside the rail, never above its sloping top.
+				if (n==0 and j in [0,8]) or (n==1 and j==7): continue
+				var f := .25+n*.5
+				var at := Vector3(l+.058,y,z-step*f)
+				var h := rail_height + dy/N*(f-1.) - .024
 				b.cylinder(k.enamel,at,.016,h,10)
 				b.box(k.enamel,at+Vector3.UP*.107,Vector3(.04,.214,.04))
 				b.cylinder(brass,at+Vector3.UP*.214,.024,.012,12)
 	# 扶手、弯头、侧封板。
 	for edge:float in [l,r]:
 		var side := 1. if edge==l else -1.
-		b.bbox(k.enamel,Vector3(edge+.018*side,mid.y-.027,mid.z),Vector3(.036,.241,length),basis,Color.WHITE,.006)
+		var open_side := edge==l and up
+		if open_side:
+			b.bbox(k.enamel,Vector3(l,mid.y-.086,mid.z),Vector3(.036,.144,length),basis,Color.WHITE,.004)
+		else:
+			b.bbox(k.enamel,Vector3(edge+.018*side,mid.y-.027,mid.z),Vector3(.036,.241,length),basis,Color.WHITE,.006)
 		var offset := .058 if edge==l and up else .089
-		b.bbox(walnut,Vector3(edge+offset*side,mid.y+.933,mid.z),Vector3(.061,.071,length-.018),basis,Color.WHITE,.018)
-		if edge==l and up: continue
+		var rail_x := edge+offset*side
+		var rail_mid := Vector3(rail_x,mid.y+rail_height,mid.z)
+		b.bbox(walnut,rail_mid,Vector3(.061,.071,length-.072),basis,Color.WHITE,.013)
+		# Return the handrail into the landing posts (helen_upper._rails)
+		# and wall, instead of terminating in mid-air.
+		for t: float in [.04, RUN-.04]:
+			if open_side and t<.1: continue
+			var end_x := edge
+			if up and t>RUN*.5: end_x -= side*.05
+			var elbow := Vector3((rail_x+end_x)*.5,.5+rail_height+dy*t/RUN,START-t)
+			b.bbox(walnut,elbow,Vector3(absf(end_x-rail_x)+.059,.071,.066),Basis.IDENTITY,Color.WHITE,.012)
+		if open_side: continue
 		for u:float in [.09,.37,.68,.93]:
 			var bracket := Vector3(edge+side*.046,.5+u*dy+.848,START-RUN*u)
 			b.bbox(brass,bracket,Vector3(.107,.025,.018),Basis.IDENTITY,Color.WHITE,.005)
@@ -176,15 +212,31 @@ func _flight(root:Node3D,l:float,r:float,up:bool) -> void:
 		for j:int in [0,8]:
 			var y := .5+dy*j/N
 			var p := Vector3(l+.058,y,START-j*step)
-			b.bbox(walnut,p+Vector3.UP*.49,Vector3(.114,1.04,.114),Basis.IDENTITY,Color.WHITE,.009)
-			for h:float in [.17,.925,1.02]:
+			b.bbox(walnut,p+Vector3.UP*.52,Vector3(.114,1.10,.114),Basis.IDENTITY,Color.WHITE,.009)
+			for h:float in [.29,.79,1.072]:
 				b.bbox(timber,p+Vector3.UP*h,Vector3(.139,.046,.139),Basis.IDENTITY,Color.WHITE,.009)
-		# 斜侧面下的实墙兼作防止穿栏的碰撞体。
+		# One continuous plaster face below the stringer. Old stepped
+		# boxes filled the treads and flickered through the white trim.
 		b.collide=true
-		for j in N:
-			var h:float = (j+1)*dy/N
-			b.box(plaster,Vector3(l+.035,.5+h*.5,START-step*(j+.5)),Vector3(.07,h,step))
-		b.box(walnut,Vector3(l+.058,mid.y+.899,mid.z),Vector3(.062,.051,length),basis)
+		var toe := Vector3(l,.5,START-.085*RUN/dy)
+		var heel := Vector3(l,.5,END)
+		var top := Vector3(l,.5+dy-.085,END)
+		b.tri(plaster,toe,heel,top,Vector3.LEFT)
+		b.collide=false
+		var corner := Vector3(l,.5,8.)
+		k._moulding(corner,Vector3.BACK*(START-.24-corner.z),Vector3.UP,Vector3.LEFT,HouseKit.BASE)
+		# A simple invisible guard replaces the duplicate rendered handrail.
+		var guard := CollisionShape3D.new()
+		var fence := ConvexPolygonShape3D.new()
+		var points := PackedVector3Array()
+		for x_side: float in [l+.01,l+.106]:
+			for z_end: float in [START,END]:
+				var foot := Vector3(x_side,.5+dy*(START-z_end)/RUN,z_end)
+				points.append(foot)
+				points.append(foot+Vector3.UP*(rail_height+.04))
+		fence.points=points
+		guard.shape=fence
+		ramp.add_child(guard)
 	b.collide=true
 
 

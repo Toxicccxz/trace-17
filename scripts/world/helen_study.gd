@@ -30,7 +30,8 @@ func build(home: Node3D) -> void:
 	b.collide = false
 	_joinery()
 	_shelves()
-	b.xf = Transform3D(Basis(Y,-.033),BASE+Vector3(.042,DECK,.256))
+	# Leave the entire magazine stack clear of the scanner base.
+	b.xf = Transform3D(Basis(Y,-.033),BASE+Vector3(.15,DECK,.256))
 	_printer()
 	_stationery()
 	_calendar()
@@ -189,7 +190,7 @@ func _stationery() -> void:
 		b.xf = Transform3D(Basis(Y,.137-i*.317),BASE+Vector3(.483-.028*i,DECK+.003*i,.368+.038*i))
 		b.box(pulp if i==1 else sheets,Y*.001,Vector3(.232,.002,.105))
 		b.tri(shell,Vector3(-.115,.0025,-.052),Vector3(.115,.0025,-.052),Vector3(.002,.0025,.018),Y)
-	books._stack(BASE+Vector3(-.274,DECK,.221),[73,74],.087,true)
+	books._stack(BASE+Vector3(-.262,DECK,.221),[73,74],.087,true)
 
 
 func _calendar() -> void:
