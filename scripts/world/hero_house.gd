@@ -10,14 +10,14 @@ const Y0 := 0.45
 const EXT_T := 0.2
 const INT_T := 0.12
 
-const LIVING := Color("bbad9a")
+const LIVING := Color("c9bba4")
 const KITCHEN := Color("afb8ae")
 const HALL := LIVING
 const BED := Color("8c9ca3")
 const BATH := Color("c6ccc8")
 # 内墙净尺寸，走廊两侧整面墙的分段接缝不应出现假阴影。
 const ROOMS := [
-	Rect2(-6.8, 3.12, 7.8, 4.68), Rect2(-6.8, -1.8, 7.8, 4.8),
+	Rect2(-.904, 3.12, 1.904, 4.68), Rect2(-3.2, -1.8, 4.2, 4.8),
 	Rect2(1.12, -1.8, 1.28, 9.6), Rect2(2.52, -1.8, 4.28, 3.28),
 	Rect2(2.52, 1.6, 4.28, 1.88), Rect2(2.52, 3.6, 4.28, 4.2),
 ]
@@ -28,6 +28,8 @@ var kit: HouseKit
 var _surfaces := PackedVector4Array()
 const Exterior := preload("res://scripts/world/field_house.gd")
 const Mudroom := preload("res://scripts/world/helen_mudroom.gd")
+const Plan := preload("res://scripts/world/helen_plan.gd")
+const UNSEEN := Color(0,0,0,0)     # face inside the passage or a duct
 var exterior := Exterior.new()
 var doors := {}
 
@@ -70,6 +72,7 @@ func _plaster(scan: String, ceiling := false) -> ShaderMaterial:
 		"grain_arm": Mats.tex("res://assets/plaster/beige_wall_002_arm_2k.jpg"),
 		"mottling": Mats.tex("res://assets/plaster/painted_plaster_wall_diff_1k.jpg"),
 		"ceiling": ceiling,
+		"weather": Mats.tex("res://assets/wear/weather.png"),
 	})
 
 
@@ -116,7 +119,9 @@ func _seg_wall(a: Vector2, bb: Vector2, thick: float, y0: float, y1: float, segs
 		if ext:
 			pos = [kit.brick, Color.WHITE, false, false]
 		else:
-			pos = [kit.drywall, _surface(sg[1], p, d, half_length, 1.0, local_ops), false, true]
+			pos = [Mats.painted_wall(), Color.WHITE, false, true]
+			if sg[1] != UNSEEN:
+				pos = [kit.drywall, _surface(sg[1], p, d, half_length, 1.0, local_ops), false, true]
 		neg = [kit.drywall, _surface(sg[-1], p, d, half_length, -1.0, local_ops), false, true]
 		kit.wall(p, a + d * s_end, y0, y1, thick, local_ops, pos, neg, kit.enamel)
 		start = s_end
@@ -157,26 +162,37 @@ func _walls() -> void:
 	var dh := 2.56
 	# 外墙（pos = 室外）
 	# 原正立面改为车库与主体之间的隔墙，玄关通向中廊。
-	var plaster := Mats.pbr("beige_wall_001",2.2,Color("dbcfb9"))
+	var plaster := Mats.painted_wall()
 	# The front parlour opens onto the family room, alongside the garage passage.
-	var cuts := [op(9.43,10.83,Y0,2.66,"arch")]
+	# West of here the end wall of the passage closes the garage.
+	var from := Plan.NOOK-.12
+	var cuts := [op(Plan.ARCH.x-from,Plan.ARCH.y-from,Y0,2.66,"arch")]
 	for sign_ in [-1.,1.]:
-		kit.inner_casing(Vector3(3.33,1.58,7.9),Vector3.RIGHT,Vector3.BACK*sign_,1.4,2.16,.2)
+		kit.inner_casing(Vector3((Plan.ARCH.x+Plan.ARCH.y)*.5,1.58,7.9),Vector3.RIGHT,Vector3.BACK*sign_,Plan.ARCH.y-Plan.ARCH.x,2.16,.2)
 	# Stop interior walls at the underside of the 100 mm upper deck.
-	kit.wall(Vector2(-6.8,7.9),Vector2(6.8,7.9),Y0,TOP-.10,.2,
+	kit.wall(Vector2(from,7.9),Vector2(6.8,7.9),Y0,TOP-.10,.2,
 		cuts,[plaster,Color.WHITE,false,true],
 		[plaster,Color.WHITE,false,true],kit.enamel)
-	_seg_wall(Vector2(7.0, -1.9), Vector2(-7.0, -1.9), EXT_T, Y0, TOP,
-			[[4.54, BED], [5.94, HALL], [14.0, KITCHEN]],
-			[op(1.4, 3.2, wy0, wy1), op(6.19,9.19,Y0,2.82,"bay"), op(10.4, 11.6, 1.55, wy1)], true)
-	_seg_wall(Vector2(-6.9, -1.8), Vector2(-6.9, 7.8), EXT_T, Y0, TOP,
-			[[4.86, KITCHEN], [9.6, LIVING]], [op(1.4, 2.8, wy0, wy1),op(7.5,8.92,wy0,wy1)], true)
+	_seg_wall(Vector2(7.0, -1.9), Vector2(Plan.SKIN, -1.9), EXT_T, Y0, TOP,
+			[[4.54, BED], [5.94, HALL], [7.0-Plan.SKIN, KITCHEN]],
+			[op(1.4, 3.2, wy0, wy1), op(6.19,9.19,Y0,2.82,"bay")], true)
+	# The sink looks out on the lane.
+	var west := Plan.WEST-.1
+	_seg_wall(Vector2(west, -1.8), Vector2(west, 3.06), EXT_T, Y0, TOP,
+			[[4.86, KITCHEN]], [op(1.4, 2.6, 1.55, wy1)], true)
+	var side := Plan.SIDE_DOOR-3.06
+	kit.wall(Vector2(west,3.06),Vector2(west,8.0),Y0,TOP,EXT_T,[op(side-.45,side+.45,Y0,2.20,"door")],
+			[kit.brick,Color.WHITE,false,false],[plaster,Color.WHITE,false,true],kit.enamel)
 	_seg_wall(Vector2(6.9, 7.8), Vector2(6.9, -1.8), EXT_T, Y0, TOP,
 			[[4.26, LIVING], [6.26, BATH], [9.6, BED]],
 			[op(1.4, 2.6, wy0, wy1), op(4.9, 5.6, 1.85, 2.55), op(7.0, 8.4, wy0, wy1)], true)
 	# 内墙
-	_seg_wall(Vector2(-6.8, 3.06), Vector2(1.0, 3.06), INT_T, FL, CEIL,
-			[[7.8, LIVING, KITCHEN]], [op(1.6, 4.6, FL, 2.62, "arch")], false)
+	_seg_wall(Vector2(Plan.WEST, 3.06), Vector2(1.0, 3.06), INT_T, FL, CEIL,
+			[[Plan.NOOK-Plan.WEST, UNSEEN, KITCHEN], [4.2, LIVING, KITCHEN]], [op(3.03, 4.07, FL, 2.62, "arch")], false)
+	# Partition of the tiled passage, with the door that leads to the garage.
+	_seg_wall(Vector2(Plan.NOOK-.06, 3.12), Vector2(Plan.NOOK-.06, 7.8), INT_T, FL, CEIL,
+			[[4.68, UNSEEN, LIVING]], [op(1.135, 2.075, FL, 2.56, "door")], false)
+	kit.b.box(Mats.pbr("floor_tiles_06",2.8,Color("e5e0d7"),{"rough":.75}), Vector3(Plan.NOOK-.06,FL-.05,4.725), Vector3(.12,.10,.94))
 	_seg_wall(Vector2(1.06, -1.8), Vector2(1.06, 7.8), INT_T, FL, CEIL,
 			[[4.86, KITCHEN, HALL], [9.6, LIVING, HALL]],
 			[op(1.8, 2.7, FL, dh, "arch"), op(5.4, 9.18, FL, 2.70, "arch")], false)
@@ -196,8 +212,8 @@ func _registers() -> void:
 	b.bevel = 0.0
 	var coating := Mats.solid(Color("d1cbbb"), 0.42, 0.14)
 	var inner := Mats.solid(Color("393834"), 0.84)
-	for vent in [[Vector3(-6.8, 0.72, 0.3), Vector3.RIGHT], [Vector3(6.8, 0.72, 5.8), Vector3.LEFT],
-			[Vector3(-4.5, 0.72, 7.8), Vector3.FORWARD], [Vector3(4.7, 0.72, -1.8), Vector3.BACK]]:
+	for vent in [[Vector3(1.0, 0.72, 2.1), Vector3.LEFT], [Vector3(6.8, 0.72, 5.8), Vector3.LEFT],
+			[Vector3(-.42, 0.72, 7.8), Vector3.FORWARD], [Vector3(4.7, 0.72, -1.8), Vector3.BACK]]:
 		var p: Vector3 = vent[0]
 		var n: Vector3 = vent[1]
 		var basis := Basis(Vector3.UP.cross(n), Vector3.UP, n)
@@ -219,15 +235,17 @@ func _registers() -> void:
 
 func _floors_ceiling() -> void:
 	var b := kit.b
-	var wood := Mats.pbr("wood_floor", 1.7, Color(0.92, 0.86, 0.8), {"rough": 0.8})
-	var tile := Mats.pbr("floor_tiles_08", 2.9, Color(0.79, 0.80, 0.83), {"rough": 0.76, "normal": 0.63})
+	var wood := Mats.oak_strip()
+	var tile := Mats.ceramic_floor()
 	var bath_tile := Mats.pbr("marble_tiles_02", 1.8, Color(1.1, 1.1, 1.1), {"rough": 0.6})
-	var ceiling := _plaster("ceiling_interior", true)
+	var ceiling := Mats.ceiling_paint()
 	var up := Vector3.UP
-	b.quad(wood, Vector3(-6.8, FL, -1.8), Vector3(6.8, FL, -1.8), Vector3(6.8, FL, 7.8), Vector3(-6.8, FL, 7.8), up)
+	# The boards stop at the passage, where the floor drops to the garage.
+	for r: Rect2 in [Rect2(Plan.WEST,-1.8,10.0,4.92), Rect2(Plan.NOOK-.02,3.12,6.8-Plan.NOOK+.02,4.68)]:
+		b.quad(wood, Vector3(r.position.x, FL, r.position.y), Vector3(r.end.x, FL, r.position.y), Vector3(r.end.x, FL, r.end.y), Vector3(r.position.x, FL, r.end.y), up)
 	b.collide = false
 	var y := FL + 0.002
-	b.quad(tile, Vector3(-6.8, y, -1.8), Vector3(1.0, y, -1.8), Vector3(1.0, y, 3.0), Vector3(-6.8, y, 3.0), up)
+	b.quad(tile, Vector3(Plan.WEST, y, -1.8), Vector3(1.0, y, -1.8), Vector3(1.0, y, 3.0), Vector3(Plan.WEST, y, 3.0), up)
 	b.quad(bath_tile, Vector3(2.52, y, 1.6), Vector3(6.8, y, 1.6), Vector3(6.8, y, 3.48), Vector3(2.52, y, 3.48), up)
 	for room: Rect2 in ROOMS:
 		var r := room.grow(0.008)
@@ -236,9 +254,8 @@ func _floors_ceiling() -> void:
 				_paint(Color("cbc4ba"), room))
 	_surfaces.resize(SURFACE_VECTORS)
 	kit.drywall.set_shader_parameter("surfaces", _surfaces)
-	ceiling.set_shader_parameter("surfaces", _surfaces)
 	# 吊顶以上的阁楼地板（挡光）
-	b.box(Mats.solid(Color(0.3, 0.28, 0.25), 0.9), Vector3(0, CEIL + 0.06, 3.0), Vector3(13.9, 0.1, 9.9))
+	b.box(Mats.solid(Color(0.3, 0.28, 0.25), 0.9), Vector3((Plan.WEST+6.8)*.5, CEIL + 0.06, 3.0), Vector3(10.3, 0.1, 9.9))
 	b.collide = true
 
 
@@ -252,14 +269,14 @@ func _entry_finish(root: Node3D) -> void:
 	var rubber := Mats.solid(Color("242123"), 0.82)
 	var zinc := Mats.solid(Color("988e7f"),.39,.55)
 	for side: float in [-1.,1.]:
-		m.box(kit.enamel,Vector3(2.4+side*.945,1.526,13.9),Vector3(.01,2.04,.20))
-		m.bbox(kit.enamel,Vector3(2.4+side*.929,1.518,13.86),Vector3(.022,2.023,.036),Basis.IDENTITY,Color.WHITE,.002)
-		m.box(rubber,Vector3(2.4+side*.927,1.518,13.839),Vector3(.016,2.023,.006))
-	m.box(kit.enamel,Vector3(2.4,2.553,13.9),Vector3(1.9,.014,.2))
-	m.bbox(kit.enamel,Vector3(2.4,2.53775,13.86),Vector3(1.88,.0165,.036),Basis.IDENTITY,Color.WHITE,.002)
-	m.box(rubber,Vector3(2.4,2.536,13.839),Vector3(1.87,.013,.006))
-	m.bbox(zinc,Vector3(2.4,.506,13.816),Vector3(1.88,.012,.032),Basis.IDENTITY,Color.WHITE,.002)
-	m.xf = Transform3D(Basis(Vector3.UP, -0.038), Vector3(1.97, FL, 14.42))
+		m.box(kit.enamel,Vector3(Plan.ENTRY+side*.945,1.526,13.9),Vector3(.01,2.04,.20))
+		m.bbox(kit.enamel,Vector3(Plan.ENTRY+side*.929,1.518,13.86),Vector3(.022,2.023,.036),Basis.IDENTITY,Color.WHITE,.002)
+		m.box(rubber,Vector3(Plan.ENTRY+side*.927,1.518,13.839),Vector3(.016,2.023,.006))
+	m.box(kit.enamel,Vector3(Plan.ENTRY,2.553,13.9),Vector3(1.9,.014,.2))
+	m.bbox(kit.enamel,Vector3(Plan.ENTRY,2.53775,13.86),Vector3(1.88,.0165,.036),Basis.IDENTITY,Color.WHITE,.002)
+	m.box(rubber,Vector3(Plan.ENTRY,2.536,13.839),Vector3(1.87,.013,.006))
+	m.bbox(zinc,Vector3(Plan.ENTRY,.506,13.816),Vector3(1.88,.012,.032),Basis.IDENTITY,Color.WHITE,.002)
+	m.xf = Transform3D(Basis(Vector3.UP, -0.038), Vector3(Plan.ENTRY-.43, FL, 14.42))
 	var coir := Mats.pbr("dirty_carpet", 0.45, Color(1.12, 0.88, 0.67), {"normal": 1.5})
 	m.bbox(rubber, Vector3(0, 0.005, 0), Vector3(0.925, 0.01, 0.565), Basis.IDENTITY, Color.WHITE, 0.004)
 	m.bbox(coir, Vector3(0, 0.013, 0), Vector3(0.862, 0.011, 0.501), Basis.IDENTITY, Color.WHITE, 0.004)
@@ -275,13 +292,13 @@ func _entry_finish(root: Node3D) -> void:
 
 func build_doors(root: Node3D) -> void:
 	var specs := [
-		["front", Vector3(1.465, FL, 13.787), 0.0, 0.93, Color("eeeae1"), "entry", false, 0.0],
-		["secondary", Vector3(3.335, FL, 13.787), 180.0, 0.93, Color("eeeae1"), "entry", false, 0.0],
-		["garage", Vector3(.584,FL+.012,9.365),90.,.91,Color("e1dfd9"),"six_panel",false,0.0],
+		["front", Vector3(Plan.ENTRY-.935, FL, 13.787), 0.0, 0.93, Color("eeeae1"), "entry", false, 0.0],
+		["secondary", Vector3(Plan.ENTRY+.935, FL, 13.787), 180.0, 0.93, Color("eeeae1"), "entry", false, 0.0],
+		["garage", Vector3(Plan.NOOK-.126,FL+.012,5.180),90.,.91,Color("e1dfd9"),"six_panel",false,0.0],
 		["back", Vector3(-1.01, FL+.012, -1.793), 180.0, 0.88, Color(0.85, 0.84, 0.8), "half_lite", true, 26.0],
 		["bedroom", Vector3(2.526, FL+.012, -0.59), -90.0, 0.84, Color(0.88, 0.87, 0.84), "six_panel", false, 0.0],
 		["bath", Vector3(2.526, FL+.012, 2.11), -90.0, 0.74, Color(0.88, 0.87, 0.84), "six_panel", false, 0.0],
-		["motor",Mudroom.MOTOR_HINGE,0.,Mudroom.MOTOR_WIDTH,Color("e5e4db"),"six_panel",false,0.0],
+		["motor",Mudroom.MOTOR_HINGE+Plan.PASSAGE,0.,Mudroom.MOTOR_WIDTH,Color("e5e4db"),"six_panel",false,0.0],
 	]
 	for s in specs:
 		var d: Door
@@ -291,7 +308,7 @@ func build_doors(root: Node3D) -> void:
 		else:
 			d=Door.new()
 		if s[0]=="garage":
-			s[1]=Vector3(.584,FL+.015,8.455)
+			s[1]=Vector3(Plan.NOOK-.126,FL+.015,4.270)
 			s[2]=-90.
 			d.open_deg=-89.
 		d.name = "Door_" + s[0]
@@ -310,6 +327,8 @@ func build_doors(root: Node3D) -> void:
 			Mudroom.dress(d)
 			d.label_open = "打开车库内门"
 			d.label_close = "关上车库内门"
+		elif s[5]=="six_panel":
+			Mudroom.panel(d)
 		if s[7] != 0.0:
 			d.set_angle_instant(s[7])
 		root.add_child(d)

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Fixed still life. A single batched mesh for the individual jackets and page blocks.
 const VASE := preload("res://assets/salon/ceramic_vase_01_2k.gltf")
+const CASE := -.25    # middle of the bookcase
 const NOTES := preload("res://assets/salon/binder_notebook_2k.gltf")
 var covers := {}
 var b := MeshBuilder.new()
@@ -19,17 +20,27 @@ func build(root: Node3D) -> void:
 	_stack(Vector3(-2.227, 1.461, 7.366), [24, 8, 75], -.11)
 	_row(-2.192, 1.776, [8, 75, 54, 2, 23, 15, 41, 13])
 	_stack(Vector3(-2.722, 2.164, 7.35), [69, 49, 37, 24, 79], .05)
-	_stack(Vector3(-2.506, 1.051, 6.674), [73, 74], .72, true)
+	# The rows above are written for a case centred on x = -2.42.
+	var shelf := Node3D.new()
+	shelf.name = "Bookcase"
+	shelf.position.x = CASE+2.42
+	root.add_child(shelf)
+	b.xf = Transform3D.IDENTITY
+	b.commit(shelf,"Books")
+	b = MeshBuilder.new()
+	b.collide = false
+	b.bevel = .00084
+	_stack(Vector3(.33,1.036,6.42), [73, 74], .72, true)
 	# Match the three frame backs in tools/build_interiors.mjs.
-	_frame(Vector3(-6.05,2.272,3.12),0,Vector2(.544,.75),11306,true)
-	_frame(Vector3(.28,1.957,7.8),180,Vector2(.544,.75),441104,true)
+	_frame(Vector3(-.56,2.272,3.12),0,Vector2(.544,.75),11306,true)
+	_frame(Vector3(.68,1.957,7.8),180,Vector2(.544,.75),441104,true)
 	# The arch to the hall occupies z=3.60..7.38. Hang this above the kitchen aisle.
 	_frame(Vector3(4.01,2.068,1.479),180,Vector2(.693,.56),435883)
 	_frame(Vector3(5.968,2.044,1.479),180,Vector2(.808,.577),11227)
 	b.xf = Transform3D.IDENTITY
 	b.commit(root, "Reading")
-	_display(root, VASE, Vector3(-2.782,1.776,7.395), .71, .48)
-	var coffee := Transform3D(Basis(Vector3.UP,deg_to_rad(104)), Vector3(-4.55,1.036,5.55))
+	_display(shelf, VASE, Vector3(-2.782,1.776,7.395), .71, .48)
+	var coffee := Transform3D(Basis(Vector3.UP,PI*.5), Vector3(.48,1.036,6.14))
 	_display(root, NOTES, coffee * Vector3(-.488,0,.125), 1.08, .34, ["binder_notebook_closed"])
 
 

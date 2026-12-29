@@ -30,7 +30,6 @@ func build(root: Node3D, details: MeshBuilder) -> void:
 	art._frame(Vector3(5.633,2.08,7.8),180.,Vector2(.591,.758),11322)
 	art._stack(TABLE+Vector3(.318,.466,.013),[8,41],.10,false)
 	b.xf=Transform3D.IDENTITY
-	Props.spawn(root,"potted_plant_02",Vector3(3.062,.5,4.013),Vector3(0,14,0),.92)
 	# Keep the side table between the edge of the arch (x=4.03) and the sofa.
 	var side := Props.spawn(root,"side_table_01",Vector3(4.306,.5,7.29),Vector3(0,1,0),.88)
 	var top := Props.aabb_of(side,Transform3D.IDENTITY).end.y

@@ -12,10 +12,10 @@ Godot Engine 使用 MIT 许可。引擎说明见 [Godot License](https://godoten
 
 | 区域 | 可查信息 | 游戏中的推定 |
 | --- | --- | --- |
-| 时间和住宅 | [安大略省上诉法院 2023 ONCA 362](https://www.minicounsel.ca/oca/2023/362) 记载 2010 年 11 月 8 日晚的时间顺序。[公开房产页](https://www.redfin.ca/on/markham/238-Helen-Ave-L3R-1K1/home/150954592)标明独栋，未列有效房间数量、面积或同期图纸。 | 22:14 是进入夜景的时间锚点。玩家看到的陈设综合了不同时刻的资料。灯具、天气、建筑进深、车库过道转向和房间尺寸未经实测。 |
-| 一楼客餐厅 | [澎湃号转载的黑白庭审图片](https://www.thepaper.cn/newsDetail_forward_12818411)可见画面左侧的木楼梯和护栏、前后延伸的木地板、深色高背餐椅、多臂吊灯、餐边柜、玻璃展示柜及右侧钢琴。 | 参考图像关系建立前后两厅，将镜头方向推定为从前往后。楼梯上段曲率、上下层衔接、门洞后的房间、六席数量、颜色、柜内器物和灯光未经图纸确认。装框图画使用下列公开馆藏。 |
+| 时间和住宅 | [安大略省上诉法院 2023 ONCA 362](https://www.minicounsel.ca/oca/2023/362) 记载 2010 年 11 月 8 日晚的时间顺序。[公开房产页](https://www.redfin.ca/on/markham/238-Helen-Ave-L3R-1K1/home/150954592)标明独栋，未列有效房间数量、面积或同期图纸。 | 22:14 是进入夜景的时间锚点。玩家看到的陈设综合了不同时刻的资料。灯具、天气、车库过道的位置和房间尺寸未经实测。[OpenStreetMap](https://www.openstreetmap.org/) 的建筑轮廓约宽 10.4 米、深 15.9 米，车库在西侧。游戏按这个宽度和深度重建，横向房间、楼梯和家具随之重新排列。轮廓后侧约 0.8 米的内缩没有做出来。 |
+| 一楼客餐厅 | [澎湃号转载的黑白庭审图片](https://www.thepaper.cn/newsDetail_forward_12818411)可见画面左侧的木楼梯和护栏、前后延伸的木地板、深色高背餐椅、多臂吊灯、餐边柜、玻璃展示柜及右侧钢琴。 | 以 9 英尺层高为假定尺度，从照片量出相对位置：机位约高 2 米，门洞约宽 1.6 米，挂小幅画的墙在门洞墙之前约 2 米，墙后留有通往厨房和起居角的走廊。据此把楼梯改为贴墙起步、向镜头方向转弯的开敞弧形橡木梯，地下室梯口另设一段矮护栏。照片里能辨认的开关、装框画、烛台、餐垫、马蹄莲、深色半身像、小象、搭在椅背上的外套和折叠架按轮廓制作。弧线半径、转角 116 度、踏步尺寸、颜色和灯光为推定。照片中门洞左后方还有一扇带百叶的窗，游戏的平面在那里是内墙，没有还原。两幅墙上的画看不清内容，由本项目另画。相框内的图画使用下列公开馆藏。 |
 | 一楼电视间 | [2014 年 12 月庭审旁听](https://jenniferpantrial.wordpress.com/2014/12/06/crowns-closing-at-pan-trial-part-1-all-accused-are-guilty-beyond-a-reasonable-doubt/)提到电视间的长沙发、相对的双人沙发、泡脚、厨房手袋，以及车库内两辆车。[2014 年 3 月庭审报道](https://info.51.ca/articles/333035)转述一楼北侧座位能看见前门的说法。 | 游戏让长沙发背后留有空隙，坐姿可望向门厅。沙发布料、电视机型、模拟节目、盆、手袋形状及落点、餐具、家具朝向和两辆车的外观。 |
-| 车库与室内过道 | [《明报》2014 年 3 月 29 日报道中的车库内门照片](https://info.51.ca/articles/333035)显示三级木阶、右侧带圆头立柱的扶手、浅黄色墙面、方砖、深色地垫、两侧白色门扇及正面带两处黄铜五金的门。 | 台阶、栏杆和门板按照片中相对比例重建。过道转向、门后空间、顶灯和门扇用途为推定。车库的两台车参考旁听记录，外形、工具与收纳位置均未从此图确认。 |
+| 车库与室内过道 | [《明报》2014 年 3 月 29 日报道中的车库内门照片](https://info.51.ca/articles/333035)显示三级木阶、右侧带圆头立柱的扶手、浅黄色墙面、方砖、深色地垫、两侧白色门扇及正面带两处黄铜五金的门。 | 台阶、栏杆和门板按照片中相对比例重建。照片没有交代过道在屋内的位置。按 10.4 米的总宽，车库停两辆车后没有并排放过道的余地，所以放在车库后面，西侧的门做成通往侧巷的边门。门后空间、顶灯和门扇用途为推定。车库的两台车参考旁听记录，外形、工具与收纳位置均未从此图确认。 |
 | 后院 | [同一报道中的后院照片](https://info.51.ca/articles/333035)可见暖浅色砖、突出墙面的玻璃门、窄侧窗、灯具、弧形台阶、深色鞋状物、多规格铺路砖、叠椅、桌子和右侧棚架。 | 空间进深、推拉方向、暗部物品的种类和盘点数量均为推定。遮棚下按烧烤架和收纳桶布置。院落远端保留游戏中的围栏，树木和灌木取自项目已有素材。 |
 | 车库一侧的窄巷 | [同一报道中的房屋侧巷照片](https://info.51.ca/articles/333035)显示两栋房屋之间的砖墙、白色落水管、排水构件、铺路板、碎石、蓝色格栅物、近处草地和落叶。 | 相邻建筑的完整形状、巷道长宽和远端景物为推定。画面中的黄色勘查标记和标带属于记录现场时的布置，复原夜景中省略。 |
 | 室外照明 | 后院和侧巷照片可观察物体轮廓及相对位置，无法确定案发时的实际照度和光源状态。 | 夜景以亮起的后门壁灯、室内透光、巷口暖光和较冷的天空散射光模拟。图集是游戏实机截图，原照片通过报道链接查阅，未嵌入游戏。 |
@@ -24,9 +24,15 @@ Godot Engine 使用 MIT 许可。引擎说明见 [Godot License](https://godoten
 | 两间侧卧 | [9 月 7 日旁听笔记](https://jenniferpantrial.wordpress.com/2014/09/07/jennifer-pan-recounts-her-version-of-november-8-2010/)记下关于床尾柜、浅蓝色背包的陈述。[辩方陈词旁听](https://jenniferpantrial.wordpress.com/2014/12/03/final-submission-of-jennifer-pan-part-two-many-refused-to-give-jennifer-pan-a-fighting-chance/)提到后侧房间与凌乱床单。卧室电视来自上述播客的转述。 | 前卧的具体位置、灯具和电视节目、背包款式、后卧的旅行包、篮球、床单颜色和书柜均为推定。 |
 | 书房 | [12 月 6 日庭审旁听](https://jenniferpantrial.wordpress.com/2014/12/06/crowns-closing-at-pan-trial-part-1-all-accused-are-guilty-beyond-a-reasonable-doubt/)提到父亲在书房用电脑。[12 月 9 日旁听](https://jenniferpantrial.wordpress.com/2014/12/09/crowns-closing-at-pan-trial-part-2-convict-co-accused-of-first-degree-murder/)转述街对面监控在 22:02 左右拍到二楼书房亮灯约一分钟。 | 书房朝街，进入场景时顶灯关闭。电脑、打印机、文件柜、台历等均为年代布景。书房与主卧相邻的说法来自播客，采用主卧附属衣帽间与书房共墙的布局。 |
 | 二楼格局及光照 | 没有查到可核实的二楼警方勘查录像、完整室内照片或同期平面图。邻居监控和讯问室录像不能确认二楼室内的陈设。 | 房间进深、门的数量与位置、卫浴分隔、衣帽间和窗户大小均为推定。灯光使用房内灯、楼梯间反射和窗外光近似。可交互开关供玩家观察，图集中开灯画面标有说明。 |
-| 地下室 | [九月旁听文章中的现场照片](https://jenniferpantrial.wordpress.com/2014/09/24/pan-on-the-stand-day-7-testimony-wraps-defense-case-for-pan-closed-co-accused-up-next/)可见皮质躺椅、杯座、脚托、电视、音响、花瓶、毯子与红褐色地板。[勘查员证词的旁听转述](https://jenniferpantrial.wordpress.com/2014/10/14/defence-for-mylvaganam-blood-and-scars/)另提及黑色按摩椅与健身球。[转载的较完整黑白照片](https://www.thepaper.cn/newsDetail_forward_12818411)补充了机顶摆饰、音响架附近的带罩物件和浅色小花纹。 | 依照片相对比例建模，透明罩唱机、纸册或织物、小摆件等是对模糊物体的解读。相片边缘以外的第四席、按摩椅和球的位置、洗衣及储物区为补全。未表现伤亡者和伤情。 |
+| 地下室 | [九月旁听文章中的现场照片](https://jenniferpantrial.wordpress.com/2014/09/24/pan-on-the-stand-day-7-testimony-wraps-defense-case-for-pan-closed-co-accused-up-next/)可见皮质躺椅、杯座、脚托、电视、音响、花瓶、毯子与红褐色地板。[勘查员证词的旁听转述](https://jenniferpantrial.wordpress.com/2014/10/14/defence-for-mylvaganam-blood-and-scars/)另提及黑色按摩椅与健身球。[转载的较完整黑白照片](https://www.thepaper.cn/newsDetail_forward_12818411)补充了机顶摆饰、音响架附近的带罩物件和浅色小花纹。 | 依照片相对比例建模，透明罩唱机、纸册或织物、小摆件等是对模糊物体的解读。相片边缘以外的第四席、按摩椅和球的位置、洗衣及储物区为补全。电视、音箱、音响架和躺椅的前后次序以照片为准，品牌、旋钮、唱片名和布料褶皱为自拟。未表现伤亡者和伤情。 |
+| 街道与邻宅 | 报道中的夜间街景照片可见同类砖房、弯臂路灯和前院。[OpenStreetMap](https://www.openstreetmap.org/) 的轮廓给出相邻地块的宽度、深度和间距。 | 街道两侧重做为 2002 年前后安大略省常见的两层砖房，另补社区信箱、路灯、消防栓、井盖和行道树。没有照片的房屋，立面、砖色和灯光为推定。路灯间距、树的位置、门牌旁的陈设和停放车辆也是推定。屋后服务巷及巷内车库未制作。 |
+| 月光 | 2010 年 11 月 6 日为新月，案发当晚的细月牙早已落下。 | 夜空不再使用偏蓝的月光，只保留街灯映在薄霾上的微弱暖光。当晚的云量没有查证。 |
 
 **邻宅只用于比较尺度。** 未找到 238 号同期室内图纸。[218 Helen 的房间表](https://www.zolo.ca/markham-real-estate/218-helen-avenue)将家庭厅列为 3.40 × 4.83 米。[262 Helen 的房间表](https://www.gta-homes.com/markham-real-estate/262-helen-avenue/)将家庭厅列为 4.57 × 3.47 米、地下室娱乐区列为 4.57 × 3.82 米。两处都将家庭厅与会客、餐饮空间分别列出。复原中的电视间约 4.28 × 4.20 米，地下室影音角约 4.32 × 4.43 米，尺寸为游戏取值。没有将邻宅的壁炉、地下室隔间或翻新后的装修当作本宅事实。
+
+**同街户型。** 除上面两户外，也查看了 Helen Avenue 其他房源的公开房间表和文字描述，用来确认这一带同期住宅常见的做法：双扇入户门、弧形楼梯、客厅与餐厅相连、家庭厅另设、窄条实木地板、厨房铺瓷砖。这些只能说明同类房屋的情况，不能证明 238 号也是如此。厨房瓷砖、喷涂天花、门厅钥匙板、拖鞋、插座、温控器和回风口均属此类推定。
+
+**没有找到的资料。** 没有查到 238 号的平面图、成交时的室内照片，也没有查到可核实的警方室内勘查录像。
 
 **图像与时间。** 转载图片和旁听记录并非完整原始勘查档案。黑白图用于核对明暗关系和遮挡，低清彩照辅助判断地板、座面与被面色相。灯光按模拟夜景设置，拍照时的曝光、闪光及现场灯具状态均不可考。游戏不复制人物、伤情、勘查标注或真实照片。
 
@@ -55,7 +61,7 @@ Godot Engine 使用 MIT 许可。引擎说明见 [Godot License](https://godoten
 | 原作与作者 | 游戏中的改动 |
 | --- | --- |
 | [Test Car Scan](https://sketchfab.com/3d-models/test-car-scan-4310272e1561423788e7d569ae5a0fd8) · sheepfilms | 车道中的 Audi A4 实车摄影测量模型。削去地面，去噪、精简网格、补车顶和车窗，换牌并调整两辆车的表面反射和颜色。[原始 test.glb](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-059/4310272e1561423788e7d569ae5a0fd8.glb) |
-| [2001 CVPI Sheriff Game Prop](https://sketchfab.com/3d-models/2001-cvpi-sheriff-game-prop-219e25d6174745ae8d9c37f53aafea03) · 8sianDude | 街边巡逻车。调整车身姿态、材质与灯光，适配车牌及警灯闪烁。[原始 crown.glb](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-004/219e25d6174745ae8d9c37f53aafea03.glb) |
+| [2001 CVPI Sheriff Game Prop](https://sketchfab.com/3d-models/2001-cvpi-sheriff-game-prop-219e25d6174745ae8d9c37f53aafea03) · 8sianDude | 街边巡逻车。调整车身姿态、材质与灯光，适配车牌及警灯闪烁。车身条纹和字样改为约克区警察样式，由 `tools/patrol_livery.sh` 绘制，车号和车牌为虚构。案发当晚 22:14 街上没有警车，这辆车属于游戏布景。[原始 crown.glb](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-004/219e25d6174745ae8d9c37f53aafea03.glb) |
 | [1995 Jaguar XJ12 LWB (X305)](https://sketchfab.com/3d-models/1995-jaguar-xj12-lwb-x305-4b8ca4f05be24825a49fb8ac6c3af730) · Fishboe | 摄影测量与实车照片辅助建模。调整朝向、尺度、车漆、车牌和玻璃，增补座椅、方向盘和仪表。 |
 | [Lowpoly Generic SUV Police](https://sketchfab.com/3d-models/lowpoly-generic-suv-police-259fc16c23d548ba8d5802c563d8ebdc) · mk2design | 保留于模型生成器，试玩版不加载这款警用 SUV。调整方向、尺度、牌照、灯具、轮胎和材质，增加警灯。 |
 | [Lowpoly Generic SUV](https://sketchfab.com/3d-models/lowpoly-generic-suv-edc994ad28ed438cb365c0e0389ac177) · mk2design | 调整方向、尺度、车身颜色、玻璃、车轮和灯具。 |
@@ -76,6 +82,14 @@ Godot Engine 使用 MIT 许可。引擎说明见 [Godot License](https://godoten
 - 草地采用 Amal Kumar 的 [Sparse Grass](https://polyhaven.com/a/sparse_grass)，卷曲的落叶取自 ambientCG 的 [Leaf Set 027](https://ambientcg.com/view?id=LeafSet027)。
 - 墙面混合 [Beige Wall 002](https://polyhaven.com/a/beige_wall_002)（Dimitrios Savva 摄影，Rico Cilliers 处理）与 [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall)（Amal Kumar）。台面采用 Charlotte Baglioni 的 [Granite Tile](https://polyhaven.com/a/granite_tile)。
 - 路面采用 [Asphalt 04](https://polyhaven.com/a/asphalt_04)（Sergej Majboroda 摄影，Jenelle van Heerden 处理）与 [Brushed Concrete 03](https://polyhaven.com/a/brushed_concrete_03)（Amal Kumar）。
+
+## 项目内生成的磨损与噪声
+
+`assets/wear/` 的污渍、划痕、指印和细噪声贴图由 `tools/wear_maps.mjs` 按固定随机种子生成，不含外部图像。地板、墙面、瓷砖、地毯、砖墙与路面用它们叠加逐块色差、勾缝积灰、擦痕和裂纹，以避开整张贴图重复的痕迹。地下室的毯子、被单、盖布和靠枕由 `tools/den_cloth.mjs` 做布料模拟得到。胶片颗粒、色度噪声和高光眩光在 `shaders/post_film.gdshader` 中模拟 2010 年前后的摄像机画面，未使用任何纪录片素材。
+
+## 地图数据
+
+街道走向、住宅轮廓与门牌的相对位置参考 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 贡献者的数据，按 [ODbL](https://opendatacommons.org/licenses/odbl/) 提供。仅用于测量，未在工程中附带地图数据。
 
 ## 地球影像
 

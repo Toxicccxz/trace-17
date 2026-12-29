@@ -27,5 +27,5 @@ void fragment(){
 	SPECULAR=.34;
 	CLEARCOAT=.12;
 	CLEARCOAT_ROUGHNESS=.36;
-	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(-n.y,n.x,0.,0.)).xyz*1.08);
+	NORMAL=normalize(NORMAL+(VIEW_MATRIX*MODEL_MATRIX*vec4(-n.y,n.x,0.,0.)).xyz*1.08);
 }

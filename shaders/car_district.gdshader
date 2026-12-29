@@ -7,16 +7,46 @@ uniform sampler2D dust_map : filter_linear_mipmap_anisotropic;
 uniform bool flash_bar;
 uniform bool optics;
 uniform vec2 flash = vec2(0.);
+// Repaint of the sheet metal. The response map marks every painted panel in
+// blue, so the old colours and lettering of the scan can be dropped there.
+uniform bool livery = false;
+uniform sampler2D livery_map : filter_linear_mipmap_anisotropic, repeat_disable;
 varying vec3 panel;
+varying vec3 outward;
 
 void vertex() {
 	panel = VERTEX;
+	outward = NORMAL;
+}
+
+vec3 livery_at(vec2 px) {
+	return texture(livery_map,px/vec2(2160.,960.)).rgb;
 }
 
 void fragment() {
 	vec3 a=texture(base_map,UV).rgb;
 	vec3 response=texture(arm_map,UV).rgb;
 	vec3 bumps=texture(normal_map,UV).rgb;
+	if(livery){
+		// A coarse mip bridges the scan's scuffs; trim and rubber stay below .25.
+		float sheet=smoothstep(.30,.44,max(response.b,textureLod(arm_map,UV,4.).b));
+		vec3 coat=vec3(.74,.75,.76)*mix(.70,1.,smoothstep(.12,.55,textureLod(arm_map,UV,2.).r));
+		vec3 mark=vec3(0.);
+		float side=smoothstep(.40,.62,abs(outward.z))*step(panel.y,1.06)*step(.42,panel.y);
+		float up=(1.10-panel.y)/.0025;
+		if(side>0.){
+			mark.rg=livery_at(vec2((panel.x+2.75)/.0025,up)).rg;
+			mark.b=panel.z>0. ? livery_at(vec2((panel.x+2.75)/.0025,up)).b : livery_at(vec2((2.65-panel.x)/.0025,320.+up)).b;
+			mark*=side;
+		}else if(outward.x<-.25&&panel.y>.90&&panel.y<1.05){
+			mark.b=livery_at(vec2(400.+panel.z/.0025,640.+up)).b;
+		}
+		coat=mix(coat,vec3(.016,.050,.215),smoothstep(.35,.65,mark.r));
+		coat=mix(coat,vec3(.46,.014,.020),smoothstep(.35,.65,mark.g));
+		coat=mix(coat,vec3(.014,.036,.145),smoothstep(.35,.65,mark.b));
+		a=mix(a,coat,sheet);
+		response.b=mix(response.b,.12,sheet);
+	}
 	float dust=texture(dust_map,panel.xy*.94+panel.zz*.363).r;
 	float floor_spray=1.-smoothstep(.21,.76,panel.y);
 	float wear=dust*(.035+.34*floor_spray);

@@ -9,8 +9,8 @@ varying vec3 point;
 varying vec3 n;
 
 void vertex() {
-	point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + vec3(4.30, -1.306, -1.30);
-	n = abs(MODEL_NORMAL_MATRIX * NORMAL);
+	point = VERTEX + vec3(4.30, -1.306, -1.30);
+	n = abs(NORMAL);
 }
 void fragment() {
 	vec2 uv = vec2(point.x, point.z + point.y * 0.9) * vec2(0.56, 0.88);
@@ -21,7 +21,7 @@ void fragment() {
 	float figure = sqrt(texture(hardwood, grain_uv).r);
 	vec2 physical = texture(wood_arm, uv).rg;
 	vec2 fiber = texture(pores, uv).xy * 2.0 - 1.0;
-	vec3 relief = (VIEW_MATRIX * vec4(fiber.x, 0.0, -fiber.y, 0.0)).xyz;
+	vec3 relief = (VIEW_MATRIX * MODEL_MATRIX * vec4(fiber.x, 0.0, -fiber.y, 0.0)).xyz;
 	NORMAL = normalize(NORMAL + relief * 0.38);
 	ALBEDO = base * vec3(0.37, 0.236, 0.153) * (0.41 + 2.13 * figure);
 	ROUGHNESS = clamp(0.38 + 0.17 * physical.g + 0.11 * figure, 0.43, 0.64);

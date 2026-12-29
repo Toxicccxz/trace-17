@@ -59,16 +59,16 @@ func _windfall(parent: Node3D) -> void:
 			var x := rng.randfn(-5.7, 3.63)
 			var z := rng.randfn(12.1, 3.4)
 			if i < 87:
-				x = 1.96 + (1.0 if i % 2 else -1.0) * rng.randfn(0.74, 0.16)
+				x = 2.96 + (1.0 if i % 2 else -1.0) * rng.randfn(0.74, 0.16)
 				z = rng.randf_range(11.96, 15.45)
 			elif i < 142:
-				x = rng.randfn(4.3, 2.13)
+				x = rng.randfn(4.9, 1.9)
 				z = rng.randfn(9.81, 1.24)
 			if z < 9.46 or z > 18.30 or x < -12.6 or x > 7.44: continue
-			if z < 10.84 and x > .5 and x < 7.: continue
-			var walk := absf(x - 1.96) < .71 and z <= 15.5
-			var landing := x > .35 and x < 3.67 and z < 11.89
-			var drive := x > -6.66-.24*(z-8.)/10.5 and x < .43+.37*(z-8.)/10.5
+			if z < 10.84 and x > 1.6 and x < 7.: continue
+			var walk := absf(x - 2.96) < .71 and z <= 15.5
+			var landing := x > 1.55 and x < 4.67 and z < 11.89
+			var drive := x > -3.26-.24*(z-8.)/10.5 and x < 1.50+.30*(z-8.)/10.5
 			var y := rng.randf_range(0.009, 0.031)
 			if z > 15.5 and z < 17.0: y = .010
 			if drive: y = .014
@@ -78,7 +78,7 @@ func _windfall(parent: Node3D) -> void:
 		# Windrows near street trees. Avoid both curb faces and flat rows of leaves.
 		for i in 480:
 			var side := 1 if i % 4 == 0 else -1
-			var avg: float = [18.88, -15.4, -8.7, 15.25, -23.1, 2.8, -4.7, 15.25][i % 8]
+			var avg: float = [17.6, -8.2, -5.7, 11.9, -11.8, 7.7, -1.1, -29.0][i % 8]
 			var x := rng.randfn(avg, 3.17)
 			var street := 3.43 - absf(rng.randfn(0.04, 0.158))
 			var y := -0.1275
@@ -89,21 +89,26 @@ func _windfall(parent: Node3D) -> void:
 				street = rng.randf_range(3.71, 4.95)
 				y = 0.015 if side == 1 or absf(x) > 20.0 else rng.randf_range(0.009, 0.041)
 			var z := 22.0 + street * side
-			if z < 18.5 and x > -6.66-.24*(z-8.)/10.5 and x < .43+.37*(z-8.)/10.5:
+			if z < 18.5 and x > -3.26-.24*(z-8.)/10.5 and x < 1.50+.30*(z-8.)/10.5:
 				y = .014
 			mats.append(_wind_pose(x, y, z))
-		# Loose leaves caught in the expansion gaps of the two drives.
+		# Blown against the doors of the neighbouring drives.
 		for i in 92:
-			var s := 1. if i % 2 == 0 else -1.
-			var x := s * rng.randfn(23.59 if i % 3 else 27.34, .51)
-			var z := rng.randfn(14.67 if i % 4 else 11.48, .93)
-			if z > 10.35 and z < 15.47:
-				mats.append(_wind_pose(x,.014,z))
+			var x := rng.randf_range(-15.5,-10.0) if i % 2 == 0 else rng.randf_range(8.9,13.7)
+			var z := (10.0 if i % 2 == 0 else 8.4)+absf(rng.randfn(0.,1.9))
+			if z < 15.4: mats.append(_wind_pose(x,.014,z))
+		# Damp drifts packed into the gutter pan on both sides.
+		for i in 210:
+			var side := -1. if i % 3 else 1.
+			var x := rng.randf_range(-21.,21.)
+			var drift := .5+.5*sin(x*.9+v)*sin(x*.37)
+			if rng.randf() > .25+drift*.75: continue
+			mats.append(_wind_pose(x,-.1275+rng.randf()*.012,22.+side*(3.46-absf(rng.randfn(0.,.07)))))
 		# The rear garden has three trees and a more sheltered understory.
 		for i in 132:
-			var tree: Vector2 = [Vector2(rear.x,rear.z), Vector2(-6.3,-17.4), Vector2(3.4,-21.3)][i % 3]
+			var tree: Vector2 = [Vector2(rear.x,rear.z), Vector2(-3.4,-17.4), Vector2(3.4,-22.3)][i % 3]
 			var pt := tree + Vector2(rng.randfn(0.0, 2.37), rng.randfn(0.0, 2.63))
-			if absf(pt.x) < 9.7 and pt.y < -4.5 and pt.y > -25.7:
+			if pt.x < 9.7 and pt.x > -4.9 and pt.y < -4.5 and pt.y > -25.7:
 				mats.append(_wind_pose(pt.x, rng.randf_range(0.01, 0.046), pt.y))
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -116,6 +121,9 @@ func _windfall(parent: Node3D) -> void:
 		var inst := MultiMeshInstance3D.new()
 		inst.name = "Windfall%d" % v
 		inst.multimesh = mm
+		# The leaves stir in the wind. On the common layer that would make every
+		# lamp within reach, indoors as well, redraw its shadows each frame.
+		inst.layers = 16
 		inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		inst.visibility_range_end = 70.0
 		parent.add_child(inst)
@@ -167,12 +175,12 @@ func _verges(district: Node3D, vegetation: Node3D) -> void:
 	grass.rng.seed = 9275
 	grass.exclude(-21.0, 15.50, 21.0, 17.0)
 	grass.exclude(-21.0, 18.35, 21.0, 25.65)
-	grass.exclude(-21.0, 9.2, -12.28, 15.50)
+	grass.exclude(-21.0, 9.2, -9.78, 15.50)
 	grass.exclude(7.50, 9.2, 21.0, 15.50)
-	grass.exclude(-6.96,7.9,.83,18.59)
-	grass.exclude(.38,8.,7.05,10.99)
-	grass.exclude(.30,9.7,3.71,11.91)
-	grass.exclude(1.21,10.4,2.72,15.6)
+	grass.exclude(-3.56,7.9,1.83,18.59)
+	grass.exclude(1.6,8.,7.05,10.99)
+	grass.exclude(1.5,9.7,4.71,11.91)
+	grass.exclude(2.21,10.4,3.72,15.6)
 	await grass._tufts(vegetation, Rect2(-19.0, 9.4, 38.0, 8.95))
 	grass.fringe(vegetation)
 
@@ -183,7 +191,7 @@ func _garden(parent: Node3D) -> void:
 	trim.collide = false
 	trim.bevel = 0.005
 	var stone := Mats.pbr("red_brick_03",1.9,Color("bb9a77"))
-	for span in [Vector2(4.,6.93)]:
+	for span in [Vector2(4.74,6.93)]:
 		var count := roundi((span.y-span.x)/0.24)
 		var step: float = (span.y-span.x)/count
 		for k in count:
@@ -222,7 +230,8 @@ func _side_garden(lane:Node3D) -> void:
 			y = LEVEL+.008
 		elif i>=154:
 			# A few leaves settle in the border joints of the block paving.
-			x = rng.randf_range(-6.48,6.49)
+			# Local to the lane, which is itself moved east.
+			x = rng.randf_range(-8.45,2.9)
 			z = rng.randf_range(-8.55,-8.32) if i%4 else rng.randf_range(-7.75,-6.32)
 			y = .074
 		mm.set_instance_transform(i,_wind_pose(x,y,z))

@@ -22,14 +22,14 @@ func build(root:Node3D) -> void:
 	# Tilt the blinds slightly differently at each window, with pull cords
 	# and a deeper bottom rail. Keep them behind furniture and drapery.
 	for side: float in [-1.,1.]:
-		for z: float in [1.,5.6,10.35]:
+		# One side window is left on the west, in the study.
+		for z: float in ([1.,5.6,10.35] if side>0. else [12.05]):
 			var h := 33 if z < 3. else (45 if z<8. else 24)
-			_blind(Vector3(side*6.735,5.46,z),-side*PI/2.,1.087,h,1.06+.23*side)
-	_blind(Vector3(-.26,5.46,-1.735),0.,1.735,37,1.23)
-	_blind(Vector3(-4.45,5.46,-1.735),0.,1.735,32,.91)
+			_blind(Vector3(6.735 if side>0. else -3.135,5.46,z),-side*PI/2.,1.087,h,1.06+.23*side)
+	_blind(Vector3(-1.12,5.46,-1.735),0.,1.735,32,.91)
 	_blind(Vector3(3.93,5.46,-1.735),0.,1.735,25,.84)
 	b.xf = Transform3D.IDENTITY
-	for p: Vector3 in [Vector3(-4.34,F,-1.45),Vector3(-5.91,F,13.48),Vector3(3.95,F,13.47),Vector3(-1.47,F,13.49)]:
+	for p: Vector3 in [Vector3(-1.12,F,-1.45),Vector3(-2.25,F,13.48),Vector3(4.40,F,13.47),Vector3(.33,F,13.49)]:
 		b.bbox(rim,p+U*.006,Vector3(.304,.009,.125),Basis.IDENTITY,Color.WHITE,.003)
 		for j in 18:
 			b.box(dark,p+Vector3((j-8.5)*.015,.011,0),Vector3(.008,.002,.098))
@@ -42,18 +42,17 @@ func build(root:Node3D) -> void:
 	b.commit(home,"UpperDetails")
 	# Spill from the stairs is aimed through the actual opening. Occlusion by
 	# the rails and the edge of the landing is retained even on low quality.
-	_area("StairReturn",Vector3(1.69,2.72,9.97),Vector3(.13,1.,.51),Vector2(.78,.75),Color("ffd19a"),1.52,5.7)
-	_area("StreetReflection",Vector3(3.96,4.84,13.61),-Z,Vector2(1.49,1.17),Color("95acce"),.62,5.6)
-	_area("OfficeWindow",Vector3(-4.48,4.75,13.56),-Z,Vector2(1.52,1.28),Color("afc6ea"),1.18,6.7)
-	_area("WestSky",Vector3(-6.59,4.91,10.34),X,Vector2(.84,1.01),Color("ecbd94"),.51,5.8)
+	_area("StairReturn",Vector3(2.51,3.10,10.72),Vector3(-.16,1.,.10),Vector2(1.25,1.45),Color("ffdcb2"),.95,5.7)
+	_area("StreetReflection",Vector3(4.40,4.84,13.61),-Z,Vector2(1.49,1.17),Color("95acce"),.62,5.6)
+	_area("OfficeWindow",Vector3(-2.05,4.75,13.56),-Z,Vector2(1.52,1.28),Color("afc6ea"),1.18,6.7)
+	_area("WestSky",Vector3(-2.99,4.91,12.05),X,Vector2(.84,1.01),Color("ecbd94"),.51,5.8)
 	_area("RearSky",Vector3(4.02,4.99,-1.5),Z,Vector2(1.49,1.13),Color("94afd6"),.89,5.9)
 	_area("RearWindow",Vector3(6.58,4.84,1.02),-X,Vector2(.92,1.22),Color("c3d4ee"),.56,5.9)
 	# Broad spill from the open door lights the floor outside the room.
 	_area("PrimarySpill",Vector3(-.173,4.79,3.54),Vector3(.08,-.45,1.),Vector2(.74,1.20),Color("ffdda8"),.56,5.64)
-	_area("BedroomSpill",Vector3(-.2,4.84,8.74),Vector3(.13,-.53,-1.),Vector2(.71,1.15),Color("ffdbad"),.5,5.1)
-	_area("Return",Vector3(1.66,4.27,9.58),Vector3(-.16,.21,-1.),Vector2(.97,1.04),Color("ffddae"),.22,5.9)
-	_area("BedWindow",Vector3(-.13,4.73,13.54),-Z,Vector2(1.,1.26),Color("a5bedd"),.43,5.2)
-	_area("Alcove",Vector3(-6.59,4.91,5.61),X,Vector2(.94,1.11),Color("acbfcd"),.35,4.9)
+	_area("BedroomSpill",Vector3(-.30,4.84,8.74),Vector3(.13,-.53,-1.),Vector2(.71,1.15),Color("ffdbad"),.5,5.1)
+	_area("Return",Vector3(2.21,4.27,9.58),Vector3(-.16,.21,-1.),Vector2(.97,1.04),Color("ffddae"),.22,5.9)
+	_area("BedWindow",Vector3(.33,4.73,13.54),-Z,Vector2(1.,1.26),Color("a5bedd"),.43,5.2)
 
 
 func _area(id:String,where:Vector3,dir:Vector3,size:Vector2,tint:Color,energy:float,reach:float) -> void:
@@ -95,7 +94,7 @@ func _blind(at:Vector3,yaw:float,width:float,count:int,tilt:float) -> void:
 func _nightstand() -> void:
 	# A nightstand at the foot of the bed is mentioned in the September
 	# testimony. Cabinet, television and exact positions are interpretations.
-	b.xf=Transform3D(Basis(U,-PI/2.),Vector3(.948,F+.003,12.04))
+	b.xf=Transform3D(Basis(U,-PI/2.),Vector3(1.498,F+.003,11.16))
 	var black := Mats.solid(Color("28252a"),.36,.13)
 	var shadow := Mats.solid(Color("332a26"),.92)
 	b.collide = true
@@ -125,7 +124,7 @@ func _nightstand() -> void:
 	tv.transform = b.xf*Transform3D(Basis.IDENTITY,Vector3(0,.945,.256))
 	tv.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	home.add_child(tv)
-	_area("TVBounce",Vector3(.623,F+.95,12.04),-X,Vector2(.58,.33),Color("86b4ec"),.74,2.98)
+	_area("TVBounce",Vector3(1.173,F+.95,11.16),-X,Vector2(.58,.33),Color("86b4ec"),.74,2.98)
 	b.bbox(black,Vector3(-.365,.659,.278),Vector3(.051,.018,.164),Basis(U,.18),Color.WHITE,.005)
 	for i in 5:
 		for j in 3:

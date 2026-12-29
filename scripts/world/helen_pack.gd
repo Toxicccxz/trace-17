@@ -19,7 +19,7 @@ var thread := Mats.solid(Color("d4dddf"),.86)
 func build(home: Node3D) -> void:
 	b.collide = false
 	# Leave room for the loose shoulder straps behind the bag, clear of the quilt.
-	b.xf = Transform3D(Basis(Y,.081),Vector3(-.68,3.202,10.89))
+	b.xf = Transform3D(Basis(Y,.081),Vector3(-.65,3.202,9.76))
 	for pouch: bool in [false,true]:
 		_shell(pouch)
 		_zip(pouch)

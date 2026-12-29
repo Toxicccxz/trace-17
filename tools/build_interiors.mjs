@@ -154,7 +154,7 @@ local([-.56,.5,3.385],[0,0,0],()=>{
     x+=w/2+.002;
   }
 });
-// Framed wall clock, independently indexed minute ticks, 16:47.
+// Framed wall clock, independently indexed minute ticks, 22:14.
 local([-.56,2.25,3.163],[0,0,0],()=>{
   cyl('walnut',[0,0,0],.277,.068,Z,96);
   cyl('paper',[0,0,.035],.236,.005,Z,96);
@@ -165,7 +165,7 @@ local([-.56,2.25,3.163],[0,0,0],()=>{
     box('ink',[.219*Math.sin(t),.219*Math.cos(t),.0385],[i%5?.002:.006,i%5?.011:.024,.001],0,[0,0,-t]);
     if(!(i%5))txt('ink',String(i/5||12),[.178*Math.sin(t),.178*Math.cos(t),.039],.031);
   }
-  for(const [i,l,w,z] of [[23.92,.109,.012,.046],[47,.171,.008,.051],[37,.193,.002,.055]]){
+  for(const [i,l,w,z] of [[51.17,.109,.012,.046],[14,.171,.008,.051],[37,.193,.002,.055]]){
     const t=i*twopi/60;
     box(i===37?'oxblood':'ink',[l*.4*Math.sin(t),l*.4*Math.cos(t),z],[w,l*1.2,.003],0,[0,0,-t]);
   }

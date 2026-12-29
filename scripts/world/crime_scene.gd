@@ -1,8 +1,12 @@
 class_name CrimeScene
 extends RefCounted
+const Plan := preload("res://scripts/world/helen_plan.gd")
+const Regroup := preload("res://scripts/world/regroup.gd")
 ## 现场布置：家具、厨房、卧室、卫生间、侧室、灯光与室外道具。
 
 const FL := 0.5
+## The console with the lamp stands on the west wall of the front hall.
+const HALLWAY := Transform3D(Vector3(0,0,-1),Vector3.UP,Vector3(1,0,0),Vector3(-1.49,0,8.24))
 const DRAPERY := 4    # 第 3 可见图层：百叶与窗帘
 
 var root: Node3D
@@ -57,6 +61,18 @@ func _fine_details() -> void:
 		"filament": Mats.solid(Color(1.0, 0.91, 0.75), 0.7, 0.0, {"emit": Color(1.0, 0.66, 0.33), "energy": 1.65, "double": true}),
 		"led": Mats.solid(Color.WHITE, 0.35, 0.0, {"emit": Color(1, 0.98, 0.92), "energy": 7.0})
 	}
+	# These models were laid out for a wider house. Objects on the east side
+	# stay, the rest are hung again on the nearest wall of the same kind.
+	var moves := {
+		"foyer": [[Rect2(-9,-9,30,30),HALLWAY]],
+		"curtains": [[Rect2(-7,4,1,5),null],[Rect2(-7,-1,.4,3),null],
+			[Rect2(-5,-2,2,.5),preload("res://scripts/world/kitchen.gd").RUN]],
+		"private_rooms": [[Rect2(-7,-2,.5,10),null],
+			[Rect2(-6.5,3,1,.3),Transform3D(Basis.IDENTITY,Vector3(5.49,0,0))],
+			[Rect2(-5,7.5,1.2,.5),Regroup.turn(-90.,Vector3(6.896,0,10.48))],
+			[Rect2(-1.8,7.5,.4,.5),Regroup.turn(-90.,Vector3(6.896,0,6.97))],
+			[Rect2(0,7.5,.7,.5),Transform3D(Basis.IDENTITY,Vector3(.40,0,0))]],
+	}
 	for section in ["foyer", "curtains", "private_rooms"]:
 		var scene: PackedScene = load("res://assets/trace_interiors/%s.glb" % section)
 		var model := scene.instantiate()
@@ -67,6 +83,7 @@ func _fine_details() -> void:
 			var finish_name := String(mesh.name).trim_prefix(section + "_")
 			if section == "private_rooms" and finish_name == "stereo_cord":
 				mesh.visible = false
+			Regroup.apply(mesh,moves[section])
 			if section == "curtains":
 				mesh.layers = DRAPERY
 			if finishes.has(finish_name):
@@ -77,37 +94,33 @@ func _fine_details() -> void:
 	body.name = "EntryConsole"
 	var collider := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.47, 0.825, 0.48)
+	shape.size = Vector3(0.48, 0.825, 1.47)
 	collider.shape = shape
 	body.add_child(collider)
-	body.position = Vector3(-0.56, FL + 0.413, 3.385)
+	body.position = HALLWAY*Vector3(-0.56, FL + 0.413, 3.385)
 	root.add_child(body)
 	# Indirect return from the light-painted ceiling, with no extra highlights.
-	var fill := _omni(Vector3(-3.9,2.71,5.61),Color("ffecdb"),.183,4.65,false)
+	var fill := _omni(Vector3(.05,2.71,5.45),Color("ffecdb"),.15,3.4,false)
 	fill.light_specular = 0.
 	var corridor := _omni(Vector3(1.75,2.39,6.51),Color("eedacc"),.19,2.99,false)
 	corridor.light_specular = 0.
-	_omni(Vector3(-1.044, 1.765, 3.41), Color(1.0, 0.66, 0.39), 0.42, 2.25, false)
+	_omni(HALLWAY*Vector3(-1.044, 1.765, 3.41), Color(1.0, 0.66, 0.39), 0.42, 2.25, false)
 
 
 # ------------------------------------------------------------------ 客厅
 
 func _living_room() -> void:
-	const Lounge := preload("res://scripts/world/lounge.gd")
-	Lounge.new().build(root)
-	var top: Vector3 = Lounge.ANGLED + Vector3.UP*.95
+	preload("res://scripts/world/lounge.gd").new().build(root)
+	const CASE := preload("res://scripts/world/reading_room.gd").CASE
 	preload("res://scripts/world/television_room.gd").new().build(root,bn)
-	# The informal TV room opens off the dining room. The west bay stays
-	# furnished as a separate sitting area alongside the kitchen.
+	# The informal TV room opens off the dining room. A second, narrow
+	# sitting corner lies between the kitchen and the door to the garage.
 	preload("res://scripts/world/sofa.gd").new().build(root)
-	_prop("ArmChair_01",Vector3(-6.02,.5,4.31),Vector3(0,61,0),.975)
-	_prop("mantel_clock_01",top+Vector3(.15,0,.22),Vector3(0,121,0),.86,[],false)
-	_prop("book_encyclopedia_set_01",top+Vector3(-.146,0,-.41),Vector3(0,116,0),.91,[],false)
-	_prop("wooden_bookshelf_worn", Vector3(-2.42, FL, 7.47), Vector3(0, 180, 0))
+	_prop("wooden_bookshelf_worn", Vector3(CASE, FL, 7.47), Vector3(0, 180, 0))
 	# The lowest board spans 63–107 mm above the feet of the imported bookcase.
-	_prop("book_encyclopedia_set_01", Vector3(-2.5, FL + .107, 7.318), Vector3(0, 180, 0), 1.0, [], false)
-	_prop("potted_plant_02", Vector3(-4.76, FL, 7.35), Vector3.ZERO, 0.9)
-	var pendant := _prop("modern_ceiling_lamp_01", Vector3(-4.55, CEIL_Y - 0.57, 5.5), Vector3.ZERO, 0.6, [], false)
+	_prop("book_encyclopedia_set_01", Vector3(CASE-.08, FL + .107, 7.318), Vector3(0, 180, 0), 1.0, [], false)
+	_prop("potted_plant_02", Vector3(.68, FL, 7.46), Vector3.ZERO, 0.8)
+	var pendant := _prop("modern_ceiling_lamp_01", Vector3(.10, CEIL_Y - 0.57, 5.55), Vector3.ZERO, 0.6, [], false)
 	Props.set_shadows(pendant, false)
 	# 地毯
 	var rug := Mats.shader_mat("res://shaders/rug.gdshader", {
@@ -119,7 +132,11 @@ func _living_room() -> void:
 	var runner := rug.duplicate() as ShaderMaterial
 	runner.set_shader_parameter("east_room",true)
 	bn.box(runner, Vector3(5.055,FL+.0055,5.98),Vector3(2.072,.011,1.38))
-	bn.box(rug, Vector3(-4.5, FL + 0.006, 5.4), Vector3(2.6, 0.012, 2.0), Basis(Vector3.UP, deg_to_rad(5)))
+	rug.set_shader_parameter("centre",Vector2(.14,6.14))
+	rug.set_shader_parameter("turn",90.)
+	rug.set_shader_parameter("shrink",1.37)
+	rug.set_shader_parameter("foot",0.)
+	bn.box(rug, Vector3(.14, FL + 0.006, 6.14), Vector3(1.46, 0.012, 1.898))
 
 
 const CEIL_Y := 3.0
@@ -213,10 +230,8 @@ func _lights() -> void:
 	_omni(Vector3(1.76, 2.76, 3.04), Color(1.0, 0.85, 0.69), 0.32, 3.9, true)
 	# 每个窗洞是一块同尺寸的面光源，在窗套内侧朝屋里发光，不会照到外墙和屋檐。
 	_light_blockers()
-	_window(Vector3(-6.8,1.975,6.41), Vector3.RIGHT, Vector2(1.34,1.2),1.50,6.7)
 	_window(Vector3(6.8,1.975,5.8), Vector3.LEFT, Vector2(1.07,1.2),1.04,5.2)
-	_window(Vector3(-6.8, 1.975, 0.3), Vector3.RIGHT, Vector2(1.3, 1.25), 1.35, 6.9)
-	_window(Vector3(-4.0, 2.1, -1.8), Vector3.BACK, Vector2(1.1, 1.0), 1.2, 5.6)
+	_window(Vector3(Plan.WEST, 2.1, .2), Vector3.RIGHT, Vector2(1.1, 1.0), 1.2, 5.0)
 	_window(Vector3(4.7, 1.975, -1.8), Vector3.BACK, Vector2(1.7, 1.25), 1.28, 4.9)
 	# 后门的玻璃门扇会挡住一部分光。
 	_window(Vector3(-1.45, 1.53, -1.84), Vector3.BACK, Vector2(0.8, 1.95), 1.3, 5.6)
@@ -226,27 +241,29 @@ func _lights() -> void:
 	bn.box(bulb, Vector3(3.7, 2.625, 3.39), Vector3(0.744, 0.055, 0.044))
 	_omni(Vector3(3.7, 2.58, 3.23), Color(0.88, 0.95, 1.0), 0.73, 4.1, true)
 	# 客厅吊灯（暖）
-	_omni(Vector3(-4.55, 2.33, 5.5), Color(1.0, 0.80, 0.61), 0.432, 4.35, true)
+	_omni(Vector3(.10, 2.33, 5.55), Color(1.0, 0.80, 0.61), 0.36, 4.0, true)
 	# 电视屏幕的微光
-	_omni(Vector3(5.969, 1.461, 5.891), Color(0.7, 0.8, 1.0), 0.081, 3.3, false, "tv")
+	var screen_glow := _omni(Vector3(5.969, 1.461, 5.891), Color(0.7, 0.8, 1.0), 0.081, 3.3, false, "tv")
+	screen_glow.light_specular = 0.   # the screen itself shows up in reflections
 	# 橱柜底边的暖光只照亮台面，不干扰后门。
+	const RUN := preload("res://scripts/world/kitchen.gd").RUN
 	for x in [-6.395, -2.73]:
-		bn.box(rim,Vector3(x,1.932,-1.586),Vector3(0.63,0.023,0.089))
-		bn.box(bulb,Vector3(x,1.917,-1.583),Vector3(0.59,0.009,0.081))
-		var strip := _omni(Vector3(x,1.867,-1.535), Color("ffe2b4"),0.121,0.93,false)
+		bn.box(rim,RUN*Vector3(x,1.932,-1.586),Vector3(0.089,0.023,0.63))
+		bn.box(bulb,RUN*Vector3(x,1.917,-1.583),Vector3(0.081,0.009,0.59))
+		var strip := _omni(RUN*Vector3(x,1.867,-1.535), Color("ffe2b4"),0.121,0.93,false)
 		strip.light_specular = 0.0
 		strip.light_size = 0.0
 		strip.light_volumetric_fog_energy = 0.0
 	# 厨房日光灯（偶尔闪烁）
 	var lens := Mats.solid(Color(0.9, 0.92, 0.95), 0.4, 0.0, {"emit": Color(1.0, 0.97, 0.91), "energy": 3.5})
-	bn.box(lens, Vector3(-4.0, 2.97, 0.4), Vector3(1.2, 0.05, 0.3))
+	bn.box(lens, Vector3(-1.35, 2.97, 0.75), Vector3(0.3, 0.05, 1.2))
 	var tube := AreaLight3D.new()
 	tube.set_script(preload("res://scripts/world/flicker.gd"))
 	tube.set("mode", "fluorescent")
 	tube.set("lens", lens)
 	tube.name = "KitchenTube"
-	tube.position = Vector3(-4.0, 2.94, 0.4)
-	tube.basis = Basis.looking_at(Vector3.DOWN, Vector3.FORWARD)
+	tube.position = Vector3(-1.35, 2.94, 0.75)
+	tube.basis = Basis.looking_at(Vector3.DOWN, Vector3.RIGHT)
 	tube.area_size = Vector2(1.16, 0.27)
 	tube.area_range = 5.6
 	tube.light_color = Color(1.0, 0.97, 0.91)
@@ -259,7 +276,7 @@ func _lights() -> void:
 	_limit_lamp(tube, 10.5, 4.0)
 	root.add_child(tube)
 	# 灯罩侧面漏出的一点光，只负责擦亮天花板。
-	_omni(Vector3(-4.0, 2.72, 0.4), Color(1.0, 0.97, 0.91), 0.12, 3.6, false)
+	_omni(Vector3(-1.35, 2.72, 0.75), Color(1.0, 0.97, 0.91), 0.12, 3.6, false)
 	# 书房台灯
 	_omni(Vector3(6.1, FL + 1.05, 3.85), Color(1.0, 0.72, 0.45), .38, 4.0, false)
 	for px in [3.48,5.857]:
@@ -273,8 +290,12 @@ func _lights() -> void:
 	var return_light := _omni(Vector3(4.76,2.55,5.35),Color("f2ebe4"),.216,4.5,false)
 	return_light.light_specular = .0
 	# 门廊灯具及门牌由 HeroHouse 装配。
-	_omni(Vector3(3.92,2.13,14.36), Color(1.0, 0.75, 0.48), 1.2, 6.5, true)
-	_omni(Vector3(2.4,2.92,14.90),Color("ffdfb5"),.48,3.8,true)
+	# Close to the wall. A wide filter would leak over it onto the ceiling inside.
+	var sconce := _omni(Vector3(4.86,2.13,14.36), Color(1.0, 0.75, 0.48), 1.2, 6.5, true)
+	sconce.light_size = .02
+	sconce.shadow_normal_bias = .12
+	sconce.shadow_bias = .02
+	_omni(Vector3(3.4,2.92,14.90),Color("ffdfb5"),.48,3.8,true)
 
 
 ## 面光源的阴影图是抛物面投影，只变换顶点。整面墙若只有一个四边形，墙角会漏出月牙形的光。
@@ -283,7 +304,8 @@ func _light_blockers() -> void:
 	const BASE := 0.45
 	const TOP := 3.12
 	for wall in [
-			[3.06, true, [[-7.0, -5.2], [-2.2, 1.06]]],
+			[3.06, true, [[-3.4, -.17], [.87, 1.06]]],
+			[Plan.NOOK-.06, false, [[3.0, 4.255], [5.195, 7.95]]],
 			[3.54, true, [[2.46, 6.95]]],
 			[1.54, true, [[2.46, 6.95]]],
 			[1.06, false, [[-1.95, 0.0], [0.9, 3.6], [7.38, 7.95]]],
@@ -370,6 +392,6 @@ func _omni(p: Vector3, c: Color, e: float, r: float, shadow: bool, flicker := ""
 func _exterior() -> void:
 	preload("res://scripts/world/motor_pool.gd").new().build(root)
 	preload("res://scripts/world/street_detail.gd").new().build(root)
-	_prop("metal_trash_can", Vector3(9.60, 0, 22.6), Vector3(0, 10, 0), 1.0, ["metal_trash_can", "metal_trash_can_lid", "metal_trash_can_handle_left", "metal_trash_can_handle_right"])
-	_prop("metal_trash_can", Vector3(9.60, 0, 21.8), Vector3(0, -25, 0), 1.0, ["metal_trash_can_rust", "metal_trash_can_rust_lid", "metal_trash_can_rust_handle_left", "metal_trash_can_rust_handle_right"])
-	_prop("fire_hydrant", Vector3(-11.2, 0, 23.8), Vector3(0, -30, 0), 1.0, ["fire_hydrant", "fire_hydrant_cap_01", "fire_hydrant_cap_02", "fire_hydrant_cap_03", "fire_hydrant_chain"])
+	_prop("metal_trash_can", Vector3(8.02, 0, 12.35), Vector3(0, 10, 0), 1.0, ["metal_trash_can", "metal_trash_can_lid", "metal_trash_can_handle_left", "metal_trash_can_handle_right"])
+	_prop("metal_trash_can", Vector3(8.09, 0, 11.62), Vector3(0, -25, 0), 1.0, ["metal_trash_can_rust", "metal_trash_can_rust_lid", "metal_trash_can_rust_handle_left", "metal_trash_can_rust_handle_right"])
+	_prop("fire_hydrant", Vector3(-9.2, 0, 23.8), Vector3(0, -30, 0), 1.0, ["fire_hydrant", "fire_hydrant_cap_01", "fire_hydrant_cap_02", "fire_hydrant_cap_03", "fire_hydrant_chain"])

@@ -28,31 +28,31 @@ func _ready() -> void:
 static func surface_at(p: Vector3) -> StringName:
 	if p.y < -1.98: return &"wood" if p.z<7.30 else &"tile"
 	if p.y > 2.9:
-		if p.z>4.12 and p.z<8.14 and p.x>2.35: return &"tile"
-		if (p.z>8.14 and p.x<1.02) or (p.x>1.02 and p.z<4.12): return &"carpet"
+		if p.z>4.12 and p.z<8.14 and p.x>2.62: return &"tile"
+		if (p.z>8.14 and p.x<1.57) or (p.x>1.02 and p.z<4.12): return &"carpet"
 		return &"wood"
-	if p.x> -1.566 and p.x<.59 and p.z>8. and p.z<12.085:
-		return &"wood" if p.z>9.53 and p.z<10.28 else &"tile"
-	if p.x> -8.66 and p.x< -7. and p.z> -2.32 and p.z<14.45: return &"concrete"
-	if absf(p.x)<6.72 and p.z< -1.9 and p.z> -8.64:
+	if p.x> -3.20 and p.x< -1.0 and p.z>3.815 and p.z<7.90:
+		return &"wood" if p.z>5.345 and p.z<6.095 else &"tile"
+	if p.x> -5.06 and p.x< -3.4 and p.z> -2.32 and p.z<14.45: return &"concrete"
+	if p.x> -5.05 and p.x<6.72 and p.z< -1.9 and p.z> -8.64:
 		return &"tile" if p.z> -2.96 and p.x> -2.44 and p.x<.3 else &"concrete"
-	if p.z>7.90 and p.z<13.90 and p.x<.74 and p.x> -6.90: return &"concrete"
-	if p.z>=7.9 and p.z<13.90 and p.x>.74 and p.x<6.87:
+	if p.z>7.90 and p.z<13.90 and p.x<1.55 and p.x> -3.4: return &"concrete"
+	if p.z>=7.9 and p.z<13.90 and p.x>1.55 and p.x<6.87:
 		return &"wood"
-	if absf(p.x) < 6.9 and p.z > -1.9 and p.z < 7.9:
+	if p.x > -3.4 and p.x < 6.9 and p.z > -1.9 and p.z < 7.9:
 		if p.x < 1.0 and p.z < 3.0:
 			return &"tile"
 		if p.x > 2.52:
 			if p.z > 3.54:
 				return &"carpet" if Rect2(4.02,5.29,2.07,1.38).has_point(Vector2(p.x,p.z)) else &"wood"
 			if p.z > 1.54: return &"tile"
-		if Rect2(-5.8, 4.4, 2.6, 2.0).has_point(Vector2(p.x, p.z)):
+		if Rect2(-.59, 5.19, 1.46, 1.90).has_point(Vector2(p.x, p.z)):
 			return &"carpet"
 		return &"wood"
 	if p.y > 0.08:
 		return &"concrete"    # 门廊和台阶
-	var walkway := absf(p.x - 1.95) < .73 and p.z < 21.6 and p.z > 13.9
-	var driveway := p.x > -6.9 and p.x < .65 and p.z > 14.0
+	var walkway := absf(p.x - 2.96) < .73 and p.z < 21.6 and p.z > 13.9
+	var driveway := p.x > -3.5 and p.x < 1.7 and p.z > 14.0
 	if walkway or driveway or absf(p.z - 22.25) < 0.78 or absf(p.z - 28.0) < 3.7:
 		return &"concrete"
 	return &"grass"

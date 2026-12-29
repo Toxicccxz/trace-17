@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 		return
 	var eye := _player.cam.global_position
 	var flying := 0.0 if _player.enabled else smoothstep(4.5, 74.0, eye.y)
-	var walls := minf(6.93 - absf(eye.x), minf(13.93 - eye.z, eye.z + 1.93))
+	var walls := minf(5.13 - absf(eye.x-1.8), minf(13.93 - eye.z, eye.z + 1.93))
 	var inside := smoothstep(-0.68, 0.85, walls) * (1.0 - smoothstep(5.7, 6.2, eye.y))
 	var response := 1.0 - exp(-delta * 5.2)
 	_mix(_air, -13.5, flying, response)

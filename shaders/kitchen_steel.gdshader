@@ -32,5 +32,5 @@ void fragment(){
 	AO=shadow;
 	METALLIC=.9-.13*trace;
 	ROUGHNESS=clamp(finish+.25*trace+mark.y*.14,.14,.64);
-	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(mark.x,mark.y,-mark.y*.26,0.)).xyz*.075);
+	NORMAL=normalize(NORMAL+(VIEW_MATRIX*MODEL_MATRIX*vec4(mark.x,mark.y,-mark.y*.26,0.)).xyz*.075);
 }

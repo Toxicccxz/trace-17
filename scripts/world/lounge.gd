@@ -1,10 +1,9 @@
 extends RefCounted
-## The stereo deck is at 1.450 m and the coffee table at 1.036 m.
+## The coffee table stands 1.036 m above the datum.
 
 const COFFEE := preload("res://assets/salon/WoodenTable_01_4k.gltf")
-const CONSOLE := preload("res://assets/lounge/stereo.glb")
-# Leave the hanging fabric and the edge of the window sill behind the cabinet.
-const ANGLED := Vector3(-5.88,.5,6.72)
+## A narrow sitting corner between the kitchen and the passage to the garage.
+const LOW := Transform3D(Vector3(0,0,-1),Vector3.UP,Vector3(1,0,0),Vector3(.48,.512,6.14))
 
 
 func build(root: Node3D) -> void:
@@ -14,9 +13,8 @@ func build(root: Node3D) -> void:
 		"espresso": _finish("american_walnut_veneer", 1.18, Color(.52, .44, .39), .95),
 		"maple": Mats.pbr("romantic_veneer", 1.22, Color(.86, .71, .52), {"rough": .73}),
 	}
-	_place(root, COFFEE, finishes, Vector3(-4.55, 0.512, 5.55), 104, Vector3(1.57, 0.524, 0.79))
-	_place(root, CONSOLE, finishes, ANGLED, 116, Vector3(1.74, 0.95, 0.59))
-	var side := Props.spawn(root,"side_table_01",Vector3(-2.55,.5,6.65),Vector3(0,8,0))
+	_place(root, COFFEE, finishes, LOW.origin, 90, Vector3(1.50, 0.524, 0.72))
+	var side := Props.spawn(root,"side_table_01",Vector3(-.55,.5,7.38),Vector3(0,8,0),.86)
 	var patina := _finish("wood_table_worn", .92, Color(.75,.66,.58), .92)
 	patina.uv1_triplanar = true
 	patina.uv1_triplanar_sharpness = 5.0

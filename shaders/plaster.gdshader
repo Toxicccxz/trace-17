@@ -9,6 +9,7 @@ uniform sampler2D grain_color : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D grain_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grain_arm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mottling : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D weather : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool ceiling = false;
 // Each surface has a room rectangle and the two nearest openings. Index
 // lives in vertex alpha, so even a wall with two windows stays in one draw.
@@ -51,6 +52,14 @@ void fragment() {
 	// Put the scuffed strip of the third scan just above the skirting.
 	float patina = texture(mottling, UV / 3.34 + vec2(offset.x,0.0), 0.8).g - 0.365;
 	pigment += patina * (ceiling ? 0.48 : 1.18 + 1.55 * wear);
+	// Settlement cracks, filled nail heads, scuffs at chair height and faint
+	// hand marks around the switches. None of these repeat with the scan.
+	vec3 far = texture(weather, UV / 4.3 + offset.yx * 1.7).rgb;
+	vec3 close = texture(weather, UV.yx / 1.37 + offset).rgb;
+	float hair = ceiling ? 0.0 : smoothstep(0.10, 0.80, close.g);
+	float reach = exp(-pow((distances.z - 0.60) * 2.4, 2.0));
+	pigment -= 0.11 * hair * (0.35 + 0.65 * wear + 0.4 * reach);
+	pigment -= 0.055 * clamp((0.52 - far.r) * 2.0, -0.4, 1.0) + 0.05 * far.b * float(!ceiling);
 	float corner = min(min(distances.x, distances.y), min(distances.z, distances.w));
 	float edge = min(trim_distance(opening_a, UV), trim_distance(opening_b, UV));
 	if (!ceiling) {

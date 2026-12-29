@@ -1,11 +1,12 @@
 extends RefCounted
+const Plan := preload("res://scripts/world/helen_plan.gd")
 ## Helen Avenue 的外壳、楼板与前厅。住宅内部为推定的游戏布局。
 ## 楼梯见 helen_hall.gd。
 var k: HouseKit
 var b: MeshBuilder
-var plaster := Mats.pbr("beige_wall_001",2.1,Color("e5dcca"),{"normal":.56})
+var plaster := Mats.painted_wall()
 var stone := Mats.pbr("floor_tiles_06",2.8,Color("e5e0d7"),{"rough":.75})
-var plaster_top := Mats.pbr("ceiling_interior",1.58,Color(1.41,1.36,1.30),{"normal":.37})
+var plaster_top := Mats.ceiling_paint()
 
 
 func build(root:Node3D,kit:HouseKit) -> void:
@@ -25,8 +26,13 @@ func build(root:Node3D,kit:HouseKit) -> void:
 
 func _envelope() -> void:
 	# 连续的砖墙和浇筑混凝土基础。带窗上层外墙也有室内面。
-	for x:float in [-6.9,6.9]:
-		b.box(k.foundation,Vector3(x,.197,3.1),Vector3(.20,.5,9.8))
+	for x:float in [Plan.WEST-.1,6.9]:
+		if x > 0.:
+			b.box(k.foundation,Vector3(x,.197,3.1),Vector3(.20,.5,9.8))
+		else:
+			# The stem wall is left out below the side door.
+			for run in [[-1.8,Plan.SIDE_DOOR-.45],[Plan.SIDE_DOOR+.45,8.]]:
+				b.box(k.foundation,Vector3(x,.197,(run[0]+run[1])*.5),Vector3(.20,.5,run[1]-run[0]))
 		b.box(k.foundation,Vector3(x,.196,10.9),Vector3(.2,.5,5.8))
 		var z0 := 8. if x < 0. else 13.8
 		var z1 := 13.8 if x < 0. else 8.
@@ -38,12 +44,13 @@ func _envelope() -> void:
 		k.wall(Vector2(x,z0),Vector2(x,z1),.445,3.2,.20,cuts,
 			[k.brick,Color.WHITE,false],[plaster,Color.WHITE,false,true],k.enamel)
 		var windows: Array = []
-		for z:float in [1.,5.6,10.35]:
+		# The bed head and the linen closet leave one sash on the lane.
+		for z:float in ([1.,5.6,10.35] if x>0. else [12.05]):
 			windows.append(Vector3(x,4.7,z))
 		_upwall(Vector2(x,-1.8 if x<0 else 13.8),Vector2(x,13.8 if x<0 else -1.8),windows,1.1)
-	b.box(k.foundation,Vector3(0,.195,-1.9),Vector3(14.,.50,.2))
-	_upwall(Vector2(7,-1.90),Vector2(-7,-1.90),
-		[Vector3(-4.45,4.7,-1.9),Vector3(-.26,4.7,-1.9),Vector3(3.93,4.7,-1.9)],1.76)
+	b.box(k.foundation,Vector3((Plan.SKIN+7.)*.5,.195,-1.9),Vector3(7.-Plan.SKIN,.50,.2))
+	_upwall(Vector2(7,-1.90),Vector2(Plan.SKIN,-1.90),
+		[Vector3(Plan.REAR_WINDOWS[0],4.7,-1.9),Vector3(Plan.REAR_WINDOWS[1],4.7,-1.9)],1.76)
 
 
 func _upwall(a: Vector2, d: Vector2, windows:Array, w:float) -> void:
@@ -72,20 +79,19 @@ func _slab(mat:Material, y:float, left:float, right:float, a:float, d:float, dep
 
 func _entry() -> void:
 	# 车库隔墙、门厅和上下层错开的梯井。
-	k.wall(Vector2(.69,8.),Vector2(.69,13.8),.45,3.10,.20,[{"s0":.44,"s1":1.38,"y0":.45,"y1":2.56}],
-		[plaster,Color.WHITE,false],[plaster,Color.WHITE,false,true],k.enamel)
-	for side:float in [-1.,1.]:
-		k.inner_casing(Vector3(.69,1.53,8.91),Vector3.BACK,Vector3.RIGHT*side,.94,2.06,.2)
-	_slab(stone,.50,.59,.79,8.44,9.38,.10)
-	var oak := Mats.pbr("wood_floor",1.58,Color("dbccbb"),{"normal":.62,"rough":.65})
-	_slab(oak,.50,.79,6.8,8.,9.1,.1)
-	# Match the trimmed stair, including the return over the basement.
-	var inner := preload("res://scripts/world/helen_hall.gd").INNER
-	_slab(oak,.50,.79,inner,9.1,9.5,.1)
-	_slab(oak,.50,inner,6.8,9.1,12.22,.1)
-	_slab(oak,.50,.79,6.8,12.22,13.8,.1)
+	var mid := (Plan.BAY+Plan.HALL)*.5
+	k.wall(Vector2(mid,8.),Vector2(mid,13.8),.45,3.10,Plan.HALL-Plan.BAY,[],
+		[plaster,Color.WHITE,false],[plaster,Color.WHITE,false],k.enamel)
+	var oak := Mats.oak_strip()
+	const Stair := preload("res://scripts/world/helen_stair.gd")
+	_slab(oak,.50,Plan.HALL,6.8,8.,Stair.NORTH,.1)
+	_slab(oak,.50,Stair.WELL,6.8,Stair.NORTH,Stair.WELL_END,.1)
+	_slab(oak,.50,Plan.HALL,6.8,Stair.WELL_END,13.8,.1)
 	b.uv_rot=false
-	_slab(plaster_top,3.10,-6.8,1.08,8.,13.8,.1)
-	_slab(plaster_top,3.10,2.22,6.8,8.,13.8,.1)
-	_slab(plaster_top,3.10,1.08,2.22,8.,9.50,.1)
-	_slab(plaster_top,3.10,1.08,2.22,12.62,13.8,.1)
+	_slab(plaster_top,3.10,Plan.WEST,Plan.HALL,8.,13.8,.1)
+	# The ceiling follows the curved opening above the turn.
+	b.collide=false
+	var stair := Stair.new(b,k)
+	stair.deck(plaster_top,Rect2(Plan.HALL,8.,6.8-Plan.HALL,5.8),3.,false)
+	stair.reveal(3.,3.20)
+	b.collide=true

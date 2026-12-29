@@ -1,6 +1,13 @@
 extends RefCounted
+const Regroup := preload("res://scripts/world/regroup.gd")
 ## 餐桌与橱柜在 tools/kitchen.mjs 中按米建模，按表面材质离线合批。
 ## 餐布及台面标高分别为 1.310 m、1.400 m。
+## The counter was drawn against the rear wall and the table lengthwise in a
+## wider room. Both keep their own numbers and are turned as a whole: the run
+## stands on the west wall with the sink under the window, the table along it.
+const RUN := Transform3D(Vector3(0,0,-1),Vector3.UP,Vector3(1,0,0),Vector3(-1.4,0,-3.8))
+const TABLE := Vector3(-4.3,0,1.3)
+const SEAT := Vector3(-.76,0,1.05)
 
 const SOURCE := "res://assets/kitchen/sources/"
 const OAK := "res://assets/kitchen/red_oak_veneer_"
@@ -95,14 +102,28 @@ func build(root: Node3D) -> void:
 		"wine": Mats.solid(Color(0.293, 0.012, 0.046), 0.095, 0.0, {"clearcoat": 0.91}),
 		"bottle": Mats.solid(Color(0.067, 0.103, 0.064), 0.123, 0.08, {"clearcoat": 0.81})
 	}
-	for section in ["supper", "galley"]:
-		var scene: PackedScene = load("res://assets/kitchen/%s.glb" % section)
+	var run := Node3D.new()
+	run.name = "KitchenRun"
+	run.transform = RUN
+	root.add_child(run)
+	var table := Node3D.new()
+	table.name = "SupperTable"
+	table.transform = Transform3D(Basis.IDENTITY,SEAT)*Regroup.turn(-90.,Vector3.ZERO)*Transform3D(Basis.IDENTITY,-TABLE)
+	root.add_child(table)
+	for section in ["supper", "galley", "fridge"]:
+		var scene: PackedScene = load("res://assets/kitchen/%s.glb" % ("supper" if section == "supper" else "galley"))
 		var model := scene.instantiate()
 		model.name = "Kitchen_" + section
-		root.add_child(model)
+		(table if section == "supper" else (run if section == "galley" else root)).add_child(model)
 		for child in model.find_children("*", "MeshInstance3D", true, false):
 			var mesh := child as MeshInstance3D
-			var finish := String(mesh.name).trim_prefix(section + "_")
+			var finish := String(mesh.name).trim_prefix("supper_").trim_prefix("galley_")
+			# The refrigerator stays by the bay, on its own wall.
+			if section != "supper":
+				Regroup.apply(mesh,[[Rect2(-1,-9,20,20) if section == "galley" else Rect2(-20,-9,19,20),null]])
+				if mesh.mesh.get_surface_count() == 0:
+					mesh.queue_free()
+					continue
 			if section == "supper":
 				# Remove the scripted 2017 bottle, wine, label and cutlery as one set.
 				# The table base and cork details share the walnut surface.
@@ -118,26 +139,26 @@ func build(root: Node3D) -> void:
 
 	# Range body is fitted to a 570 mm opening. Access to the oven is
 	# visual only. The original counter's collision still bounds the aisle.
-	_fixture(root,"electric_stove",Vector3(-5.62,.502,-1.47),0.,Vector3(1.116,1.052,1.07))
-	_fixture(root,"pot_enamel_01",Vector3(-5.736,1.40423,-1.538),-14.)
-	_fixture(root,"vintage_electric_kettle",Vector3(-6.56,1.40,-1.569),-16.,Vector3.ONE*.96)
-	_fixture(root,"wooden_cutting_board",Vector3(-4.672,1.40,-1.346),-6.,Vector3.ONE*.93)
-	_fixture(root,"wooden_spoon",Vector3(-4.632,1.4511,-1.346),76.)
+	_fixture(run,"electric_stove",Vector3(-5.62,.502,-1.47),0.,Vector3(1.116,1.052,1.07))
+	_fixture(run,"pot_enamel_01",Vector3(-5.736,1.40423,-1.538),-14.)
+	_fixture(run,"vintage_electric_kettle",Vector3(-6.56,1.40,-1.569),-16.,Vector3.ONE*.96)
+	_fixture(run,"wooden_cutting_board",Vector3(-4.672,1.40,-1.346),-6.,Vector3.ONE*.93)
+	_fixture(run,"wooden_spoon",Vector3(-4.632,1.4511,-1.346),76.)
 	var body := StaticBody3D.new()
 	body.name = "KitchenColliders"
 	root.add_child(body)
-	_collider(body, Vector3(-4.3, 0.904, 1.3), Vector3(2.04, 0.808, 1.072))
-	_collider(body, Vector3(-4.475, 0.95, -1.47), Vector3(4.65, 0.90, 0.66))
-	_collider(body, Vector3(0.5, 1.39, -1.44), Vector3(0.88, 1.78, 0.72))
-	_collider(body, Vector3(-5.75, 2.325, -1.62), Vector3(2.09, 0.786, 0.358))
-	_collider(body, Vector3(-2.726, 2.325, -1.62), Vector3(1.15, 0.786, 0.358))
+	_collider(body, table.transform, Vector3(-4.3, 0.904, 1.3), Vector3(2.04, 0.808, 1.072))
+	_collider(body, RUN, Vector3(-4.475, 0.95, -1.47), Vector3(4.65, 0.90, 0.66))
+	_collider(body, Transform3D.IDENTITY, Vector3(0.5, 1.39, -1.44), Vector3(0.88, 1.78, 0.72))
+	_collider(body, RUN, Vector3(-5.75, 2.325, -1.62), Vector3(2.09, 0.786, 0.358))
+	_collider(body, RUN, Vector3(-2.726, 2.325, -1.62), Vector3(1.15, 0.786, 0.358))
 
-	Props.spawn(root, "dining_chair_02", Vector3(-4.85, 0.502, 0.55))
-	Props.spawn(root, "dining_chair_02", Vector3(-3.7, 0.502, 0.6), Vector3(0, -12, 0))
-	Props.spawn(root, "dining_chair_02", Vector3(-4.85, 0.502, 2.05), Vector3(0, 180, 0))
-	Props.spawn(root, "dining_chair_02", Vector3(-3.65, 0.502, 2.35), Vector3(0, 140, 0))
-	Props.spawn(root, "cardboard_box_01", Vector3(-6.3, 0.502, 2.5), Vector3(0, 15, 0), 0.9)
-	await preload("res://scripts/world/kitchen_period.gd").new().build(root)
+	Props.spawn(table, "dining_chair_02", Vector3(-4.85, 0.502, 0.57))
+	Props.spawn(table, "dining_chair_02", Vector3(-3.7, 0.502, 0.62), Vector3(0, -12, 0))
+	Props.spawn(table, "dining_chair_02", Vector3(-4.85, 0.502, 2.03), Vector3(0, 180, 0))
+	Props.spawn(table, "dining_chair_02", Vector3(-3.72, 0.502, 2.12), Vector3(0, 157, 0))
+	Props.spawn(root, "cardboard_box_01", Vector3(-.60, 0.502, 2.70), Vector3(0, 12, 0), 0.9)
+	await preload("res://scripts/world/kitchen_period.gd").new().build(table)
 
 
 func _table_base(part: MeshInstance3D) -> void:
@@ -168,10 +189,10 @@ func _wood(id: String, size_m: float, tint: Color, rough: float, detail: float) 
 	return mat
 
 
-func _collider(body: StaticBody3D, center: Vector3, size: Vector3) -> void:
+func _collider(body: StaticBody3D, place: Transform3D, center: Vector3, size: Vector3) -> void:
 	var box := BoxShape3D.new()
 	box.size = size
 	var collision := CollisionShape3D.new()
 	collision.shape = box
-	collision.position = center
+	collision.transform = place*Transform3D(Basis.IDENTITY,center)
 	body.add_child(collision)

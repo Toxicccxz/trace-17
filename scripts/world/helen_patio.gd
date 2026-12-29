@@ -53,18 +53,20 @@ func build(root:Node3D, _kit:HouseKit) -> void:
 	_sack(Vector3(.17,0,-.048),Vector3(.375,.367,.358),Color("673733"),-.368)
 	_sack(Vector3(.458,0,.013),Vector3(.32,.284,.227),Color("385282"),.478,true)
 	_solid(Vector3(.146,.166,.016),Vector3(.916,.332,.321))
-	_place(Vector3(-4.94,.072,-5.566),-.133)
+	_place(Vector3(-4.79,.072,-8.02),-.133)
 	_planter(.477,.336,Color("913e2c"))
 	_solid(Y*.165,Vector3(.435,.332,.435))
 	b.commit(home,"ClogsAndGardenSupplies")
 
-	_place(Vector3(-4.34,.072,-3.3))
+	# There is no wall west of the kitchen bay on this width. The canopy
+	# stands on its own posts at the fence, on the same side of the steps.
+	_place(Vector3(-2.76,.072,-6.02))
 	_shelter()
-	_place(Vector3(-4.774,.072,-2.61),-.389)
+	_place(Vector3(-3.194,.072,-5.33),-.389)
 	_wheelie(black)
-	_place(Vector3(-5.448,.072,-2.971),-.583)
+	_place(Vector3(-3.868,.072,-5.691),-.583)
 	_wheelie(indigo)
-	_place(Vector3(-4.935,.072,-4.169),-1.289)
+	_place(Vector3(-3.355,.072,-6.889),-1.289)
 	_grill()
 	_sack(Vector3(-.61,.917,.032),Vector3(.267,.149,.318),Color("dadcdb"),.191)
 	b.commit(home,"BarbecueAndCanopy")
@@ -298,16 +300,9 @@ func _shelter() -> void:
 		b.beam(black,post-Y*.297,corner-across*.155,.036,.036)
 		_rounded(zinc,foot+Y*.012,Vector3(.118,.024,.118))
 		_solid((post+foot)*.5,Vector3(.08,post.y,.08))
-	# Anchor the rear beam to brick only. Its high end crosses the
-	# kitchen window and needs its own upright clear of the sill.
 	for i in 7:
 		var p := edge+run*(i/6.)
 		b.beam(black,p,p+across,.042,.062)
-		if i == 0: continue
-		var plate := edge+across*(i/6.)-Z*.025
-		b.box(zinc,plate-Y*.084,Vector3(.072,.207,.066))
-		for j in 2:
-			b.cylinder(alloy,plate-Y*(.046+j*.113)+Z*.03,.009,.018,6,face)
 	for t:float in [.078,.978]:
 		var post_end := edge+run*t
 		var base := post_end-Y*post_end.y

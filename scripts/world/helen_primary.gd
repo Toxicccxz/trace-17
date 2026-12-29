@@ -18,20 +18,28 @@ var braid := Mats.solid(Color("bcb09b"),.79)
 
 
 func build(root: Node3D) -> void:
-	home = root
+	# The bed keeps its own measurements and is turned as one group, so that
+	# the headboard stands on the west wall and the foot points to the door.
+	home = Node3D.new()
+	home.name = "PrimaryBed"
+	home.transform = Transform3D(Basis(U,-PI*.5),Vector3(.86,0,5.24))
+	root.add_child(home)
 	b.collide = false
 	_frame()
 	_mattress()
 	_textiles()
+	b.xf = Transform3D.IDENTITY
+	b.commit(home,"PrimaryBedroom")
+	home = root
 	_drawers()
 	# Distinct fabric piles left near the removed drawer.
 	var folds := preload("res://scripts/world/den_linen.gd").new()
 	folds.mesh = b
-	for item in [[-1.29,.148,.33,"8a5a4e"],[-2.865,-.421,-.44,"ada59c"],[-.756,.406,-.173,"475964"]]:
+	for item in [[-.20,-.31,.33,"8a5a4e"],[-2.33,-.20,-.44,"ada59c"],[-.19,-1.18,-.173,"475964"]]:
 		b.xf = Transform3D(Basis(U,item[2]).scaled_local(Vector3(.49,.53,.54)),Vector3(item[0],F+.004,item[1]))
 		folds._spread(Vector2(.984,.754),Color(item[3]),false,34,30)
 	b.xf = Transform3D.IDENTITY
-	b.commit(home,"PrimaryBedroom")
+	b.commit(home,"PrimaryFloor")
 
 
 func _obstacle(at: Vector3, size: Vector3) -> void:
@@ -203,7 +211,7 @@ func _textiles() -> void:
 
 func _drawers() -> void:
 	# The tipped-out drawer stands proud of the soft clothing on the floor.
-	b.xf = Transform3D(Basis(U,.28),Vector3(-1.23,F+.012,-.44))
+	b.xf = Transform3D(Basis(U,.28),Vector3(-1.80,F+.012,-.97))
 	_obstacle(Vector3(0,.096,.003),Vector3(.713,.205,.381))
 	b.box(pine,Vector3.ZERO,Vector3(.697,.015,.366))
 	for s in [-1.,1.]:

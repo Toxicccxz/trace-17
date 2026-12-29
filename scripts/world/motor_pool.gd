@@ -20,16 +20,19 @@ func build(root: Node3D) -> void:
 	# A second vehicle is reported in the garage. Its make is a stand-in.
 	var garage := root.get_node_or_null("StaticArrival/GarageInterior") as Node3D
 	if not garage: garage = root.get_node("GarageInterior")
-	# Leave the passenger mirror clear of the new mudroom partition.
-	_park(garage, SEDAN, Vector3(-2.748,.072,11.20),90.,Color("777c80"),true)
+	# Leave a way through between the two cars and clear the hall partition.
+	_park(garage, SEDAN, Vector3(.32,.072,11.36),90.,Color("777c80"),true)
 	_park(root, PATROL, Vector3(-14.5, ASPHALT, 19.85), 178.7, Color("22262b"))
-	_park(root, SEDAN, Vector3(15.5, ASPHALT, 19.8), 180.6, Color("66717c"))
-	_park(root, AUDI, Vector3(-25.5, DRIVE, 12.9), -91.3, Color("897a72"))
-	_park(root, AUDI, Vector3(25.5, DRIVE, 12.83), 89.1, Color("e5e3df"))
+	_park(root, SEDAN, Vector3(16.9, ASPHALT, 19.8), 180.6, Color("66717c"))
+	# Cars on the drives of 240, 234, 239, 243 and 237, one behind the police car.
+	_park(root, AUDI, Vector3(11.35, DRIVE, 11.35), 89.1, Color("5b6065"))
+	_park(root, AUDI, Vector3(-18.8, DRIVE, 12.7), -91.3, Color("897a72"))
+	_park(root, CROSSOVER, Vector3(-10.0, DRIVE, 32.0), 90.8, Color("283644"))
+	_park(root, SEDAN, Vector3(19.4, DRIVE, 32.1), -89.4, Color("8d837b"))
+	_park(root, CROSSOVER, Vector3(-17.4, DRIVE, 32.0), 89.2, Color("d9d8ce"))
 	_park(root, SEDAN, Vector3(-32.7, ASPHALT, 24.1), -1.6, Color("adb1b2"))
-	_park(root, CROSSOVER, Vector3(46.0, ASPHALT, 24.1), 0.4, Color("283644"))
-	_park(root, CROSSOVER, Vector3(-64.0, ASPHALT, 19.83), 181.2, Color("d9d8ce"))
-	_park(root, SEDAN, Vector3(83.0, ASPHALT, 24.13), 1.6, Color("8d837b"))
+	_park(root, CROSSOVER, Vector3(46.0, ASPHALT, 24.1), 0.4, Color("4a4f54"))
+	_park(root, CROSSOVER, Vector3(-64.0, ASPHALT, 19.83), 181.2, Color("7b7f80"))
 
 
 func _park(root: Node3D, model: PackedScene, at: Vector3, yaw: float, paint: Color, indoor := false) -> void:
@@ -43,6 +46,7 @@ func _park(root: Node3D, model: PackedScene, at: Vector3, yaw: float, paint: Col
 		part.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		if model == PATROL:
 			_county(car, part)
+			if part.name in [&"BlueEnamel",&"PlateEnamel"]: part.visible = false
 		elif part.name == &"BodyCapture":
 			var survey := ShaderMaterial.new()
 			survey.shader = CAPTURE
@@ -59,8 +63,8 @@ func _park(root: Node3D, model: PackedScene, at: Vector3, yaw: float, paint: Col
 			lacquer.set_shader_parameter("paint", paint)
 			lacquer.set_shader_parameter("saloon", model == SEDAN)
 			part.material_override = lacquer
-		elif model == AUDI and (part.name == &"AlternatePlate" or part.name == &"BlueEnamel"):
-			part.visible = (part.name == &"AlternatePlate") == (at.x < 0.)
+		elif part.name in [&"AlternatePlate",&"BlueEnamel",&"PlateEnamel"]:
+			part.visible = false
 		elif part.name == &"RoofBacking":
 			var top := part.get_active_material(0).duplicate() as StandardMaterial3D
 			top.albedo_color *= paint
@@ -88,6 +92,8 @@ func _park(root: Node3D, model: PackedScene, at: Vector3, yaw: float, paint: Col
 			part.material_override = reflector
 		if at.length() > 40.0:
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if model == PATROL: _ontario(car,Vector3(-2.616,.795,0),"BHVC 418")
+	elif model == AUDI: _ontario(car,Vector3(-2.309,.711,0),"AZTL 602" if at.x > 0. else "BDKW 957")
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(6.51, 2.78) if model == PATROL else Vector2(6.09, 2.74)
 	var contact := MeshInstance3D.new()
@@ -115,7 +121,7 @@ func _park(root: Node3D, model: PackedScene, at: Vector3, yaw: float, paint: Col
 		car.scale = Vector3(.88,.98,.96)
 	# Only these two cars are inside the walkable lot. Place the collider in
 	# unscaled parent space so the garage car's aspect ratio cannot distort it.
-	if indoor or (model == AUDI and absf(at.x) < 12.):
+	if indoor or (model == AUDI and absf(at.x) < 12. and at.z < 20.):
 		var body := StaticBody3D.new()
 		body.name = "GarageSedan" if indoor else "DrivewayCar"
 		body.position = at
@@ -128,6 +134,31 @@ func _park(root: Node3D, model: PackedScene, at: Vector3, yaw: float, paint: Col
 		body.add_child(hit)
 		root.add_child(body)
 	root.add_child(car)
+
+
+# White Ontario plate with blue characters, crown and both small lines.
+func _ontario(car: Node3D, at: Vector3, number: String) -> void:
+	var b := MeshBuilder.new()
+	b.collide = false
+	var enamel := Mats.solid(Color("dcdcd8"),.36,.05)
+	var ink := Mats.solid(Color("1a3a78"),.42)
+	var frame := Mats.solid(Color("1b1c1e"),.5,.2)
+	var face := Basis(Vector3.UP,-PI*.5)
+	b.xf = Transform3D(face,at)
+	b.bbox(frame,Vector3(0,0,-.006),Vector3(.328,.172,.012),Basis.IDENTITY,Color.WHITE,.005)
+	b.bbox(enamel,Vector3.ZERO,Vector3(.304,.150,.007),Basis.IDENTITY,Color.WHITE,.003)
+	for spec in [[number,.0,.066,.262],["ONTARIO",.056,.015,.10],["YOURS TO DISCOVER",-.059,.011,.15]]:
+		var glyphs := TextMesh.new()
+		glyphs.text = spec[0]
+		glyphs.font_size = 64
+		glyphs.pixel_size = .001
+		glyphs.depth = .0012
+		var box := glyphs.get_aabb()
+		var fit := Vector3(spec[3]/box.size.x,spec[2]/box.size.y,1.)
+		b.append_arrays(ink,glyphs.get_mesh_arrays(),Transform3D(Basis.IDENTITY.scaled(fit),Vector3(0,spec[1],.0042)-box.get_center()*fit))
+	for i in 3: b.box(ink,Vector3((i-1)*.008,.0005,.0042),Vector3(.005,.016-.004*absf(i-1),.001))
+	for x: float in [-.105,.105]: b.cylinder(frame,Vector3(x,.058,.0035),.004,.002,8,Basis(Vector3.RIGHT,PI*.5))
+	b.commit(car,"OntarioPlate",false).layers = 2
 
 
 func _county(car: Node3D, part: MeshInstance3D) -> void:
@@ -153,6 +184,9 @@ func _county(car: Node3D, part: MeshInstance3D) -> void:
 	shell.set_shader_parameter("normal_map", Mats.tex(src+str(id+2)+".png"))
 	shell.set_shader_parameter("arm_map", Mats.tex(src+str(id+1)+".png"))
 	shell.set_shader_parameter("dust_map", DUST)
+	if id == 0:
+		shell.set_shader_parameter("livery", true)
+		shell.set_shader_parameter("livery_map", Mats.tex("res://assets/district_cars/street_livery.png"))
 	shell.set_shader_parameter("optics", id == 9)
 	shell.set_shader_parameter("flash_bar", id == 18)
 	part.material_override = shell

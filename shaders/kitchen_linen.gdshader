@@ -10,7 +10,7 @@ varying vec2 textile;
 varying float layer;
 
 void vertex() {
-	vec3 position_m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 position_m = VERTEX;    // the model is authored in place, then turned
 	textile = hanging ? position_m.xy + vec2(5.689, -0.880) : position_m.xz + vec2(4.30, -1.30);
 	layer = position_m.y;
 }
@@ -83,7 +83,7 @@ void fragment() {
 	}
 	ALBEDO = yarn * dye * (1.0 - checks * 0.174) * shade*.82;
 	vec3 relief = hanging ? vec3(fiber, 0.0) : vec3(fiber.x, 0.0, -fiber.y);
-	vec3 detail = (VIEW_MATRIX * vec4(relief, 0.0)).xyz;
+	vec3 detail = (VIEW_MATRIX * MODEL_MATRIX * vec4(relief, 0.0)).xyz;
 	NORMAL = normalize(NORMAL + detail * 0.69);
 	AO = maps.r;
 	ROUGHNESS = clamp(maps.g * 1.05, 0.68, 0.98);

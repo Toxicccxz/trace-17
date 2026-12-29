@@ -18,14 +18,9 @@ var zinc := Mats.solid(Color("afa998"),.41,.43)
 var tile := Mats.pbr("floor_tiles_08",2.9,Color(.79,.80,.83),{"rough":.76,"normal":.63})
 
 
-static func masonry() -> Material:
-	var path := "res://assets/facade/surfaces/"
-	return Mats.shader_mat("res://shaders/helen_brick.gdshader",{
-		"diffuse_map":Mats.tex(path+"brick_wall_006_diff_2k.jpg"),
-		"normal_map":Mats.tex(path+"brick_wall_006_nor_gl_2k.jpg"),
-		"arm":Mats.tex(path+"brick_wall_006_arm_2k.jpg"),
-		"stains":Mats.tex(path+"rough_concrete_diff_2k.jpg")
-	})
+static func masonry(loose := false) -> Material:
+	# Brown and tan blend of the press photographs.
+	return preload("res://scripts/world/street_houses.gd").brick(["937a60","72573f","857462","50402f","908a7c"],loose)
 
 
 func build(root:Node3D, kit:HouseKit) -> void:
@@ -47,7 +42,7 @@ func _shell() -> void:
 	b.collide=true
 	var rooms := Mats.pbr("beige_wall_001",2.2,Color("c3bcae"))
 	var panels := {"pz":k.brick,"nz":rooms,"*":mortar}
-	var oblique := [Vector3(1.16,0,-1.96),Vector3(.16,0,-3.05),Vector3(-2.48,0,-3.05),Vector3(-3.48,0,-1.96)]
+	var oblique := [Vector3(1.16,0,-1.96),Vector3(.16,0,-3.05),Vector3(-2.48,0,-3.05),Vector3(-3.31,0,-1.96)]
 	for i in [0,2]:
 		var v:Vector3=oblique[i+1]-oblique[i]
 		var dir:=v.normalized()
@@ -80,7 +75,7 @@ func _shell() -> void:
 	b.box(panels,c+U*2.884,Vector3(2.69,.55,.18),Basis(U,PI))
 	b.box(mortar,c+U*.25,Vector3(2.1,.5,.18))
 	# Continuous floor under both tracks and through the full arch.
-	var polygon:=[Vector3(-3.36,.5,-1.8),Vector3(.995,.5,-1.8),Vector3(.128,.5,-2.985),Vector3(-2.38,.5,-2.985)]
+	var polygon:=[Vector3(-3.19,.5,-1.8),Vector3(.995,.5,-1.8),Vector3(.128,.5,-2.985),Vector3(-2.38,.5,-2.985)]
 	b.poly(tile,polygon,U)
 	for j in 4: polygon[j].y=2.99
 	b.poly(rooms,polygon,-U)
@@ -101,7 +96,9 @@ func _shell() -> void:
 	b.box(enamel,Vector3(-.69,2.849,-1.835),Vector3(3.125,.071,.046))
 	_lintel(Vector3(CENTRE,2.745,-3.053),Basis.IDENTITY,2.088)
 	_lintel(Vector3(4.7,2.806,-2.015),Basis.IDENTITY,1.99)
-	_lintel(Vector3(-4.,2.806,-2.015),Basis.IDENTITY,1.39)
+	# The kitchen sink sits under a small window on the lane.
+	_lintel(Vector3(-3.415,2.766,.20),Basis(U,-PI*.5),1.39)
+	b.bbox(coping,Vector3(-3.447,1.528,.20),Vector3(.175,.071,1.40),Basis(N,-.076),Color.WHITE,.006)
 	# Vertical blinds pulled across the fixed panel, with a few twisted slats.
 	var lath:=Mats.pbr("cotton_jersey",.43,Color("e1dbca"),{"rough":1.3,"normal":.24})
 	for i in 14:
@@ -110,7 +107,7 @@ func _shell() -> void:
 	b.bbox(enamel,Vector3(CENTRE,2.574,-2.78),Vector3(1.935,.076,.096),Basis.IDENTITY,Color.WHITE,.005)
 	b.cylinder(dark,Vector3(-.219,1.483,-2.735),.0025,1.084,6)
 	# Deep skirt spanning the exposed foundation at the wing window.
-	for section in [Vector2(-6.97,-3.38),Vector2(1.07,6.97)]:
+	for section in [Vector2(1.07,6.97)]:
 		b.box(k.brick,Vector3((section.x+section.y)*.5,.255,-2.012),Vector3(section.y-section.x,.488,.034))
 	b.bbox(coping,Vector3(4.7,1.278,-2.047),Vector3(1.996,.071,.175),Basis(X,.076),Color.WHITE,.006)
 
@@ -128,7 +125,7 @@ func _lintel(p:Vector3,basis:Basis,w:float)->void:
 
 func _roof() -> void:
 	b.collide=false
-	var brim:=[Vector3(-3.98,3.136,-1.98),Vector3(-2.63,3.136,-3.452),Vector3(.319,3.136,-3.452),Vector3(1.287,3.136,-2.47),Vector3(7.23,3.136,-2.47),Vector3(7.23,3.136,-1.98)]
+	var brim:=[Vector3(-3.76,3.136,-1.98),Vector3(-2.63,3.136,-3.452),Vector3(.319,3.136,-3.452),Vector3(1.287,3.136,-2.47),Vector3(7.23,3.136,-2.47),Vector3(7.23,3.136,-1.98)]
 	var ridge:=Vector3(-1.16,3.737,-1.982)
 	var corner:=Vector3(1.287,3.412,-1.982)
 	var tint:=Color("898887")
@@ -212,10 +209,11 @@ func _steps(root:Node3D) -> void:
 func _pavers() -> void:
 	# Modular interlock, mixed widths with a continuous border. Each stone
 	# has a small chamfer while the collision floor stays flat.
-	const EDGE:=6.72
 	const COURSE:=.128
 	const ROWS:=52
-	const COLS:=105
+	const COLS:=92
+	const EAST:=6.72
+	const WEST:=EAST-COLS*COURSE
 	const DEPTH:=ROWS*COURSE
 	var joint:=FIELD.surface("rough_concrete",1.05,Color("645948"))
 	var stone:=FIELD.surface("rough_concrete",1.64,Color("c4c1ba"))
@@ -224,7 +222,7 @@ func _pavers() -> void:
 	stone.roughness=.87
 	stone.normal_scale=.61
 	var colors:=[Color("ebdcc4"),Color("c5b79f"),Color("b6afa0"),Color("e4d4bf"),Color("f5ede3"),Color("c9b399"),Color("ac9c89")]
-	b.box(joint,Vector3(0,.023,-1.984-DEPTH*.5),Vector3(2*EDGE,.083,DEPTH))
+	b.box(joint,Vector3((WEST+EAST)*.5,.023,-1.984-DEPTH*.5),Vector3(EAST-WEST,.083,DEPTH))
 	var taken:={}
 	for row in ROWS:
 		for col in COLS:
@@ -239,7 +237,7 @@ func _pavers() -> void:
 				if wide>1: taken[key+COLS+1]=true
 			var tint:Color=colors[rng.randi()%colors.size()].lerp(Color("c9c5be"),.57)
 			if row<4 or border: tint=tint.darkened(rng.randf_range(.04,.22))
-			var mid:=Vector3(-EDGE+COURSE*(col+wide*.5),.072+rng.randf_range(-.001,.001),-1.984-COURSE*(row+deep*.5))
+			var mid:=Vector3(WEST+COURSE*(col+wide*.5),.072+rng.randf_range(-.001,.001),-1.984-COURSE*(row+deep*.5))
 			var hx:=COURSE*.5*wide-.0043
 			var hz:=COURSE*.5*deep-.0043
 			var a:=[X*hx+N*hz,X*hx-N*hz,-X*hx-N*hz,-X*hx+N*hz]
@@ -250,7 +248,7 @@ func _pavers() -> void:
 				var n:=(p+q).normalized()
 				b.quad(stone,mid+p,mid+q,mid+q+q.sign()*.003-U*.008,mid+p+p.sign()*.003-U*.008,n+U,tint)
 	b.collide=true
-	b.quad(joint,Vector3(-EDGE,.07,-1.99),Vector3(EDGE,.07,-1.99),Vector3(EDGE,.07,-8.64),Vector3(-EDGE,.07,-8.64),U)
+	b.quad(joint,Vector3(WEST,.07,-1.99),Vector3(EAST,.07,-1.99),Vector3(EAST,.07,-8.64),Vector3(WEST,.07,-8.64),U)
 	b.collide=false
 
 func _lantern(bay:Node3D) -> void:
@@ -297,11 +295,11 @@ func _lighting(bay:Node3D) -> void:
 	_lamp(bay,Vector3(.005,2.255,-3.407),Color("ffd6a0"),1.285,7.85,.117,true)
 	_lamp(bay,Vector3(-.679,2.482,-2.291),Color("ffe6c6"),.176,3.65,.31,true)
 	_lamp(bay,Vector3(4.53,1.89,-2.28),Color("ffe8be"),.297,3.81,.351,true)
-	_lamp(bay,Vector3(-5.782,1.822,-5.102),Color("a8c4ef"),.426,5.5,.51,true)
+	_lamp(bay,Vector3(-3.1,1.822,-5.102),Color("a8c4ef"),.426,5.5,.51,true)
 	# Diffuse spill from the yard and adjacent windows, kept out of glass highlights.
 	_lamp(bay,Vector3(-1.8,1.31,-6.234),Color("c9d8f5"),.591,7.2,.44,true)
 	_lamp(bay,Vector3(4.1,1.27,-5.502),Color("ffebcf"),.639,4.8,.37,true)
-	_lamp(bay,Vector3(-7.833,2.96,15.856),Color("ffdfbf"),.645,7.52,.373,true)
-	_lamp(bay,Vector3(-7.86,3.14,9.042),Color("92aedb"),.207,6.22,.389,true)
-	_lamp(bay,Vector3(-7.88,2.43,3.03),Color("c5d1ee"),.212,5.83,.42,true)
-	_lamp(bay,Vector3(-7.721,2.57,-1.45),Color("b8cbec"),.193,4.61,.46,true)
+	_lamp(bay,Vector3(-4.233,2.96,15.856),Color("ffdfbf"),.645,7.52,.373,true)
+	_lamp(bay,Vector3(-4.26,3.14,9.042),Color("92aedb"),.207,6.22,.389,true)
+	_lamp(bay,Vector3(-4.28,2.43,3.03),Color("c5d1ee"),.212,5.83,.42,true)
+	_lamp(bay,Vector3(-4.121,2.57,-1.45),Color("b8cbec"),.193,4.61,.46,true)

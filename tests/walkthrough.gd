@@ -73,7 +73,7 @@ func _stride(axis:int, goal:float) -> void:
 
 func _floors() -> void:
 	await _stride(2,12.98)
-	await _stride(0,1.66)
+	await _stride(0,2.15)
 	await _stride(2,6.82)
 	_expect(p.is_on_floor() and absf(p.position.y+2.2)<.05,"reached basement")
 	_footing(&"wood")
@@ -81,23 +81,51 @@ func _floors() -> void:
 	await _stride(2,2.64)
 	_expect(p.position.z<2.87,"reached theatre seating")
 	await _stride(2,6.82)
-	await _stride(0,1.66)
+	await _stride(0,2.15)
 	await _stride(2,13.08)
 	_expect(absf(p.position.y-.5)<.05,"returned from basement")
-	await _stride(0,3.04)
+	await _stride(0,4.24)
 	await _stride(2,8.91)
-	await _stride(0,1.74)
+	await _stride(0,3.30)
+	await _stride(2,5.43)
+	await _stride(0,1.76)
 	await _check_garage()
-	await _stride(0,1.68)
-	await _stride(2,13.17)
+	await _stride(2,5.43)
+	await _stride(0,3.30)
+	await _stride(2,8.91)
+	await _stride(0,4.24)
+	await _stride(2,10.17)
+	await _turn_stair(true)
 	_expect(p.is_on_floor() and absf(p.position.y-3.2)<.05,"reached upstairs")
-	await _stride(0,3.15)
-	await _stride(2,8.82)
+	await _stride(2,13.17)
+	await _stride(0,4.45)
+	await _stride(2,9.10)
 	await _upper_rooms()
 	await _stride(2,13.17)
-	await _stride(0,1.68)
-	await _stride(2,8.91)
+	await _stride(0,2.80)
+	await _turn_stair(false)
+	await _stride(0,4.24)
 	_expect(absf(p.position.y-.5)<.05,"returned from upstairs")
+
+
+# Follow the middle of the curved flight, steering like a player would.
+func _turn_stair(up:bool) -> void:
+	const Stair := preload("res://scripts/world/helen_stair.gd")
+	var angles := []
+	for i in 14: angles.append(lerpf(-9.,Stair.TURN+7.,i/13.))
+	if not up: angles.reverse()
+	for a: float in angles:
+		var goal := Stair.at(1.62,a)
+		var until := Time.get_ticks_msec()+4000
+		while Time.get_ticks_msec()<until:
+			var d := Vector2(goal.x-p.position.x,goal.z-p.position.z)
+			if d.length()<.13: break
+			p.set_look(rad_to_deg(atan2(-d.x,-d.y)),-10.)
+			Input.action_press("move_forward")
+			await get_tree().physics_frame
+		_expect(Vector2(goal.x-p.position.x,goal.z-p.position.z).length()<.2,"curved stair at %.0f degrees" % a)
+	Input.action_release("move_forward")
+	await get_tree().create_timer(.19).timeout
 
 
 func _switch(id:String,initial:bool) -> void:
@@ -117,7 +145,7 @@ func _switch(id:String,initial:bool) -> void:
 
 
 func _upper_rooms() -> void:
-	await _stride(0,1.27)
+	await _stride(0,2.10)
 	await _stride(2,7.43)
 	await _switch("LandingSwitch",false)
 	await _stride(2,6.12)
@@ -129,7 +157,7 @@ func _upper_rooms() -> void:
 	_footing(&"carpet")
 	await _switch("BackSwitch",false)
 	await _stride(2,6.57)
-	await _stride(0,-.22)
+	await _stride(0,-.16)
 	await _stride(2,2.30)
 	_expect(p.position.y>3.14,"entered primary bedroom")
 	_footing(&"wood")
@@ -140,23 +168,24 @@ func _upper_rooms() -> void:
 	_footing(&"carpet")
 	await _switch("FrontSwitch",true)
 	await _stride(2,7.42)
-	await _stride(0,-1.62)
+	await _stride(0,-1.58)
 	await _stride(2,9.57)
-	await _stride(0,-3.48)
+	await _stride(0,-1.80)
 	await _switch("StudySwitch",false)
 	await _stride(2,11.45)
-	_expect(p.position.y>3.14 and p.position.x< -3.12,"entered street-facing office")
+	_expect(p.position.y>3.14 and p.position.z>11.2 and p.position.x< -1.2,"entered street-facing office")
 	await _stride(2,9.57)
-	await _stride(0,-1.62)
+	await _stride(0,-1.58)
 	await _stride(2,7.42)
-	await _stride(0,1.38)
-	await _stride(2,8.82)
-	await _stride(0,3.15)
+	await _stride(0,2.10)
+	await _stride(2,9.10)
+	await _stride(0,4.45)
 
 
 func _sight_line() -> void:
 	var seat := world.get_node("Settee") as StaticBody3D
-	var door := world.hero.doors.front as Door
+	# The curved flight hides the left leaf. The right one stays in view.
+	var door := world.hero.doors.secondary as Door
 	var start := seat.global_position + Vector3(-.42,1.16,.015)
 	var end := door.to_global(Vector3(.58,1.23,0))
 	var ray := PhysicsRayQueryParameters3D.create(start,end+(end-start).normalized()*.14)
@@ -240,7 +269,10 @@ func _interrupt_door(d: Door, start: Vector3, block: Vector3) -> void:
 
 
 func _check_garage() -> void:
+	# From the middle hall through the sitting corner to the passage door.
 	var door := world.hero.doors.garage as Door
+	await _stride(2,4.72)
+	await _stride(0,-.36)
 	p.set_look(90.,-20.)
 	await get_tree().create_timer(.19).timeout
 	_expect(p._target == door,"garage door ray")
@@ -248,13 +280,13 @@ func _check_garage() -> void:
 	_key(KEY_E)
 	await get_tree().create_timer(1.27).timeout
 	_expect(door.is_open,"garage door opens")
-	await _stride(0,-1.25)
-	_expect(p.position.x<.45 and p.is_on_floor(),"entered garage corridor")
+	await _stride(0,-2.60)
+	_expect(p.position.x< -1.2 and p.is_on_floor(),"entered garage corridor")
 	_footing(&"tile")
-	await _stride(0,-.47)
-	await _stride(2,10.81)
+	await _stride(0,-2.084)
+	await _stride(2,6.625)
 	_expect(absf(p.position.y-.08)<.05,"descended three oak steps")
-	await _stride(0,-1.06)
+	await _stride(0,-2.674)
 	var motor:=world.hero.doors.motor as Door
 	p.set_look(180.,-19.)
 	await get_tree().create_timer(.35).timeout
@@ -263,19 +295,20 @@ func _check_garage() -> void:
 		_key(KEY_E)
 		await get_tree().create_timer(1.36).timeout
 		_expect(motor.is_open,"garage inner door opens")
-		await _stride(2,13.32)
+		await _stride(2,8.44)
 		_footing(&"concrete")
-		await _stride(2,10.81)
+		await _stride(2,6.625)
 		await _aim_door(motor,Vector3(.72,1.,0))
 		_expect(not motor.is_open,"garage door closes after return")
-	await _stride(0,-.47)
-	await _stride(2,8.91)
+	await _stride(0,-2.084)
+	await _stride(2,4.72)
 	_expect(absf(p.position.y-.5)<.04,"climbed back to upper tile")
-	await _stride(0,1.84)
+	await _stride(0,-.36)
 	p.set_look(90.,-17.)
 	await get_tree().create_timer(.22).timeout
 	if p._target == door: _key(KEY_E)
 	await get_tree().create_timer(1.1).timeout
+	await _stride(0,1.76)
 
 
 func _aim_door(door:Door,at:Vector3) -> void:
@@ -289,12 +322,15 @@ func _aim_door(door:Door,at:Vector3) -> void:
 
 
 func _grounds() -> void:
-	_place(Vector3(-7.83,.15,15.94),0.,-12.)
+	_place(Vector3(-4.23,.15,15.94),0.,-12.)
 	await get_tree().create_timer(.66).timeout
 	await _stride(2,8.2)
 	_footing(&"concrete")
 	await _stride(2,-.47)
-	await _stride(2,-6.465)
+	# Between the bags and the bins, then round the toe of the fan steps.
+	await _stride(2,-4.42)
+	await _stride(0,-2.25)
+	await _stride(2,-5.40)
 	await _stride(0,-1.632)
 	_footing(&"concrete")
 	await _stride(2,-4.85)
@@ -365,13 +401,13 @@ func _run() -> void:
 	_check_district()
 	await _clearances()
 	if Game.opts.has("clearance_only"):
-		await _interrupt_door(world.hero.doors.front,Vector3(1.93,.5,15.2),Vector3(2.06,.5,13.69))
+		await _interrupt_door(world.hero.doors.front,Vector3(2.93,.5,15.2),Vector3(3.06,.5,13.69))
 		await _interrupt_door(world.hero.doors.back,Vector3(-1.63,.5,-1.708),Vector3(-1.63,.52,-2.948))
 		print("RESULT / failures = ",failures)
 		Game.finish(0 if failures == 0 else 1)
 		return
 	if Game.opts.has("grounds_only"):
-		_place(Vector3(1.74,.51,8.92),90.,-15.)
+		_place(Vector3(1.76,.51,5.43),90.,-15.)
 		await get_tree().create_timer(.74).timeout
 		await _check_garage()
 		await _grounds()
@@ -379,19 +415,93 @@ func _run() -> void:
 		Game.finish(0 if failures == 0 else 1)
 		return
 	if Game.opts.has("upper_only"):
-		_place(Vector3(3.15,3.23,8.82),0.,-10.)
+		_place(Vector3(4.05,3.23,9.10),0.,-10.)
 		await get_tree().create_timer(.75).timeout
 		await _upper_rooms()
 		print("RESULT / failures = ",failures)
 		Game.finish(0 if failures == 0 else 1)
 		return
+	if Game.opts.has("stairs_only"):
+		# The curved flight on its own, up and down, plus both guards.
+		_place(Vector3(4.24,.51,10.17),90.,-10.)
+		await get_tree().create_timer(.6).timeout
+		await _turn_stair(true)
+		_expect(p.is_on_floor() and absf(p.position.y-3.2)<.05,"reached upstairs")
+		await _turn_stair(false)
+		await _stride(0,4.24)
+		_expect(absf(p.position.y-.5)<.05,"returned from upstairs")
+		print("RESULT / failures = ",failures)
+		Game.finish(0 if failures == 0 else 1)
+		return
 	if Game.opts.has("storeys_only"):
-		_place(Vector3(1.93,.51,12.87),0.,-10.)
+		_place(Vector3(2.93,.51,12.87),0.,-10.)
 		await get_tree().create_timer(.75).timeout
 		await _floors()
 		print("RESULT / failures = ",failures)
 		Game.finish(0 if failures == 0 else 1)
 		return
+	if Game.opts.has("living_only"):
+		# Skip the arrival and the storeys. Start at the foot of the stairs.
+		_place(Vector3(4.24,.51,10.17),0.,-10.)
+		await get_tree().create_timer(.75).timeout
+	else:
+		await _arrive()
+		await _floors()
+	# The foot of the curved flight stands in line with the arch. Walk round it.
+	await _stride(2,8.91)
+	await _stride(0,3.30)
+	p.set_look(0,-7)
+	await _walk_to(6.36)
+	_footing(&"wood")
+	p.set_look(-83,-16)
+	await _shot("08-living",1.2)
+	await get_tree().physics_frame
+	_sight_line()
+	p.hud.view.showing = true
+	await _shot("10-television",0.7)
+	_expect(not p._target,"free camera in television room")
+	_key(KEY_E)
+	await _shot("11-note",0.7)
+	_expect(p.hud.view.photos.size()==1,"in-game capture")
+	_key(KEY_TAB)
+	await _shot("12-album",0.25)
+	_expect(p.in_album and p.hud.view.reviewing,"album open")
+	_key(KEY_TAB)
+	_expect(not p.in_album,"album closes")
+	_key(KEY_F)
+	_expect(p.flashlight.visible,"flashlight on")
+	_key(KEY_F)
+	_key(KEY_F2)
+	_expect(world._performance and get_viewport().scaling_3d_scale < 0.8, "performance mode")
+	await get_tree().create_timer(0.5).timeout
+	_key(KEY_F2)
+	_expect(not world._performance and get_viewport().scaling_3d_scale == 1.0, "native mode")
+	p.hud.view.showing = false
+	_place(Vector3(.58,0.51,4.62),52,-47)
+	Input.action_press("crouch")
+	await _shot("13-floor",1.4)
+	_expect(p.head.position.y < 1.08,"crouch")
+	Input.action_release("crouch")
+	_place(Vector3(.56,0.51,2.62),32,-13)
+	await _shot("14-kitchen",1.35)
+	_place(Vector3(2.92,0.51,0.65),-62,-15)
+	await _shot("15-bedroom",1.3)
+	_footing(&"wood")
+	_place(Vector3(.56,0.51,2.20),20,-13)
+	_footing(&"tile")
+	_expect(p.hud.view.photos.get(1,[""])[0] == "电视间","photograph has period context")
+	for i in 12:
+		p.hud.record_room(p.global_position)
+		await RenderingServer.frame_post_draw
+		await get_tree().process_frame
+	_expect(p.hud.view.photos.size()==12 and p.hud.view.photos[1][0]=="餐厨区","12-photo rolling album")
+	await _grounds()
+	print("RESULT / failures = ",failures)
+	Game.finish(0 if failures == 0 else 1)
+
+
+# Lawn, front door and foyer, up to the closed door behind the visitor.
+func _arrive() -> void:
 	_expect(p.hud.view.total==12 and p.hud.view.photos.is_empty(),"empty 12-photo album")
 	_expect(not world.hero.doors.back.is_open,"intact back door")
 	await _shot("04-yard",1.25)
@@ -424,53 +534,3 @@ func _run() -> void:
 	_key(KEY_E)
 	await get_tree().create_timer(1.15).timeout
 	_expect(not door.is_open,"close door from inside")
-	await _floors()
-	await _stride(0,3.17)
-	p.set_look(0,-7)
-	await _walk_to(6.36)
-	_footing(&"wood")
-	p.set_look(-83,-16)
-	await _shot("08-living",1.2)
-	await get_tree().physics_frame
-	_sight_line()
-	p.hud.view.showing = true
-	await _shot("10-television",0.7)
-	_expect(not p._target,"free camera in television room")
-	_key(KEY_E)
-	await _shot("11-note",0.7)
-	_expect(p.hud.view.photos.size()==1,"in-game capture")
-	_key(KEY_TAB)
-	await _shot("12-album",0.25)
-	_expect(p.in_album and p.hud.view.reviewing,"album open")
-	_key(KEY_TAB)
-	_expect(not p.in_album,"album closes")
-	_key(KEY_F)
-	_expect(p.flashlight.visible,"flashlight on")
-	_key(KEY_F)
-	_key(KEY_F2)
-	_expect(world._performance and get_viewport().scaling_3d_scale < 0.8, "performance mode")
-	await get_tree().create_timer(0.5).timeout
-	_key(KEY_F2)
-	_expect(not world._performance and get_viewport().scaling_3d_scale == 1.0, "native mode")
-	p.hud.view.showing = false
-	_place(Vector3(-2.10,0.51,3.58),52,-47)
-	Input.action_press("crouch")
-	await _shot("13-floor",1.4)
-	_expect(p.head.position.y < 1.08,"crouch")
-	Input.action_release("crouch")
-	_place(Vector3(-2.8,0.51,3.03),20,-13)
-	await _shot("14-kitchen",1.35)
-	_place(Vector3(2.92,0.51,0.65),-62,-15)
-	await _shot("15-bedroom",1.3)
-	_footing(&"wood")
-	_place(Vector3(-2.8,0.51,1.5),20,-13)
-	_footing(&"tile")
-	_expect(p.hud.view.photos.get(1,[""])[0] == "电视间","photograph has period context")
-	for i in 12:
-		p.hud.record_room(p.global_position)
-		await RenderingServer.frame_post_draw
-		await get_tree().process_frame
-	_expect(p.hud.view.photos.size()==12 and p.hud.view.photos[1][0]=="餐厨区","12-photo rolling album")
-	await _grounds()
-	print("RESULT / failures = ",failures)
-	Game.finish(0 if failures == 0 else 1)

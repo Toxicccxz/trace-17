@@ -19,71 +19,26 @@ var rib := Mats.solid(Color("345a83"),.54,.03)
 var slab := Mats.pbr("asphalt_04",1.18,Color(1.31,1.27,1.26),{"normal":.52,"rough":.81,"vcol":true})
 var soil := Mats.pbr("asphalt_02",.83,Color("b3ab9e"),{"normal":1.12,"rough":.91})
 var render := Exterior.surface("rough_concrete",1.35,Color("c0bcb2"))
-var clay := Exterior.surface("brick_wall_006",2.34,Color("a4b6c0"))
 
 
 func build(root:Node3D,kit:HouseKit) -> void:
 	rng.seed = 81110
 	var lane := Node3D.new()
 	lane.name = "WestPassage"
+	# The numbers below were surveyed against a wall at x = -7.
+	lane.position.x = preload("res://scripts/world/helen_plan.gd").SKIN+7.
 	root.add_child(lane)
-	_adjacent(kit)
+	_gate()
 	_rainwater(kit)
 	_path()
 	_crate()
 	_services()
+	_side_door()
 	b.commit(lane,"SideYard")
 
 
-
-func _adjacent(kit:HouseKit) -> void:
-	# Fill the old setback with the end bay of the neighbouring house.
-	# The masonry itself is the collider. Only the end elevation has windows.
-	var corner := Vector3(WEST,0,14.27)
-	var center := Vector3(-10.63,0,6.30)
-	b.collide = true
-	b.box(render,center + Y*.095,Vector3(3.94,.27,15.94))
-	b.box(clay,center + Y*3.046,Vector3(3.94,5.632,15.94))
-	b.collide = false
-	var state := kit.rng.state
-	var initial_seed := kit.rng.seed
-	kit.rng.seed = 1704
-	for front in [true,false]:
-		var n := Z if front else -Z
-		# Keep rear glazing clear of the existing lot fence.
-		var c := center + n*7.97 - X*(0. if front else .58)
-		for y: float in [1.83,4.62]:
-			var mid := c + y*Y
-			kit.window_fake(mid,X if front else -X,n,1.59,1.39,false,Color.TRANSPARENT)
-			b.bbox(render,mid-Y*.788+n*.066,Vector3(1.96,.108,.197),Basis.IDENTITY,Color.WHITE,.008)
-			b.box(pearl,mid+n*.053,Vector3(.062,1.39,.035))
-			b.box(pearl,mid+n*.052,Vector3(1.59,.038,.032))
-			for i in 17:
-				b.box(clay,mid+Y*.921+n*.009+X*(i-8)*.115,Vector3(.221,.111,.063),Basis(Z,PI/2))
-	kit.rng.seed = initial_seed
-	kit.rng.state = state
-	# A shallow side hip terminates the old street roof.
-	var a := Vector3(-8.301,5.916,14.67)
-	var d := Vector3(a.x,a.y,-2.07)
-	var r := Vector3(-12.58,7.82,11.55)
-	var s := Vector3(-12.58,7.82,1.05)
-	b.quad(kit.roof,a,r,s,d,Y,Color("877f76"))
-	b.tri(kit.roof,a,a-X*4.279,r,Y,Color("877f76"))
-	b.tri(kit.roof,d,d-X*4.279,s,Y,Color("877f76"))
-	b.quad(clay,a-X*4.279,r,s,d-X*4.279,-X)
-	b.beam(zinc,r,s,.105,.08)
-	b.beam(zinc,a,r,.096,.063)
-	b.beam(zinc,d,s,.096,.063)
-	b.box(kit.soffit,center+Y*5.849,Vector3(4.66,.121,16.74))
-	b.beam(kit.trim,a-Y*.08,d-Y*.08,.061,.179)
-	for e: Vector3 in [a,d]:
-		b.beam(kit.trim,e-Y*.08,e-X*4.28-Y*.08,.065,.18)
-	b.beam(pearl,a+X*.076-Y*.063,d+X*.076-Y*.063,.132,.113)
-	b.beam(zinc,a+X*.126-Y*.015,d+X*.126-Y*.015,.039,.023)
-	for i in 23:
-		b.box(pearl,a + Vector3(.084,-.069,-.52-i*.722),Vector3(.147,.137,.034))
-	# Front brick soldier band and pale drip sill over the end pier.
-	b.bbox(render,corner+Vector3(-.242,2.245,.035),Vector3(.512,.073,.123),Basis.IDENTITY,Color.WHITE,.006)
+# The wall of 236 and its collider belong to the district (street_houses.gd).
+func _gate() -> void:
 	# Open gate on the far side of the path. Preserve a clear view into the yard.
 	var timber := Mats.pbr("weathered_plank_siding",1.37,Color("827260"),{"vcol":true})
 	b.collide = true
@@ -227,6 +182,36 @@ func _services() -> void:
 	b.box(dark,vent-X*.026,Vector3(.009,.178,.205))
 	for i in 4:
 		b.box(pearl,vent+Vector3(-.039,.069-.045*i,0),Vector3(.008,.057,.208),Basis(Z,-.44))
+
+
+## Side entrance into the tiled passage behind the garage. Whether the right
+## hand door in the court photograph led outside is not known.
+func _side_door() -> void:
+	const Mudroom := preload("res://scripts/world/helen_mudroom.gd")
+	var white := Mats.solid(Color("ddd8cc"),.52)
+	var alloy := Mats.solid(Color("9b9a94"),.42,.6)
+	var at := Vector3(-7.,0,preload("res://scripts/world/helen_plan.gd").SIDE_DOOR)
+	b.collide = true
+	b.box(render,at+Vector3(-.17,.105,0),Vector3(.36,.09,1.06))
+	b.collide = false
+	b.bbox(render,at+Vector3(-.17,.152,0),Vector3(.38,.018,1.08),Basis.IDENTITY,Color.WHITE,.004)
+	for s: float in [-1.,1.]:
+		b.bbox(white,at+Vector3(.035,1.18,s*.428),Vector3(.13,2.04,.045),Basis.IDENTITY,Color.WHITE,.003)
+		b.bbox(white,at+Vector3(-.012,1.19,s*.472),Vector3(.032,2.10,.058),Basis.IDENTITY,Color.WHITE,.004)
+	b.bbox(white,at+Vector3(.035,2.183,0),Vector3(.13,.034,.90),Basis.IDENTITY,Color.WHITE,.003)
+	b.bbox(white,at+Vector3(-.012,2.232,0),Vector3(.034,.064,1.002),Basis.IDENTITY,Color.WHITE,.004)
+	b.bbox(alloy,at+Vector3(.03,.168,0),Vector3(.16,.016,.82),Basis.IDENTITY,Color.WHITE,.003)
+	b.box(dark,at+Vector3(.095,1.17,0),Vector3(.006,2.02,.86))
+	b.xf = Transform3D(Basis(Y,-PI*.5).scaled(Vector3(1.,1.965/2.059,1.)),at+Vector3(.056,.178,-.402))
+	Mudroom._panel_door(b,.804,true)
+	b.xf = Transform3D.IDENTITY
+	# Courses on end over the head, a bulkhead lamp and a dryer hood.
+	for i in 13:
+		b.bbox(preload("res://scripts/world/helen_bay.gd").masonry(true),at+Vector3(-.012,2.378,(i-6)*.0785),Vector3(.034,.222,.069),Basis(X,rng.randf_range(-.008,.008)),Color(rng.randf(),1,1),.003)
+	var opal := Mats.solid(Color("d8d2c2"),.30,0.,{"clearcoat":.3})
+	b.cylinder(umber,at+Vector3(-.002,1.98,-.72),.066,.030,24,Basis(Z,PI*.5))
+	b.cylinder(opal,at+Vector3(-.030,1.98,-.72),.056,.075,24,Basis(Z,PI*.5),Color.WHITE,true,true,.040)
+	for k in 3: b.beam(umber,at+Vector3(-.11,1.98+.030*(k-1),-.765),at+Vector3(-.11,1.98+.030*(k-1),-.675),.005,.005)
 
 
 # Build instance buffers in the live renderer. The headless baker drops

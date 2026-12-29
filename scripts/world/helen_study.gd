@@ -35,7 +35,12 @@ func build(home: Node3D) -> void:
 	_printer()
 	_stationery()
 	_calendar()
-	b.commit(home,"StudyStorage")
+	# Everything above is measured from BASE. Stand the unit on the west wall.
+	var stand := Node3D.new()
+	stand.name = "StudyWall"
+	stand.transform = Transform3D(Basis(Y,PI*.5),Vector3(-3.17,BASE.y,9.55))*Transform3D(Basis.IDENTITY,-BASE)
+	home.add_child(stand)
+	b.commit(stand,"StudyStorage")
 
 
 func _joinery() -> void:

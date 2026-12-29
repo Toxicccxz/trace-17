@@ -5,9 +5,14 @@ const F := 3.20
 const TOP := 5.80
 const T := .12
 const CLEAR := .98
+const Stair := preload("res://scripts/world/helen_stair.gd")
 const REAR := 4.12
 const FRONT := 8.14
-const BATH := -2.35
+const WEST := -3.20
+const HALL := 1.63
+const BATH := 2.62
+const LINEN := -2.35
+const SPLIT := -.94
 const Bed := preload("res://scripts/world/bedroom.gd")
 const Art := preload("res://scripts/world/reading_room.gd")
 const Bathroom := preload("res://assets/trace_interiors/private_rooms.glb")
@@ -18,7 +23,7 @@ var home: Node3D
 var kit: HouseKit
 var b := MeshBuilder.new()
 var art := Art.new()
-var walnut := Mats.pbr("romantic_veneer",1.16,Color(.80,.61,.46),{"rough":.74,"normal":.39})
+var walnut: Material = Mats.pbr("romantic_veneer",1.16,Color(.80,.61,.46),{"rough":.74,"normal":.39})
 var ash := Mats.pbr("wood_table_001",1.51,Color(.93,1.04,1.15),{"rough":.78,"normal":.52})
 var brass := Mats.solid(Color("a27b50"),.38,.73)
 var ivory := Mats.solid(Color("e1dccf"),.48)
@@ -35,7 +40,7 @@ func build(root: Node3D, kit_: HouseKit) -> void:
 	kit = kit_
 	b.collide = false
 	ash = Mats.pbr("wood_table_001",1.27,Color("d2b599"),{"rough":1.18,"normal":.35,"spec":.21})
-	walnut = Mats.pbr("romantic_veneer",1.01,Color("ae8668"),{"rough":1.21,"normal":.34,"spec":.24})
+	walnut = Mats.aged("romantic_veneer",.94,Color("70492f"),{"contrast":2.3,"normal":.45,"rough":.80,"stains":.16,"gloss":.2})
 	art.rng.seed = 238
 	art.b.collide = false
 	art.b.bevel = .00085
@@ -85,56 +90,50 @@ func _solid(center: Vector3, dims: Vector3) -> void:
 
 
 func _structure() -> void:
-	var floorboards := Mats.pbr("wood_floor",1.75,Color(.84,.78,.74),{"rough":.86})
+	var floorboards := Mats.oak_strip()
 	var carpet: Material = Mats.pbr("dirty_carpet",.63,Color(1.33,1.37,1.44),{"normal":.51})
 	var tiles := Mats.pbr("marble_tiles_02",1.92,Color(.98,.97,.98),{"rough":.69})
-	var ceiling := Mats.pbr("ceiling_interior",1.55,Color(1.59,1.57,1.52),{"normal":.45})
-	# Finish flush to the landing, leaving the full clear flight above the stairs.
-	var panels := [Rect2(-6.8,-1.8,13.6,10.55),Rect2(-6.8,8.75,10.35,3.73),
-			Rect2(5.05,8.75,1.75,3.73),Rect2(-6.8,12.48,13.6,1.32)]
-	panels = [Rect2(-6.8,-1.8,13.6,11.3), Rect2(-6.8,9.5,7.88,3.12),
-		Rect2(2.22,9.50,4.58,3.12), Rect2(-6.8,12.62,13.6,1.18)]
-	for r: Rect2 in panels:
+	var ceiling := Mats.ceiling_paint()
+	# The boards follow the curved opening above the stair.
+	for r: Rect2 in [Rect2(WEST,-1.8,6.8-WEST,9.8), Rect2(WEST,8.,HALL-WEST,5.8)]:
 		var c := r.get_center()
 		b.box({"py":floorboards,"*":kit.enamel},Vector3(c.x,F-.05,c.y),Vector3(r.size.x,.10,r.size.y))
 		_solid(Vector3(c.x,F-.05,c.y),Vector3(r.size.x,.1,r.size.y))
-	b.box(ceiling,Vector3(0,TOP+.045,6),Vector3(13.68,.09,15.69))
-	floorboards = floorboards.duplicate() as StandardMaterial3D
-	floorboards.clearcoat_enabled = true
-	floorboards.clearcoat = .105
-	floorboards.clearcoat_roughness = .44
-	floorboards.roughness = .74
+	var stair := Stair.new(b,kit)
+	stair.deck(floorboards,Rect2(HALL,8.,6.8-HALL,5.8),F,true)
+	stair.solidify(home,"LandingDeck")
+	b.box(ceiling,Vector3(1.8,TOP+.045,6),Vector3(10.08,.09,15.69))
 	carpet = Mats.shader_mat("res://shaders/upper_carpet.gdshader",{
 		"nap":Mats.tex("res://assets/textures/dirty_carpet/dirty_carpet_diff_2k.jpg"),
 		"loops":Mats.tex("res://assets/textures/dirty_carpet/dirty_carpet_nor_gl_2k.jpg"),
-		"cotton":Mats.tex("res://assets/textures/cotton_jersey/cotton_jersey_diff_2k.jpg")
+		"cotton":Mats.tex("res://assets/textures/cotton_jersey/cotton_jersey_diff_2k.jpg"),
+		"weather":Mats.tex("res://assets/wear/weather.png")
 	})
-	b.box(tiles,Vector3(4.605,F+.001,6.13),Vector3(4.39,.002,3.9))
+	b.box(tiles,Vector3((BATH+.06+6.8)*.5,F+.001,6.13),Vector3(6.74-BATH,.002,3.9))
 	b.box(carpet,Vector3(3.94,F+.001,1.13),Vector3(5.72,.002,5.86))
-	b.box(carpet,Vector3(-2.92,F+.001,11),Vector3(7.76,.002,5.60))
-	var clay := Mats.pbr("beige_wall_001",2.63,Color(1.23,1.28,1.31),{"normal":.48})
-	var mist := Mats.pbr("beige_wall_001",2.81,Color(1.08,1.29,1.43),{"normal":.44})
-	var sage := Mats.pbr("beige_wall_001",2.7,Color(1.07,1.23,1.20),{"normal":.52})
+	b.box(carpet,Vector3((WEST+HALL-.12)*.5,F+.001,11),Vector3(HALL-.12-WEST,.002,5.60))
+	var clay := Mats.painted_wall(Color("c3b6a4"))
+	var mist := Mats.painted_wall(Color("a9b4b4"))
+	var sage := Mats.painted_wall(Color("a8ab99"))
 	var old := kit.b
 	kit.b = b
-	# Move the bath to the east. The inferred dressing area now shares
-	# the study wall. Opposing doors retain a clear view across the hall.
-	_wall(Vector2(-6.8,REAR),Vector2(6.8,REAR),[-5.945,-.22,1.65],clay,sage,-1.)
-	_wall(Vector2(-BATH,REAR+.06),Vector2(-BATH,FRONT-.06),[6.12],mist,clay,-1.)
-	_wall(Vector2(-BATH-.06,FRONT),Vector2(6.8,FRONT),[],clay,mist)
-	_wall(Vector2(BATH,REAR+.06),Vector2(BATH,FRONT-.06),[],clay,sage)
+	# Bath on the east side. A narrow linen cupboard fills the strip between
+	# the landing and the west wall; its door is shut.
+	_wall(Vector2(WEST,REAR),Vector2(6.8,REAR),[-.22,1.65],clay,sage,-1.)
+	_wall(Vector2(BATH,REAR+.06),Vector2(BATH,FRONT-.06),[6.12],mist,clay,-1.)
+	_wall(Vector2(BATH-.06,FRONT),Vector2(6.8,FRONT),[],clay,mist)
+	_wall(Vector2(LINEN,REAR+.06),Vector2(LINEN,FRONT-.06),[6.12],clay,sage,-1.,true)
 	_wall(Vector2(1.02,-1.80),Vector2(1.02,REAR-.06),[],sage,mist)
-	# Keep the bedroom door opposite the primary bedroom. An offset return
-	# lets both front rooms open directly off the landing, each with a sash.
-	_wall(Vector2(-6.8,FRONT),Vector2(1.08,FRONT),[-1.62,-.22],mist,clay)
-	_wall(Vector2(-.96,FRONT+.06),Vector2(-.96,10.02),[],sage,mist)
-	_wall(Vector2(-2.76,10.08),Vector2(-.9,10.08),[],mist,sage)
-	_wall(Vector2(-2.70,10.14),Vector2(-2.70,13.80),[],sage,mist)
-	_wall(Vector2(1.02,FRONT+.06),Vector2(1.02,13.80),[],mist,clay)
+	# Two long front rooms over the garage, each with one sash to the street.
+	# Their doors stand side by side and fold back against the partition.
+	_wall(Vector2(SPLIT,FRONT),Vector2(WEST,FRONT),[1.58],clay,mist,-1.)
+	_wall(Vector2(SPLIT,FRONT),Vector2(HALL,FRONT),[-.30],mist,clay)
+	_wall(Vector2(SPLIT,FRONT+.06),Vector2(SPLIT,13.80),[],sage,mist)
+	_wall(Vector2(HALL-.06,FRONT+.06),Vector2(HALL-.06,13.80),[],mist,clay)
 	kit.b = old
 
 
-func _wall(a: Vector2, end: Vector2, doors: Array, positive: Material, negative: Material, swing := 1.) -> void:
+func _wall(a: Vector2, end: Vector2, doors: Array, positive: Material, negative: Material, swing := 1., shut := false) -> void:
 	var along := (end-a).normalized()
 	var axis := Vector3(along.x,0,along.y)
 	var face := Vector3(-along.y,0,along.x)
@@ -156,17 +155,19 @@ func _wall(a: Vector2, end: Vector2, doors: Array, positive: Material, negative:
 			kit._moulding(begin+axis*start,axis*(cut.s0-.075-start),Vector3.UP,n,HouseKit.BASE)
 			kit.inner_casing(at+axis*(cut.s0+CLEAR*.5)+Vector3.UP*1.05,axis,n,CLEAR,2.10,T)
 			start = cut.s1+.075
-		if a.is_equal_approx(Vector2(1.02,FRONT+.06)) and n.x>0.:
+		if a.is_equal_approx(Vector2(HALL-.06,FRONT+.06)) and n.x>0.:
 			# The wall continues down the stair. Skirting belongs only on
 			# the two floors at the ends, never suspended across the opening.
-			kit._moulding(begin,axis*(9.5-a.y),Vector3.UP,n,HouseKit.BASE)
-			kit._moulding(begin+axis*(12.62-a.y),axis*(end.y-12.62),Vector3.UP,n,HouseKit.BASE)
+			kit._moulding(begin,axis*(Stair.NORTH-.01-a.y),Vector3.UP,n,HouseKit.BASE)
+			kit._moulding(begin+axis*(12.84-a.y),axis*(end.y-12.84),Vector3.UP,n,HouseKit.BASE)
 		else:
 			kit._moulding(begin+axis*start,axis*(length-start),Vector3.UP,n,HouseKit.BASE)
 	for cut: Dictionary in cuts:
-		if is_equal_approx(a.y,REAR) and cut.s0 < .5: continue
 		var hinge: Vector3 = at + axis*(cut.s0+.031) + face*swing*.066
 		var leaf := face*swing
+		if shut:
+			hinge = at+axis*(cut.s0+.012)+face*swing*.034
+			leaf = axis
 		b.xf = Transform3D(Basis(leaf,Vector3.UP,leaf.cross(Vector3.UP)),hinge)
 		_panel_door()
 		b.xf = Transform3D.IDENTITY
@@ -195,68 +196,44 @@ func _panel_door() -> void:
 
 
 func _rails() -> void:
-	# Rounded hardwood caps, painted spindles and square newels. Use a continuous
-	# collision guard on each edge so a moving capsule never catches a picket.
-	var path := [Vector3(3.50,F,8.79),Vector3(3.50,F,12.53),Vector3(5.10,F,12.53),Vector3(5.10,F,8.79)]
-	var joiner := preload("res://scripts/world/helen_hall.gd").new()
-	joiner.b = b
-	# Return to the solid bedroom wall across the supported landing.
-	# The sloping flight already owns the terminal newel on the last tread.
-	var front := joiner.START-.083
-	path = [Vector3(1.164,F,front),Vector3(joiner.OUTER,F,front),
-		Vector3(joiner.OUTER,F,joiner.LAST),Vector3(joiner.RAIL_X,F,joiner.LAST)]
-	for i in path.size():
-		var p: Vector3 = path[i]
-		if i < path.size()-1: joiner._newel(p)
-		if i == 0: continue
-		var v: Vector3 = path[i-1]-p
-		var n := ceili(v.length()/.118)
-		_solid(p+.5*v+Vector3.UP*.5,v.abs()+Vector3(.10,1.,.10))
-		var inset := v.normalized()*joiner.POST*.5
-		var sole := p+Vector3.UP*.028
-		b.beam(joiner.oak,sole+inset,sole+v-inset,.082,.056)
-		if i < path.size()-1:
-			for j in range(1,n):
-				joiner._spindle(p+v*j/n+Vector3.UP*.056,joiner.RAIL_H-.042-.056)
-		joiner._handrail(p,p+v)
+	# The guard returns to the bedroom wall and to the last step of the stair.
+	Stair.new(b,kit).upper_guard(home)
 
 
 func _rooms() -> void:
 	# Beds point away from a partition rather than covering a window. Furniture
 	# uses common textile meshes but each room has its own width, finish and dye.
 	_bed(Vector3(1.13,F,.15),90.,.82,Color("45586a"),Color("778787"))
-	_bed(Vector3(-2.59,F,11.97),90.,.84,Color("8a7775"),Color("594f56"))
+	_bed(Vector3(.85,F,8.23),0.,.76,Color("8a7775"),Color("594f56"))
 	_cabinet(Vector3(.92,F,.12),-90.,2.34,walnut)
 	_cabinet(Vector3(6.75,F,2.93),-90.,1.78,ivory)
 	# Curtain folds reach z=-1.59. Keep the desk and its books in front.
 	_desk(Vector3(4.47,F,-1.578),0.)
 	_desk(Vector3(6.67,F,11.97),-90.)
-	_cabinet(Vector3(-2.46,F,6.08),-90.,3.27,walnut)
-	_cabinet(Vector3(-4.97,F,8.01),180.,2.92,ash)
-	Props.spawn(home,"Ottoman_01",Vector3(-5.3,F,6.03),Vector3(0,-14,0),.89)
+	_cabinet(Vector3(-.84,F,11.98),90.,1.28,walnut)
 	# Over the landing console, the framed prints face the stairs.
 	art._frame(Vector3(-1.65,4.77,4.18),0.,Vector2(.71,.49),11227)
-	art._frame(Vector3(-2.639,4.99,11.97),90.,Vector2(.85,.62),11311)
-	art._frame(Vector3(-2.761,4.78,11.39),-90.,Vector2(.64,.78),11322)
+	art._frame(Vector3(.92,4.99,8.201),0.,Vector2(.85,.62),11311)
+	art._frame(Vector3(-1.001,4.78,11.2),-90.,Vector2(.64,.78),11322)
 	art._frame(Vector3(3.41,4.74,4.059),180.,Vector2(.74,.60),435883)
-	_console(Vector3(4.67,F,8.24),0.,1.52)
-	art._frame(Vector3(4.66,4.78,8.201),0.,Vector2(.78,.51),11306)
-	art._frame(Vector3(1.081,4.78,11.24),90.,Vector2(.74,.57),11322)
-	_console(Vector3(-2.35,F,-1.71),0.,1.55,true)
-	Props.spawn(home,"ArmChair_01",Vector3(-5.74,F,-.84),Vector3(0,34,0),.98)
-	Props.spawn(home,"Ottoman_01",Vector3(-5.02,F,.11),Vector3(0,14,0),.9)
-	Props.spawn(home,"side_table_01",Vector3(-4.61,F,-1.24),Vector3(0,-9,0),.9)
-	Props.spawn(home,"ArmChair_01",Vector3(-6.04,F,11.50),Vector3(0,64,0),.89)
-	Props.spawn(home,"potted_plant_02",Vector3(-.156,F,-1.276),Vector3(0,39,0),.83)
-	_files(Vector3(-6.738,F+.002,9.174),PI/2.)
+	_console(Vector3(5.26,F,8.24),0.,1.52)
+	art._frame(Vector3(5.25,4.78,8.201),0.,Vector2(.78,.51),11306)
+	art._frame(Vector3(HALL+.001,4.78,11.24),90.,Vector2(.74,.57),11322)
+	_console(Vector3(-3.17,F,-.97),90.,1.55,true)
+	Props.spawn(home,"ArmChair_01",Vector3(-1.66,F,3.50),Vector3(0,197,0),.98)
+	Props.spawn(home,"Ottoman_01",Vector3(-.98,F,2.83),Vector3(0,14,0),.9)
+	Props.spawn(home,"side_table_01",Vector3(-2.44,F,3.63),Vector3(0,-9,0),.9)
+	Props.spawn(home,"ArmChair_01",Vector3(-.40,F,13.24),Vector3(0,128,0),.89)
+	Props.spawn(home,"potted_plant_02",Vector3(.56,F,-1.40),Vector3(0,39,0),.83)
+	_files(Vector3(.90,F+.002,2.47),-PI/2.)
 	_files(Vector3(4.89,F+.002,4.017),PI)
 	art._frame(Vector3(1.081,4.826,.143),90.,Vector2(.692,.496),11227)
-	art._frame(Vector3(-3.79,5.025,4.059),180.,Vector2(.906,.55),11311)
-	art._frame(Vector3(-6.793,4.786,2.571),90.,Vector2(.501,.64),11322)
-	art._stack(Vector3(-1.738,F+.874,-1.512),[73,74],-.076,true)
+	art._frame(Vector3(WEST+.001,5.025,1.45),90.,Vector2(.906,.55),11311)
+	art._frame(Vector3(-2.12,4.786,4.059),180.,Vector2(.501,.64),11322)
+	art._stack(Vector3(-2.972,F+.874,-1.582),[73,74],PI*.5-.076,true)
 	# A narrow woven runner picks out the landing without snagging the capsule.
-	_rug(Vector3(-3.65,F+.005,1.43),Vector2(3.40,2.13),0.)
-	_rug(Vector3(-4.52,F+.007,10.43),Vector2(2.37,1.52),0.)
+	_rug(Vector3(-.73,F+.005,1.55),Vector2(1.80,3.10),0.)
+	_rug(Vector3(-1.81,F+.007,10.95),Vector2(1.30,1.92),0.)
 
 
 func _files(origin:Vector3, angle:float) -> void:
@@ -371,7 +348,7 @@ func _bed(at: Vector3, yaw: float, scale_x: float, quilt: Color, blanket: Color)
 	for side: float in [-1.,1.]:
 		for v: float in [.127,1.91]:
 			b.box(walnut,Vector3((half-.10)*side,(floor_y+frame_y)*.5,v),Vector3(.087,frame_y-floor_y,.087))
-		if at.z>10. and side>0: continue
+		if at.z>FRONT: continue
 		var x := side*(half+.372)
 		b.bbox(ash,Vector3(x,.313,.295),Vector3(.535,.48,.46),Basis.IDENTITY,Color.WHITE,.008)
 		b.bbox(walnut,Vector3(x,.562,.295),Vector3(.553,.024,.479),Basis.IDENTITY,Color.WHITE,.005)
@@ -418,16 +395,43 @@ func _cabinet(at: Vector3, yaw: float, w: float, finish: Material) -> void:
 		b.box(finish,Vector3(side*(w*.5-.009),1.104,.304),Vector3(.023,2.208,.589))
 	var count := 2 if w < 1.32 else 4
 	var span := (w-.061)/count
+	# Framed doors with two moulded panels each, visible hinges and a small gap.
 	for i in count:
 		var x := (i-(count-1)*.5)*span
+		var w0 := span-.005
+		var stile := .072
 		b.uv_rot = true
-		b.bbox(finish,Vector3(x,1.13,.594),Vector3(span-.004,2.11,.026),Basis.IDENTITY,Color.WHITE,.003)
-		b.bbox(finish,Vector3(x,1.13,.609),Vector3(span-.099,1.986,.012),Basis.IDENTITY,Color.WHITE,.005)
+		for s: float in [-1.,1.]:
+			b.bbox(finish,Vector3(x+s*(w0-stile)*.5,1.13,.596),Vector3(stile,2.11,.024),Basis.IDENTITY,Color.WHITE,.003)
 		b.uv_rot = false
-		var u := x + (.5*span-.056)*(1. if i%2==0 else -1.)
-		for y: float in [.916,1.097]:
-			b.cylinder(brass,Vector3(u,y,.606),.007,.036,10,Basis(Vector3.RIGHT,PI*.5))
-		b.cylinder(brass,Vector3(u,.902,.641),.008,.211,12)
+		var marks := [.075,.185,1.400,1.476,2.106,2.185]
+		for k in 3:
+			var y0: float = marks[k*2]
+			var y1: float = marks[k*2+1]
+			b.bbox(finish,Vector3(x,(y0+y1)*.5,.5955),Vector3(w0-stile*2.+.001,y1-y0,.023),Basis.IDENTITY,Color.WHITE,.0025)
+		for k in 2:
+			var y0: float = marks[k*2+1]
+			var y1: float = marks[k*2+2]
+			var wide := w0-stile*2.
+			var c := Vector3(x,(y0+y1)*.5,.5885)
+			b.uv_rot = true
+			b.box(finish,c,Vector3(wide,y1-y0,.012))
+			b.bbox(finish,c+Vector3(0,0,.007),Vector3(wide-.062,y1-y0-.062,.010),Basis.IDENTITY,Color.WHITE,.0045)
+			b.uv_rot = false
+			for s: float in [-1.,1.]:
+				b.bbox(finish,c+Vector3(s*(wide*.5-.006),0,.010),Vector3(.012,y1-y0,.011),Basis.IDENTITY,Color.WHITE,.0035)
+				b.bbox(finish,c+Vector3(0,s*((y1-y0)*.5-.006),.010),Vector3(wide-.012,.012,.011),Basis.IDENTITY,Color.WHITE,.0035)
+		var side := 1. if i%2==0 else -1.
+		var u := x+(.5*span-.040)*side
+		for y: float in [.93,1.086]:
+			b.cylinder(brass,Vector3(u,y,.606),.006,.026,12,Basis(Vector3.RIGHT,PI*.5))
+			b.cylinder(brass,Vector3(u,y,.607),.0105,.003,16,Basis(Vector3.RIGHT,PI*.5))
+		b.cylinder(brass,Vector3(u,.912,.632),.0062,.192,14)
+		for y: float in [.27,1.13,1.99]:
+			b.cylinder(brass,Vector3(x-(.5*span-.001)*side,y-.032,.607),.0048,.064,10)
+	# Moulded cornice in three steps.
+	for k in 3:
+		b.bbox(finish,Vector3(0,2.258+.017*k,.322+.006*k),Vector3(w+.050+.018*k,.018,.648+.014*k),Basis.IDENTITY,Color.WHITE,.004)
 	b.xf = Transform3D.IDENTITY
 
 
@@ -494,7 +498,7 @@ func _curtains() -> void:
 	var fabric := MeshBuilder.new()
 	fabric.collide = false
 	var along := Basis(Vector3.BACK,-PI*.5)
-	for entry in [[-4.45, Color(1.16,1.04,.93)], [3.93, Color(.79,.93,.94)]]:
+	for entry in [[-1.12, Color(1.16,1.04,.93)], [3.93, Color(.79,.93,.94)]]:
 		var mid: float = entry[0]
 		var linen := Mats.pbr("cotton_jersey",.43,entry[1],{"normal":.41,"double":true})
 		b.cylinder(brass,Vector3(mid-1.323,5.67,-1.626),.014,2.646,20,along)
@@ -618,8 +622,8 @@ func _mount(lamp: Light3D, distance: float) -> void:
 func _lights() -> void:
 	# Window-sized fill faces into the rooms. The stairwell has a separate
 	# warm lamp so the gallery remains readable from either end of the flight.
-	for entry in [[-4.45,-1.69,Vector3.BACK], [3.93,-1.69,Vector3.BACK],
-			[-4.45,13.68,Vector3.FORWARD],[3.93,13.68,Vector3.FORWARD]]:
+	for entry in [[-1.12,-1.69,Vector3.BACK], [3.93,-1.69,Vector3.BACK],
+			[-2.05,13.68,Vector3.FORWARD],[4.40,13.68,Vector3.FORWARD]]:
 		var sky := AreaLight3D.new()
 		sky.position = Vector3(entry[0],4.70,entry[1])
 		sky.basis = Basis.looking_at(entry[2],Vector3.UP)
@@ -645,7 +649,7 @@ func _workstation() -> void:
 	var glass := Mats.solid(Color("1c2225"),.28,.24,{"clearcoat":.21})
 	var inset := Mats.solid(Color("404044"),.58)
 	var face := Basis(Vector3.RIGHT,PI*.5)
-	b.xf = Transform3D(Basis(Vector3.UP,PI),Vector3(-4.44,F+.003,13.57))
+	b.xf = Transform3D(Basis(Vector3.UP,PI),Vector3(-2.05,F+.003,13.57))
 	# Unequal pedestal desk. One side has a pull-out stationery drawer.
 	_solid(Vector3(0,.38,.37),Vector3(1.88,.76,.76))
 	b.bbox(walnut,Vector3(0,.737,.37),Vector3(1.88,.046,.76),Basis.IDENTITY,Color.WHITE,.006)
@@ -793,7 +797,7 @@ func _denim() -> void:
 	var faded := Mats.pbr("cotton_jersey",.235,Color("596b82"),{"normal":.75,"double":true})
 	var thread := Mats.solid(Color("b89362"),.83)
 	var edge := Mats.solid(Color("263347"),.92)
-	b.xf = Transform3D(Basis(Vector3.UP,-.29),Vector3(-2.123,F+.001,-.72))
+	b.xf = Transform3D(Basis(Vector3.UP,-.29),Vector3(-.98,F+.001,-1.30))
 	for d: float in [-1.,1.]:
 		for j in 66:
 			var v := j/66.

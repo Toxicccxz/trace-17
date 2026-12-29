@@ -15,19 +15,19 @@ static func install(home: Node3D) -> void:
 	var ivory := Mats.solid(Color("e3daca"),.64)
 	var glow := Mats.solid(Color("f9eacb"),.43,0.,{"emit":Color("ffdda7"),"energy":3.8})
 	for spec in [
-		["Primary","主卧",.554,4.049,180.,true,.234,[Vector2(-2.86,1.41)]],
+		["Primary","主卧",.554,4.049,180.,true,.234,[Vector2(-1.12,1.41)]],
 		["Back","后卧",2.417,4.049,180.,false,.247,[Vector2(4.12,1.28)]],
-		["Front","前卧",.553,8.211,0.,true,.145,[Vector2(-.93,11.41)]],
-		["Study","书房",-2.432,8.211,0.,false,.27,[Vector2(-4.39,10.96)]],
-		["Landing","走廊",2.28,7.415,-90.,false,.218,[Vector2(.05,6.22),Vector2(4.04,10.6)]],
-		["Bath","卫浴",2.28,5.32,-90.,false,.218,[Vector2(4.53,6.11)]]]:
+		["Front","前卧",.300,8.211,0.,true,.145,[Vector2(.32,11.30)]],
+		["Study","书房",-2.310,8.211,0.,false,.27,[Vector2(-2.05,10.96)]],
+		["Landing","走廊",2.55,7.415,-90.,false,.218,[Vector2(.05,6.22),Vector2(4.46,10.6)]],
+		["Bath","卫浴",2.55,5.32,-90.,false,.218,[Vector2(4.53,6.11)]]]:
 		var sw := new()
 		sw.name = spec[0]+"Switch"
 		sw.label = spec[1]
 		sw.on = spec[5]
 		sw.frost = ivory
 		sw.warm = glow
-		sw.position = Vector3(spec[2],4.398,spec[3])
+		sw.position = Vector3(spec[2],4.398 if spec[0]!="Front" else 4.468,spec[3])
 		sw.rotation_degrees.y = spec[4]
 		sw.collision_layer = 4
 		sw.collision_mask = 0

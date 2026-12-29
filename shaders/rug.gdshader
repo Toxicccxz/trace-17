@@ -5,10 +5,15 @@ uniform sampler2D warp : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D nap : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wear : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool east_room = false;
+uniform vec2 centre = vec2(-4.5,5.4);
+uniform float turn = 5.0;      // degrees
+uniform float shrink = 1.0;    // full size over actual size
+uniform float foot = 1.0;
 varying vec2 pt;
 void vertex(){
-	vec2 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xz-vec2(-4.5,5.4);
-	float a=radians(5.);
+	vec2 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xz-centre;
+	p*=shrink;
+	float a=radians(turn);
 	pt=vec2(dot(p,vec2(cos(a),-sin(a))),dot(p,vec2(sin(a),cos(a))));
 	if(east_room) pt=((MODEL_MATRIX*vec4(VERTEX,1.)).xz-vec2(5.055,5.98))*vec2(1.255,1.449);
 }
@@ -32,7 +37,7 @@ void fragment(){
 	// Cloth shade touching the pile at its broad rim, outside the table shadow.
 	vec2 lamp=p-vec2(.954,.60);
 	float contact=length(vec2(lamp.x-.342*lamp.y,lamp.y*1.23));
-	AO=1.-.52*(1.-smoothstep(.024,.235,contact));
+	AO=1.-.52*foot*(1.-smoothstep(.024,.235,contact));
 	AO_LIGHT_AFFECT=.34;
 	NORMAL_MAP=texture(nap,p*3.3).rgb;
 	NORMAL_MAP_DEPTH=.69;

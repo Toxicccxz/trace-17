@@ -4,12 +4,12 @@ uniform sampler2D mineral : hint_normal,filter_linear_mipmap_anisotropic;
 uniform sampler2D response : filter_linear_mipmap_anisotropic;
 varying vec3 point;
 void vertex() {
-	point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	point = VERTEX;
 }
 // The source contains 5 x 5 cut tiles. Blend a second sample only on
 // the grid, so the polished slab carries the stone and no grout.
 // Compact contact terms for loose objects that are smaller than the GI
-// voxel. These are in world metres to stay put when the camera moves.
+// voxel. These are in the metres of the model, which is turned as a whole.
 float contact(vec2 at,vec2 half_extent,float roundness,float spread){
 	vec2 d=abs(point.xz-at)-half_extent+roundness;
 	float sd=length(max(d,vec2(0.)))+min(max(d.x,d.y),0.)-roundness;

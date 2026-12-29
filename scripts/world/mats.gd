@@ -63,6 +63,8 @@ static func solid(c: Color, rough := 0.6, metal := 0.0, o := {}) -> StandardMate
 		m.emission_enabled = true
 		m.emission = o["emit"]
 		m.emission_energy_multiplier = o.get("energy", 1.0)
+	if not (o.has("emit") or o.get("unshaded", false) or o.get("plain", false)):
+		_handled(m, metal)
 	if o.get("double", false):
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if o.get("unshaded", false):
@@ -72,6 +74,89 @@ static func solid(c: Color, rough := 0.6, metal := 0.0, o := {}) -> StandardMate
 		m.clearcoat = o["clearcoat"]
 		m.clearcoat_roughness = o.get("clearcoat_rough", 0.1)
 	_cache[key] = m
+	return m
+
+
+## 纯色漆面、塑料与金属共用的细微脏污。三向投影，不受各部件 UV 影响。
+static func _handled(m: StandardMaterial3D, metal: float) -> void:
+	m.uv1_triplanar = true
+	m.uv1_triplanar_sharpness = 6.0
+	m.uv1_scale = Vector3.ONE * (1.9 if metal < 0.5 else 2.6)
+	m.albedo_texture = tex("res://assets/wear/smudge.png")
+	m.albedo_color = Color(m.albedo_color.r * 1.06, m.albedo_color.g * 1.06, m.albedo_color.b * 1.06)
+	m.roughness_texture = tex("res://assets/wear/smudge_r.png")
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	m.roughness = m.roughness / 0.80
+	m.normal_enabled = true
+	m.normal_texture = tex("res://assets/wear/smudge_n.png")
+	m.normal_scale = 0.10 if metal < 0.5 else 0.05
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
+
+## 扫描材质叠加按世界坐标分布的污渍、水痕和细裂纹，打散贴图重复。
+## o: normal rough contrast shuffle stains drips cracks damp ground gloss
+static func aged(id: String, size_m: float, tint := Color.WHITE, o := {}) -> ShaderMaterial:
+	var key := "aged|%s|%.3f|%s|%s" % [id, size_m, tint, o]
+	if _cache.has(key):
+		return _cache[key]
+	var m := shader_mat("res://shaders/aged.gdshader", {
+		"diffuse_map": tex(TEX % [id, id, "diff"]), "normal_map": tex(TEX % [id, id, "nor_gl"]),
+		"arm_map": tex(TEX % [id, id, "arm"]), "weather": tex("res://assets/wear/weather.png"),
+		"tint": tint, "size_m": Vector2.ONE * size_m, "normal_scale": o.get("normal", 1.0),
+		"roughness_scale": o.get("rough", 1.0), "contrast": o.get("contrast", 1.0),
+		"shuffle": o.get("shuffle", false), "stains": o.get("stains", 0.35), "drips": o.get("drips", 0.0),
+		"cracks": o.get("cracks", 0.0), "damp": o.get("damp", 0.0), "ground_y": o.get("ground", 0.0),
+		"gloss_spread": o.get("gloss", 0.25), "speckle": o.get("speckle", 0.17)})
+	m.resource_name = id + "_aged"
+	_cache[key] = m
+	return m
+
+
+## 楼梯、扶手和立柱共用的中色橡木清漆。
+static func oak() -> ShaderMaterial:
+	return aged("romantic_veneer",.92,Color("9c6f4b"),{"contrast":2.3,"normal":.5,"rough":.62,"stains":.16,"gloss":.18})
+
+
+## 客餐厅乳胶漆墙面。滚筒纹理、轻微手印与沉降细纹均按世界坐标分布。
+static func painted_wall(paint := Color("cdbda3")) -> ShaderMaterial:
+	var tone := paint.srgb_to_linear()
+	var scan := Color(.372,.268,.189)
+	var ratio := Color(tone.r/scan.r,tone.g/scan.g,tone.b/scan.b).linear_to_srgb()
+	return aged("beige_wall_001",1.97,ratio,{"shuffle":true,"contrast":.34,"stains":.035,"drips":.05,"cracks":.12,"normal":.62,"rough":1.05,"gloss":.16,"speckle":.045})
+
+
+## 细颗粒喷涂天花。
+static func ceiling_paint() -> ShaderMaterial:
+	return shader_mat("res://shaders/stipple.gdshader",{"paint":Color("dcd8cf"),"weather":tex("res://assets/wear/weather.png")})
+
+
+## 照片中客餐厅与电视间连续铺设的窄条硬木。
+static func oak_strip() -> ShaderMaterial:
+	return strip_floor(Color("986444"),{"polish":.29,"variety":.36})
+
+
+## 逐条变化的窄木地板。o: strip lengths variety figure polish gap worn across
+static func strip_floor(stain: Color, o := {}) -> ShaderMaterial:
+	var key := "strip|%s|%s" % [stain, o]
+	if _cache.has(key):
+		return _cache[key]
+	var params := {"timber": tex(TEX % ["wood_table_001", "wood_table_001", "diff"]),
+		"relief": tex(TEX % ["wood_table_001", "wood_table_001", "nor_gl"]),
+		"weather": tex("res://assets/wear/weather.png"), "stain": stain}
+	params.merge(o)
+	var m := shader_mat("res://shaders/strip_floor.gdshader", params)
+	m.resource_name = "strip_floor"
+	_cache[key] = m
+	return m
+
+
+## 330 毫米釉面地砖，逐块变化，勾缝会积灰。
+static func ceramic_floor() -> ShaderMaterial:
+	if _cache.has("ceramic"): return _cache["ceramic"]
+	var m := shader_mat("res://shaders/ceramic_floor.gdshader",{"weather":tex("res://assets/wear/weather.png"),
+		"body":tex(TEX % ["concrete_pavement","concrete_pavement","diff"])})
+	m.resource_name = "ceramic_floor"
+	_cache["ceramic"] = m
 	return m
 
 

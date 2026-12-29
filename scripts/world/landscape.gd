@@ -39,25 +39,20 @@ func build(district: Node3D, block: Node3D) -> void:
 	if not Game.opts.has("notrees"):
 		# Measured heights in metres. Keep sight lines to the porch and the
 		# flight through the opposite street clear.
-		for p in [[7.9,13.49,7,6.16,.61,61],[-15.6,12.5,0,11.37,.81,59],
-				[-31.55,17.69,7,8.38,.73,123],[-35.1,9.96,3,14.2,.0,127],
-				[15.25,17.72,2,7.31,.86,-32],[12.44,10.54,3,14.13,0,131],
-				[13.9,9.03,8,3.91,.67,130],[28.7,13.12,0,11.81,.62,85],
-				[18.88,26.32,1,10.57,.72,171],[-23.1,26.4,7,8.58,.81,96],
-				[6.42,garden_tree().z,7,7.82,.76,-11],[-6.3,-17.4,0,14.43,.19,63],
-				[3.4,-21.3,4,15.62,0,103],[-11.94,-5.78,8,4.17,.5,188],
-				[-11.09,-9.83,3,11.7,0,166],[10.98,-6.66,1,5.9,.49,27],
-				[-14.12,29.1,4,13.86,0,47],[30.28,29.5,3,11.9,0,42],
-				[-22.86,11.53,8,4.23,.32,44],[5.91,-18.75,8,3.63,.42,212]]:
+		# The subdivision was eight years old: large evergreens stand on a few
+		# corners and at the rear fence, the street maples are baked with it.
+		for p in [[22.1,7.9,4,8.6,0,103],[-10.3,-15.2,3,10.4,0,166],[14.1,-17.6,4,11.8,0,42],
+				[-20.9,35.2,4,9.4,0,47],[35.9,33.4,3,8.7,0,130],[-40.6,13.1,3,7.9,0,20],
+				[6.42,garden_tree().z,7,5.6,.86,-11],[-3.4,-17.4,1,5.1,.8,63],
+				[3.4,-24.3,4,9.1,0,103],[5.91,-18.75,8,2.63,.62,212],
+				[-5.6,13.4,8,1.35,.7,188],[21.3,12.1,8,1.6,.6,27]]:
 			if Game.yield_build(): await block.get_tree().process_frame
 			_plant(block,Vector3(p[0],0,p[1]),p[2],p[3],p[4],p[5])
-		for root in [[7.9,13.49,1.21,39.0],[-15.6,12.5,1.50,44.0],[15.25,17.72,1.09,6.0],
-				[6.42,garden_tree().z,1.31,88.0],[-6.3,-17.4,1.34,37.0],[18.88,26.32,.94,176.0],
-				[-23.1,26.4,1.02,173.0],[12.44,10.54,1.18,71.0]]:
+		for root in [[6.42,garden_tree().z,.86,88.0],[-3.4,-17.4,.8,37.0]]:
 			_flare(block,Vector3(root[0],0,root[1]),root[2],root[3])
 	# Vary height, spacing and lean along both beds. Remove the old
 	# spheres of folded triangles and use complete branch meshes.
-	for slot in [[4.31,.46],[4.92,.63],[5.62,.51],[6.38,.70]]:
+	for slot in [[4.96,.46],[5.42,.63],[5.92,.51],[6.48,.70]]:
 		if Game.yield_build(): await block.get_tree().process_frame
 		var cultivar: String = ["shrub_02_a","shrub_02_b","shrub_02_d","shrub_02_c"][rng.randi()%4]
 		var h: float = slot[1] * (.81 if cultivar == "shrub_02_a" else 1.0)
@@ -66,7 +61,7 @@ func build(district: Node3D, block: Node3D) -> void:
 		_understory(block,Vector3(slot[0]+.17,.014,10.55),slot[1]*.65,false)
 		_understory(block,Vector3(slot[0]-.16,.015,10.50),slot[1]*.58,false)
 	_seed_heads(block)
-	for at in [Vector3(7.84,0,13.49),Vector3(-15.45,0,12.46),Vector3(15.25,0,17.72),garden_tree()]:
+	for at in [Vector3(7.75,0,13.85),Vector3(-8.2,0,13.6),garden_tree()]:
 		for j in 6:
 			var angle := float(j)*1.06+rng.randf_range(-.15,.15)
 			var offset := Vector3(.54*cos(angle),0,.36*sin(angle))
@@ -77,9 +72,9 @@ func build(district: Node3D, block: Node3D) -> void:
 		var at:=Vector3(7.49+rng.randf_range(-.26,.31),0.,-14.8+i*.635)
 		if i in [1,3,4,7,9]: _bush(block,at,rng.randf_range(.39,1.01),"shrub_02_c" if i%2 else "shrub_02_a")
 		_understory(block,at-Vector3(.232,0,0),.238+i*.01,i%3==0)
-	_bush(block,Vector3(-7.47,0,-14.97),.83,"shrub_02_c")
-	_bush(block,Vector3(-7.95,0,-15.81),1.12,"shrub_02_d")
-	_bush(block,Vector3(-8.31,0,9.67),.41,"shrub_02_a")
+	_bush(block,Vector3(-3.6,0,-15.02),.83,"shrub_02_c")
+	_bush(block,Vector3(-4.35,0,-15.75),1.12,"shrub_02_d")
+	_bush(block,Vector3(-4.71,0,9.67),.41,"shrub_02_a")
 	_bush(block,Vector3(7.25,0,7.4),0.6,"shrub_02_a")
 
 
@@ -117,12 +112,12 @@ func _seed_heads(block: Node3D) -> void:
 		batch.instance_count = 44
 		for i in batch.instance_count:
 			# The previous beds are now under the garage apron and stairs.
-			var x := rng.randf_range(4.19,6.72)
+			var x := rng.randf_range(4.84,6.72)
 			var z := rng.randf_range(10.02,10.71)
 			var size := rng.randf_range(.57,1.24)
 			if i < 24 and i%2: size *= .63
 			if i >= 24:
-				var target := Vector2(7.9,13.49) if i%2 else Vector2(-15.6,12.5)
+				var target := Vector2(7.75,13.85) if i%2 else Vector2(-8.2,13.6)
 				var coord := target+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(.35,.89)
 				x = coord.x
 				z = coord.y
@@ -265,9 +260,6 @@ func _plant(block: Node3D, pos: Vector3, kind: int, h: float, fall: float, yaw: 
 	if kind in [7,8]:
 		plant.position.y = -(.096 if kind == 7 else .275)*size
 		plant.scale *= Vector3(.91,1.,.89)
-	if is_equal_approx(pos.x,15.25):
-		plant.position.y = -.168
-		plant.scale *= Vector3(.88,1.,.81)
 	for node in plant.find_children("*","MeshInstance3D",true,false):
 		var part := node as MeshInstance3D
 		part.layers = VEGETATION
@@ -309,7 +301,7 @@ func _shrubs(block: Node3D, mm: MultiMesh) -> void:
 		if Game.yield_build(): await block.get_tree().process_frame
 		var xf := mm.get_instance_transform(i)
 		if xf.origin.length() > 82.0: continue
-		if Rect2(-8.88,-8.27,1.95,16.72).has_point(Vector2(xf.origin.x,xf.origin.z)) or Rect2(-6.92,-14.81,13.84,6.92).has_point(Vector2(xf.origin.x,xf.origin.z)): continue
+		if Rect2(-5.28,-8.27,1.95,16.72).has_point(Vector2(xf.origin.x,xf.origin.z)) or Rect2(-5.2,-14.81,12.12,6.92).has_point(Vector2(xf.origin.x,xf.origin.z)): continue
 		var type: String = ["shrub_02_d","shrub_02_b","shrub_02_c","shrub_02_a"][i%4]
 		var h := xf.basis.get_scale().y * (0.52 if type == "shrub_02_a" else 0.72)
 		_bush(block,xf.origin,h,type)

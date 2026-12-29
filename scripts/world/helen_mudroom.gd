@@ -29,11 +29,11 @@ const CASING := .075
 
 var b := MeshBuilder.new()
 var k: HouseKit
-var wall := Mats.pbr("beige_wall_001",2.11,Color("ecd393"),{"normal":.52,"rough":.88})
+var wall := Mats.aged("beige_wall_001",2.11,Color("e9d29c"),{"shuffle":true,"stains":.12,"drips":.07,"cracks":.14,"normal":.52,"rough":.9,"gloss":.14})
 var white := Mats.solid(Color("e9e5dd"),.52)
 var dark := Mats.solid(Color("302c2b"),.67)
-var riser := Mats.pbr("wood_table_001",1.17,Color("ac6e44"),{"normal":.36,"rough":.67})
-var oak := Mats.pbr("romantic_veneer",1.03,OAK,{"normal":.72,"rough":.465,"vcol":true})
+var riser := Mats.pbr("wood_table_001",1.17,Color("b98a62"),{"normal":.36,"rough":.67})
+var oak := Mats.pbr("romantic_veneer",1.03,OAK.lerp(Color("9c6a40"),.65),{"normal":.72,"rough":.465,"vcol":true})
 var tile := Mats.pbr("beige_wall_001",1.31,Color("e3c9a0"),{"normal":.16,"rough":.56,"vcol":true})
 var grout := Mats.solid(Color("5a4938"),.86)
 var nickel := Mats.solid(Color("aeaaa2"),.34,.64)
@@ -43,6 +43,13 @@ func build(root:Node3D, kit:HouseKit) -> void:
 	k = kit
 	var main := kit.b
 	kit.b = b
+	# Local numbers follow the court photograph. The flight stands behind the
+	# garage, so the whole passage is placed by one offset.
+	var place := Node3D.new()
+	place.name = "TiledPassage"
+	place.position = preload("res://scripts/world/helen_plan.gd").PASSAGE
+	root.add_child(place)
+	root = place
 	_shell()
 	_paving()
 	_stairs(root)
@@ -64,6 +71,8 @@ func build(root:Node3D, kit:HouseKit) -> void:
 func _shell() -> void:
 	# The existing east partition and hall door bound the upper landing.
 	b.box(wall,Vector3(-.502,.285,8.765),Vector3(2.184,.430,1.53))
+	# Slab below the steps and the lower tiles.
+	b.box(dark,Vector3(-.488,F-.062,10.77),Vector3(2.156,.122,2.73))
 	var side_at := SIDE_Z-8.
 	k.wall(Vector2(WEST-.058,8.),Vector2(WEST-.058,12.144),.07,3.01,.116,
 			[{"s0":side_at-SIDE_CLEAR*.5,"s1":side_at+SIDE_CLEAR*.5,"y0":FLOOR,"y1":HEADER}],
@@ -257,14 +266,19 @@ func _joinery() -> void:
 ## Share the moulded profile, rosettes and round knobs with the swinging
 ## garage door. Keep its original animation, sound and collision shape.
 static func dress(door:Door) -> void:
-	var m := MeshBuilder.new()
-	m.collide = false
-	_panel_door(m,door.width,true)
-	var panel := door._body.get_node("Panel") as MeshInstance3D
-	panel.mesh = m.to_mesh()
+	panel(door,true)
 	# The brass pin, not the centre of the slab, is the swing axis.
 	door._body.position.z = -LEAF_HALF
-	panel.scale.y = door.height / 2.059
+
+
+# Moulded six-panel leaf in place of the plain blank.
+static func panel(door:Door, deadbolt := false) -> void:
+	var m := MeshBuilder.new()
+	m.collide = false
+	_panel_door(m,door.width,deadbolt)
+	var leaf := door._body.get_node("Panel") as MeshInstance3D
+	leaf.mesh = m.to_mesh()
+	leaf.scale.y = door.height / 2.059
 
 
 static func _panel_door(m:MeshBuilder,w:float,deadbolt:bool,flush_back:=false) -> void:

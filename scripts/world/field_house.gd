@@ -40,7 +40,7 @@ static func roof() -> ShaderMaterial:
 	var prefix := "res://assets/textures/roof_slates_03/roof_slates_03_"
 	return Mats.shader_mat("res://shaders/roof_tiles.gdshader", {
 		"slate":Mats.tex(prefix+"diff_2k.jpg"), "lap":Mats.tex(prefix+"nor_gl_2k.jpg"),
-		"response":Mats.tex(prefix+"arm_2k.jpg")
+		"response":Mats.tex(prefix+"arm_2k.jpg"), "weather":Mats.tex("res://assets/wear/weather.png")
 	})
 
 

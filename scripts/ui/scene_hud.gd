@@ -43,28 +43,28 @@ func record_room(p: Vector3) -> void:
 		title = "地下室"
 		context = "现场照片可见皮座与脚托、成对杯座、电视、花瓶、带罩器材和印花被。物件细节、第四席及隔墙为推定。"
 	elif p.y >= 2.65:
-		if p.z > 8.14 and p.x < (-.96 if p.z<10.08 else -2.70):
+		if p.z > 8.14 and p.x < -.94:
 			title = "二楼书房"
 			context = "旁听笔记提到电脑和从街对面看见的书房灯光。电脑、打印机和文件柜的型号与摆位均为推定。"
-		elif (p.z < 4.12 and p.x < 1.02) or (p.z <= 8.14 and p.x < -2.35):
+		elif p.z < 4.12 and p.x < 1.02:
 			title = "主卧"
 			context = "案卷提到主卧被翻动，庭审旁听提及牛仔裤。床垫侧翻见于后来的节目转述，朝向和散落物位置为推定。"
 		elif p.z < 4.12:
 			title = "后侧卧室"
 			context = "辩方陈词提到屋后卧室的床单凌乱。床的朝向、帆布包和球等陈设是推定。"
-		elif p.z > 8.14 and p.x < 1.02:
+		elif p.z > 8.14 and p.x < 1.57:
 			title = "前侧卧室"
 			context = "庭审旁听提到浅蓝色背包和床尾柜。房间朝向、电视画面和家具的具体位置为推定。"
-		elif p.z > 4.12 and p.z < 8.14 and p.x > 2.35:
+		elif p.z > 4.12 and p.z < 8.14 and p.x > 2.62:
 			title = "二楼卫浴"
 			context = "卫浴的位置、分隔和设备均按游戏空间推定。"
 		else:
 			title = "二楼走廊"
 			context = "父亲称走廊灯未开，光来自房间和楼下。庭上有人质疑这段证词。门位、栏杆和光照强度均为推定。"
-	elif p.x> -1.58 and p.x<.6 and p.z>8. and p.z<12.085:
+	elif p.x> -3.2 and p.x< -.98 and p.z>3.81 and p.z<7.90:
 		title = "车库过道"
-		context = "报道照片可见三级木阶、栏杆、瓷砖、门垫和三扇门。门后通向何处、过道转向和灯光为推定。"
-	elif p.x> -9. and p.x< -6.92 and p.z>=-2.35 and p.z<17.8:
+		context = "报道照片可见三级木阶、栏杆、瓷砖、门垫和三扇门。过道放在车库后侧、西门通向侧巷，以及灯光均为推定。"
+	elif p.x> -5.4 and p.x< -3.32 and p.z>=-2.35 and p.z<17.8:
 		title = "车库侧巷"
 		context = "落水管、导流槽、碎石和铺路板参照现场照片。巷道长度、邻屋及夜间明暗为推定。勘查用标牌未放入夜景。"
 	elif p.z< -1.86 and p.z> -2.97 and p.x> -2.44 and p.x<.35:
@@ -73,8 +73,8 @@ func record_room(p: Vector3) -> void:
 	elif p.z< -1.86:
 		title = "后院"
 		context = "凸窗、弧形台阶、铺砖和叠椅参考报道照片。暗处物件、院落尺度和门灯亮度均有推定。"
-	elif absf(p.x)<6.94 and p.z<13.96 and p.z> -1.87:
-		if p.z>7.83 and p.x<.79:
+	elif p.x> -3.4 and p.x<6.94 and p.z<13.96 and p.z> -1.87:
+		if p.z>7.83 and p.x<1.55:
 			title = "双车库"
 			context = "庭审旁听记录提到车库里有两辆车。车型、朝向与周围工具均为推定。"
 		elif p.x<1.04 and p.z<3.06:
@@ -85,10 +85,10 @@ func record_room(p: Vector3) -> void:
 			context = "据庭审记录，两组沙发相对，座位可望见前门。电视、沙发、脚盆的样式和朝向根据这些线索推定。"
 		elif p.z>=7.83:
 			title = "一楼客餐厅"
-			context = "公开黑白照片可见左侧楼梯、餐桌、多臂吊灯、玻璃柜和钢琴。色彩、楼梯转折和后方门洞去向为推定。"
+			context = "公开黑白照片可见左侧弧形楼梯、餐桌、多臂吊灯、玻璃柜和钢琴。色彩、楼梯弧度和后方门洞去向为推定。"
 		elif p.x<1.04:
-			title = "西侧起居区"
-			context = "同街房源常有独立会客和家庭起居空间。此处隔间和家具是推定布景。"
+			title = "西侧起居角"
+			context = "地图上的房屋轮廓约 10.4 米宽，这里只容得下一处小起居角。隔间和家具是推定布景。"
 		else:
 			title = "一楼"
 			context = "此处连接餐厨、起居与侧室。通道宽度和房间用途未经原图纸验证。"

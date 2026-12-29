@@ -1,7 +1,7 @@
 extends Node3D
 ## 社区场景：构建黄昏环境与整个街区，然后从云层中下降、一路跟随镜头落到主角眼睛的位置，交还控制权。
 
-const START_POS := Vector3(1.93, 0.0, 24.0)
+const START_POS := Vector3(2.93, 0.0, 24.0)
 const START_YAW := 0.0
 const START_PITCH := 9.5
 const CINE_TIME := 6.35
@@ -34,7 +34,7 @@ var _shake := FastNoiseLite.new()
 const VIEWS := {
 	"street": [START_POS,0.0,9.5],
 	"lawn": [Vector3(-9.0, 0.0, 17.5), -32.0, -2.0],
-	"porch": [Vector3(1.93, 0.5, 15.3), 0.0, -4.0],
+	"porch": [Vector3(2.96, 0.5, 15.3), 0.0, -4.0],
 	"garage": [Vector3(-1.91,.072,12.63),53.,-10.],
 	"foyer": [Vector3(2.05,.50,12.95),-14.,-9.],
 	"landing": [Vector3(4.3,3.20,7.38),85.,-6.],
@@ -42,17 +42,17 @@ const VIEWS := {
 	"upstairs": [Vector3(.25,3.20,9.48),147.,-17.],
 	"lower": [Vector3(5.88,-2.2,6.7),24.,-12.],
 	"laundry": [Vector3(3.87,-2.2,9.0),160.,-12.],
-	"living": [Vector3(-1.08, 0.5, 6.16), 62.0, -14.0],
-	"kitchen": [Vector3(-3.6, 0.5, 6.2), 4.0, -10.0],
-	"kitchen2": [Vector3(-5.6, 0.5, 2.6), -125.0, -14.0],
+	"living": [Vector3(3.15, 0.5, 7.39), -55.0, -15.0],
+	"kitchen": [Vector3(.52, 0.5, 4.3), 24.0, -10.0],
+	"kitchen2": [Vector3(.62, 0.5, 2.45), 60.0, -14.0],
 	"hall": [Vector3(1.75, 0.5, 7.2), 0.0, -6.0],
 	"bedroom": [Vector3(3.0, 0.5, 1.15), -55.0, -14.0],
 	"study": [Vector3(3.55, 0.5, 7.21), -48.0, -12.0],
-	"lane": [Vector3(-7.811,.1,16.373),1.,-14.],
-	"mudroom": [Vector3(-.47,.5,8.73),-179.,-36.],
+	"lane": [Vector3(-4.211,.1,16.373),1.,-14.],
+	"mudroom": [Vector3(-2.084,.5,4.545),-179.,-36.],
 	"backyard": [Vector3(2.0, 0.0, -14.0), 170.0, 2.0],
 	"police": [Vector3(-3.0, 0.0, 17.6), 115.0, -4.0],
-	"facade": [Vector3(-2.4, 0.0, 23.6), -11.0, 9.0],
+	"facade": [Vector3(-.6, 0.0, 23.6), -11.0, 9.0],
 	"street2": [Vector3(4.0, 0.0, 18.0), 140.0, 0.0],
 }
 
@@ -67,18 +67,18 @@ func _physics_process(_d: float) -> void:
 		if player and player.enabled:
 			_focus_lens(_d)
 			var eye := cam.global_position
-			var edge := minf(6.9-absf(eye.x),7.9-absf(eye.z-6.0))
+			var edge := minf(5.1-absf(eye.x-1.8),7.9-absf(eye.z-6.0))
 			indoor = smoothstep(-.3,.62,edge) * (1.0-smoothstep(5.80,6.2,eye.y))
 			# Meter off the window side of the room. Reserve headroom for the
 			# lit fabric and glazed surfaces without dimming the street.
-			_lens.auto_exposure_scale = _meter * lerpf(.69,.89,indoor)
+			_lens.auto_exposure_scale = _meter * lerpf(.62,.93,indoor)
 			env.ssao_intensity = lerpf(1.5,2.28,indoor)
 			env.sdfgi_energy = lerpf(.83,.71,indoor)
 			if not env.sdfgi_enabled: _indirect_fill(indoor,alt)
 		var aerial := smoothstep(2.2,19.,alt)
 		if player and not player.enabled:
 			# Expose for the roofs before tilting up towards the brighter sky.
-			_lens.auto_exposure_scale = _meter * lerpf(.69,.97,aerial)
+			_lens.auto_exposure_scale = _meter * lerpf(.62,.97,aerial)
 		env.adjustment_contrast = lerpf(1.062,1.127,aerial)
 		sun.directional_shadow_max_distance = clampf(alt*1.87+33.,55.,340.)
 		env.fog_density = lerpf(.0012,.00065,aerial)
@@ -124,7 +124,7 @@ func _ready() -> void:
 	if not staging and not Game.opts.has("view"):
 		Game.cloud_coverage = 1.0
 		Game.cloud_speed = 2.0
-	if not staging: Game.set_post_strength(0.009, 0.16, 0.00017)
+	if not staging: Game.set_post_strength(.042, .22, .00045)
 	_shake.frequency = 0.8
 	_build_env()
 	# Allocate the view and sky before submitting geometry. Populate the
@@ -136,7 +136,7 @@ func _ready() -> void:
 		warm = Camera3D.new()
 		warm.fov = 46.
 		warm.position = Vector3(-14.07,77.66,53.)
-		warm.basis = Basis.looking_at(Vector3(.55,3.10,10.2)-warm.position,Vector3.UP)
+		warm.basis = Basis.looking_at(Vector3(1.8,3.10,10.2)-warm.position,Vector3.UP)
 		warm.cull_mask = 0
 		add_child(warm)
 		warm.make_current()
@@ -203,8 +203,8 @@ func _district(kit: HouseKit, cache_path: String) -> void:
 	if not Game.opts.has("nograss"):
 		var grass := GrassField.new()
 		grass.no_grass = suburb.no_grass
-		for r in [[-7.6, -8.67, 7.6, 8.22], [0.4, 8.0, 7.1, 10.99], [.3,9.7,3.71,11.91],
-				[-6.96,7.9,.83,18.59], [1.21, 10.4, 2.72, 15.6], [-8.2, -6.1, -7.0, -4.7], [-2.3, -10.1, -0.6, -7.9],
+		for r in [[-4.0, -8.67, 7.6, 8.22], [1.6, 8.0, 7.1, 10.99], [1.5,9.7,4.71,11.91],
+				[-3.56,7.9,1.83,18.59], [2.21, 10.4, 3.72, 15.6], [-4.6, -6.1, -3.4, -4.7], [-2.3, -10.1, -0.6, -7.9],
 				[-60.0, 15.4, 60.0, 17.08], [-60.0, 18.42, 60.0, 25.58], [-60.0, 26.92, 60.0, 28.6]]:
 			grass.exclude(r[0], r[1], r[2], r[3])
 		grass.build(block, Rect2(-40.0, -27.0, 80.0, 70.0), Rect2(-22.0, -27.0, 44.0, 52.0))
@@ -258,7 +258,7 @@ func _finish_build(t0: int, warm: Camera3D, indirect: bool) -> void:
 		var light := lamp as Light3D
 		if not light is DirectionalLight3D and light.global_position.z < 14.1:
 			light.shadow_caster_mask &= ~VEGETATION
-	for spec in [[Vector3(-3.76,1.75,0.71),Vector3(7.9,2.6,4.95)], [Vector3(-3.05,1.7,5.3),Vector3(8.05,2.7,4.81)], [Vector3(4.73,1.71,-0.12),Vector3(4.4,2.6,3.42)]]:
+	for spec in [[Vector3(-1.1,1.75,0.66),Vector3(4.24,2.6,4.94)], [Vector3(.40,1.7,5.45),Vector3(2.60,2.7,4.72)], [Vector3(4.73,1.71,-0.12),Vector3(4.4,2.6,3.42)]]:
 		var probe := ReflectionProbe.new()
 		probe.position = spec[0]
 		probe.size = spec[1]
@@ -270,11 +270,11 @@ func _finish_build(t0: int, warm: Camera3D, indirect: bool) -> void:
 		if warm: await RenderingServer.frame_post_draw
 	# Each front sash reflects the actual trees and opposite homes. Exclude
 	# the glass layer and limit each capture to the outside of the opening.
-	for x in [-4.45,3.93]:
+	for x in [-.86,4.40]:
 		var glazing := ReflectionProbe.new()
 		glazing.name = "FrontPane"
 		glazing.position = Vector3(x,4.7,14.169)
-		glazing.size = Vector3(3.76,2.58,1.71)
+		glazing.size = Vector3(4.6 if x<0. else 3.76,2.58,1.71)
 		glazing.cull_mask = 3 | VEGETATION
 		glazing.max_distance = 47.
 		glazing.enable_shadows = true
@@ -340,9 +340,9 @@ func _prepare_storeys() -> void:
 			lamp.shadow_caster_mask &= 1|MOTOR
 		else:
 			lamp.shadow_caster_mask &= ~(UPPER|LOWER|MOTOR)
-	var slabs := [[-6.74,1.,-1.76,13.74,3.13],[1.,6.74,-1.76,9.39,3.13],
-		[2.32,6.74,9.39,13.74,3.13],[.88,6.7,-1.72,9.04,.38],
-		[2.35,6.7,9.04,13.7,.38],[-6.7,6.7,-1.72,13.73,5.84]]
+	var slabs := [[-3.14,1.55,-1.76,13.74,3.13],[1.55,6.74,-1.76,9.39,3.13],
+		[3.57,6.74,9.39,13.74,3.13],[.88,6.7,-1.72,9.04,.38],
+		[2.90,6.7,9.04,13.7,.38],[-3.1,6.7,-1.72,13.73,5.84]]
 	for slab in slabs:
 		var occ := OccluderInstance3D.new()
 		var box := BoxOccluder3D.new()
@@ -353,12 +353,13 @@ func _prepare_storeys() -> void:
 
 
 func _zone(eye:Vector3) -> void:
-	var internal := absf(eye.x)<6.93 and eye.z> -1.9 and eye.z<13.85
-	var near_stairs := eye.z>7.55 and eye.x>.79
-	var garage := internal and eye.z>7.78 and eye.x<.84
+	var internal := eye.x> -3.33 and eye.x<6.93 and eye.z> -1.9 and eye.z<13.85
+	var near_stairs := eye.z>7.55 and eye.x>1.40
+	var passage := internal and eye.x< -.86 and eye.z>3.72
+	var garage := internal and (passage or eye.z>7.78) and eye.x<1.55
 	var cellar := eye.y<1.1 or (internal and near_stairs and eye.y<2.84)
 	var garage_door := hero.doors.garage as Door
-	var see_garage := garage or (eye.z>7.8 and eye.z<13.85 and eye.x>-.2 and eye.x<1.35) or garage_door.is_open or absf(garage_door._angle)>.1
+	var see_garage := garage or garage_door.is_open or absf(garage_door._angle)>.1
 	var up := eye.y>2.59 or not internal or near_stairs
 	var mode := int(see_garage)+2*int(cellar)+4*int(up)
 	if _floor_mode==mode: return
@@ -497,11 +498,12 @@ func _build_env() -> void:
 	sun.light_volumetric_fog_energy = 1.0
 	# City skyglow outside, practical lights and their indirect bounce inside.
 	# Limit gain to keep a dark street from metering like a late afternoon.
-	sun.light_color = Color("afc8ee")
-	sun.light_energy = .078
+	# The moon was two days old and had set. This is faint skyglow only.
+	sun.light_color = Color("bcc3d2")
+	sun.light_energy = .052
 	sun.basis = Basis.looking_at(Vector3(.56,-.53,-.65).normalized(),Vector3.UP)
 	sun.light_volumetric_fog_energy = .2
-	env.fog_light_color = Color("546687")
+	env.fog_light_color = Color("6b6a70")
 	env.fog_light_energy = .068
 	env.fog_sun_scatter = .04
 	env.glow_intensity = .23
@@ -575,16 +577,16 @@ func _bounds() -> void:
 func view_pose(view: String) -> Array:
 	var v: Array = VIEWS[view]
 	match view:
-		"garage": v=[Vector3(-.805,.072,13.166),60.,-10.]
-		"foyer": v=[Vector3(2.76,.5,13.08),-28.,-12.]
+		"garage": v=[Vector3(-.98,.072,8.74),-168.,-10.]
+		"foyer": v=[Vector3(3.50,.5,13.08),-27.,-12.]
 		"lower": v=[Vector3(1.67,-2.20,6.76),-20.,-11.]
 		"living": v=[Vector3(3.15,.5,7.39),-55.,-15.]
-		"study": v=[Vector3(-3.14,3.2,10.44),153.,-14.]
-		"landing": v=[Vector3(4.93,3.2,9.51),125.,-12.]
-		"upstairs": v=[Vector3(.35,3.2,9.48),147.,-18.]
+		"study": v=[Vector3(-1.38,3.2,10.40),163.,-14.]
+		"landing": v=[Vector3(5.35,3.2,9.51),125.,-12.]
+		"upstairs": v=[Vector3(-.36,3.2,9.30),-157.,-18.]
 		"backyard": v=[Vector3(-.724,.041,-10.021),-177.,-6.]
-		"master": v=[Vector3(-.626,3.2,1.225),116.,-14.]
-		"laundry": v=[Vector3(3.87,-2.2,9.06),173.,-9.]
+		"master": v=[Vector3(-.12,3.2,2.92),52.,-14.]
+		"laundry": v=[Vector3(4.25,-2.2,8.95),173.,-9.]
 	return v
 
 
@@ -652,7 +654,7 @@ func start_arrival() -> void:
 	staging = false
 	hud.visible = true
 	hud.sound.set_process(true)
-	Game.set_post_strength(.009,.16,.00017)
+	Game.set_post_strength(.042,.22,.00045)
 	_start_cinematic()
 
 
@@ -676,7 +678,7 @@ func _align_camera(u: float) -> void:
 	var t := clampf(1.-u,0.,1.)
 	var eye := player.head.global_position
 	var p := eye + Vector3(-16.*pow(t,2.14), 76.*pow(t,2.86), 29.*pow(t,2.05))
-	var focus := Vector3(.55,3.10,10.2).lerp(eye + Vector3.FORWARD*11.0, smoothstep(.26,.87,u))
+	var focus := Vector3(1.8,3.10,10.2).lerp(eye + Vector3.FORWARD*11.0, smoothstep(.26,.87,u))
 	var basis := Basis.looking_at(focus-p,Vector3.UP)
 	var settle := smoothstep(.70,1.,u)
 	var clock := Time.get_ticks_msec()*.001

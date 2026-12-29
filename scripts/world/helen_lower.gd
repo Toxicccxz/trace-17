@@ -10,13 +10,16 @@ const X := Vector3.RIGHT
 const Z := Vector3.BACK
 var home: Node3D
 var b: MeshBuilder
-var oak := Mats.pbr("wood_table_001",1.56,Color("b09980"),{"normal":.42})
+const Tone := preload("res://scripts/world/den_tone.gd")
+var oak := Tone.aged("romantic_veneer",1.02,Color("96683f"),{"normal":.5,"contrast":2.0,"stains":.20,"rough":.70})
 var ply := Mats.pbr("romantic_veneer",1.38,Color("a28b7a"),{"normal":.46})
-var hardwood := Mats.pbr("wood_floor",1.06,Color("a86178"),{"normal":.53,"rough":.68,"spec":.22})
-var plaster := Mats.pbr("beige_wall_001",2.29,Color("97a082"),{"normal":.42})
-var acoustic := Mats.pbr("ceiling_interior",1.79,Color("e1dfdc"),{"normal":.63})
-var cement := Mats.pbr("brushed_concrete_03",1.52,Color("b5b5ad"),{"normal":.8})
-var tile := Mats.pbr("floor_tiles_06",2.45,Color("ccd2d4"))
+# Click laminate in three strips per board, laid across the room.
+var hardwood := Mats.strip_floor(Color("583026"),{"strip":.0645,"lengths":Vector2(.31,1.21),"variety":.40,
+		"figure":.58,"polish":.41,"gap":.0013,"worn":.66,"across":true})
+var plaster := Mats.aged("beige_wall_001",2.29,Color(.83,.845,.705),{"normal":.45,"shuffle":true,"stains":.13,"drips":.12,"cracks":.20,"gloss":.18})
+var acoustic := Mats.aged("ceiling_interior",1.21,Color(1.22,1.19,1.12),{"normal":.42,"shuffle":true,"stains":.22,"cracks":.16,"gloss":.10})
+var cement := Tone.aged("brushed_concrete_03",1.52,Color("a09e95"),{"normal":.85,"shuffle":true,"stains":.36,"drips":.34,"cracks":.55,"damp":.50,"ground":F})
+var tile := Mats.aged("floor_tiles_06",2.45,Color("ccd2d4"),{"stains":.46,"cracks":.30,"gloss":.34})
 var steel := Mats.solid(Color("82857f"),.46,.56)
 var chrome := Mats.solid(Color("b0afac"),.28,.82)
 var copper := Mats.solid(Color("ae775a"),.37,.77)
@@ -64,15 +67,12 @@ func _slab(x0: float, x1: float, z0: float, z1: float) -> void:
 
 
 func _structure(kit: HouseKit) -> void:
-	hardwood.clearcoat_enabled = true
-	hardwood.clearcoat = .061
-	hardwood.clearcoat_roughness = .41
 	b.uv_rot = true
 	b.box(hardwood,Vector3(3.82,F-.066,2.76),Vector3(5.92,.132,9.08))
 	b.uv_rot = false
 	b.box(tile,Vector3(3.82,F-.066,10.54),Vector3(5.92,.132,6.48))
 	_slab(.86,6.78,-1.78,9.1)
-	_slab(2.22,6.78,9.1,12.22)
+	_slab(2.77,6.78,9.1,12.22)
 	_slab(.86,6.78,12.22,13.78)
 	for x: float in [.78,6.86]:
 		b.box(plaster,Vector3(x,-.955,3.21),Vector3(.16,2.49,9.98))
@@ -80,7 +80,7 @@ func _structure(kit: HouseKit) -> void:
 	b.box(plaster,Vector3(3.82,-.955,-1.86),Vector3(6.24,2.49,.16))
 	b.box(cement,Vector3(3.82,-.955,13.86),Vector3(6.24,2.49,.16))
 	# Flank wall beside the stair. Keep both the landing and approach open.
-	var jamb := 2.27
+	var jamb := 2.82
 	var lintel := 4.04
 	var right_edge := 6.78
 	var left_edge := jamb
@@ -134,29 +134,14 @@ var hide := StandardMaterial3D.new()
 
 func _den() -> void:
 	b.collide = false
-	_projection()
-	_media()
+	_av()
 	_recliners()
 	_massage_chair()
 	_exercise_ball()
 	# Loose textiles on the floor. No depictions of people, injuries
 	# or original exhibit markings are reproduced here.
-	preload("res://scripts/world/den_linen.gd").new().build(b)
-	# Pale scraps at the base of the extended footrest and two visible
-	# corners of a printed item under the blue quilt.
-	var ivory := Mats.solid(Color("dedcd2"),.82,0.,{"double":true})
-	for j in 5:
-		var p := Vector3(3.477+.039*cos(j*1.79),F+.003+j*.003,.373+.027*sin(j*2.217))
-		var turn := Basis(UP,j*.885)
-		var tip := turn*Vector3(.031,.027,.032)
-		var a := turn*Vector3(-.061,0,-.015)
-		var c := turn*Vector3(.074,.003,.039)
-		var d := turn*Vector3(.053,0,-.042)
-		b.tri(ivory,p+a,p+d,p+tip,UP)
-		b.tri(ivory,p+tip,p+d,p+c,UP)
-		b.tri(ivory,p+tip,p+c,p+a,UP)
-	b.bbox(ivory,Vector3(3.014,F+.004,1.39),Vector3(.23,.007,.27),Basis(UP,-.202))
-	b.bbox(warm_wood,Vector3(3.014,F+.008,1.39),Vector3(.194,.001,.244),Basis(UP,-.202))
+	linen.build(b)
+	preload("res://scripts/world/den_clutter.gd").new().build(b)
 	var corner := Vector3(6.03,F,-1.305)
 	for j in 3:
 		var base := corner+Z*(j*.82)
@@ -203,33 +188,12 @@ func _cartons(at: Vector3, yaw: float, lower: float, upper: float) -> void:
 	Props.spawn(home,"cardboard_box_01",at+UP*(SUPPORT*lower-.006*upper),Vector3(0,yaw-4.,0),upper)
 
 
-func _projection() -> void:
-	# Angled silver widescreen with a deep cabinet, recessed glass and
-	# cloth grille. The low dark plinth is separate from the TV.
-	var screen := Mats.solid(Color("242c30"),.185,.21,{"clearcoat":.53})
-	var sponge := Mats.pbr("cotton_jersey",.24,Color("302f2d"),{"normal":.34})
-	var plastic := Mats.solid(Color("9b9c97"),.39,.23)
-	b.xf = Transform3D(Basis(UP,.862).scaled_local(Vector3(.829,1.,1.)),Vector3(1.805,F,-.904))
-	b.collide = true
-	b.bbox(vinyl,Vector3(0,.202,0),Vector3(1.375,.404,.543),Basis.IDENTITY,Color.WHITE,.018)
-	b.bbox(gray,Vector3(0,.915,-.057),Vector3(1.344,1.025,.463),Basis.IDENTITY,Color.WHITE,.035)
+# Television, loudspeakers, rack and storage cabinet of the photographs.
+func _av() -> void:
+	const Av := preload("res://scripts/world/den_av.gd")
+	Av.new().build(b)
+	preload("res://scripts/world/den_ornaments.gd").new().build(b)
 	b.collide = false
-	b.bbox(plastic,Vector3(0,.924,.19),Vector3(1.394,1.036,.158),Basis.IDENTITY,Color.WHITE,.015)
-	b.bbox(iron,Vector3(0,.996,.264),Vector3(1.283,.798,.024),Basis.IDENTITY,Color.WHITE,.005)
-	b.bbox(screen,Vector3(0,.996,.276),Vector3(1.265,.779,.005),Basis.IDENTITY,Color.WHITE,.002)
-	b.bbox(steel,Vector3(0,.506,.269),Vector3(1.325,.143,.009))
-	b.box(sponge,Vector3(0,.512,.275),Vector3(1.292,.102,.005))
-	b.box(black,Vector3(0,.51,.28),Vector3(.179,.032,.007))
-	b.box(chrome,Vector3(.027,.51,.284),Vector3(.059,.01,.002))
-	b.box(red,Vector3(-.062,.51,.284),Vector3(.006,.005,.002))
-	b.box(warm_wood,Vector3(0,.388,.278),Vector3(1.39,.031,.024))
-	for i in 3:
-		b.bbox(sponge,Vector3((i-1)*.449,.206,.278),Vector3(.427,.303,.019),Basis.IDENTITY,Color.WHITE,.006)
-	for s: float in [-1.,1.]:
-		b.box(steel,Vector3(s*.676,.202,.275),Vector3(.021,.35,.023))
-	b.xf = Transform3D.IDENTITY
-	_speaker(Vector3(1.344,F,.064),.672)
-	_speaker(Vector3(2.624,F,-1.388),.141)
 
 
 # Both objects are named in the account of the forensic testimony. Their
@@ -325,73 +289,10 @@ func _exercise_ball() -> void:
 	home.add_child(body)
 
 
-func _speaker(at: Vector3, yaw: float) -> void:
-	b.xf = Transform3D(Basis(UP,yaw),at)
-	b.collide = true
-	b.bbox(vinyl,UP*.458,Vector3(.364,.916,.411),Basis.IDENTITY,Color.WHITE,.014)
-	b.collide = false
-	b.bbox(iron,Vector3(0,.465,.208),Vector3(.348,.886,.019),Basis.IDENTITY,Color.WHITE,.007)
-	var axis := Basis(X,PI*.5)
-	for spec in [[.328,.155],[.601,.067]]:
-		var p := Vector3(0,spec[0],.217)
-		var r: float = spec[1]
-		b.cylinder(chrome if r<.1 or at.z<0 else china,p,r,.009,36,axis)
-		b.cylinder(vinyl,p+Z*.009,r*.92,.009,36,axis)
-		b.cylinder(black,p+Z*.018,r*.832,.007,36,axis,Color.WHITE,true,true,r*.731)
-		b.cylinder(iron,p+Z*.024,r*.722,.006,36,axis,Color.WHITE,true,true,r*.334)
-		b.cylinder(black,p+Z*.03,r*.327,.006,36,axis,Color.WHITE,true,true,r*.168)
-		for j in 6:
-			var a := j*TAU/6.
-			b.cylinder(iron,p+(X*cos(a)+UP*sin(a))*r*.957+Z*.009,.003,.002,8,axis)
-	b.xf = Transform3D.IDENTITY
-
-
-func _media() -> void:
-	# AV components on a steel rack and an adjacent red-stained cabinet.
-	var p := Vector3(3.124,F,-1.413)
-	_block(p+UP*.578,Vector3(.564,1.156,.458))
-	for s: float in [-1.,1.]:
-		for t: float in [-1.,1.]:
-			b.cylinder(iron,p+Vector3(.261*s,0,.21*t),.019,1.074,12)
-	for j in 5:
-		var at := p+UP*(.062+.251*j)
-		b.bbox(black,at,Vector3(.562,.035,.468),Basis.IDENTITY,Color.WHITE,.006)
-		if j==4: break
-		var body := steel if j==2 else vinyl
-		var h := .09 if j==3 else .16
-		var deck := at+Vector3(0,.027+h*.5,.029)
-		for side: float in [-1.,1.]:
-			b.cylinder(iron,at+Vector3(.185*side,.017,.149),.021,.011,12)
-		b.bbox(body,deck,Vector3(.488,h,.37),Basis.IDENTITY,Color.WHITE,.005)
-		b.bbox(black,deck+Vector3(-.023,.009,.186),Vector3(.231,.63*h,.008),Basis.IDENTITY,Color.WHITE,.003)
-		for s: float in [-1.,1.]:
-			var knob := deck+Vector3(s*.186,0,.186)
-			b.cylinder(gray,knob,h*.258,.016,22,Basis(X,PI*.5))
-			b.cylinder(chrome,knob+Z*.016,h*.221,.003,22,Basis(X,PI*.5))
-		for k in 6:
-			b.box(steel,deck+Vector3(.029*k-.1,-h*.338,.192),Vector3(.021,.006,.005))
-	var c := Vector3(3.769,F,-1.404)
-	b.collide = true
-	b.bbox(warm_wood,c+UP*.4,Vector3(.611,.799,.468),Basis.IDENTITY,Color.WHITE,.007)
-	b.collide = false
-	b.bbox(oak,c+UP*.808,Vector3(.633,.028,.518),Basis.IDENTITY,Color.WHITE,.007)
-	for s: float in [-1.,1.]:
-		b.bbox(warm_wood,c+Vector3(s*.153,.414,.244),Vector3(.301,.726,.032),Basis.IDENTITY,Color.WHITE,.006)
-		b.bbox(steel,c+Vector3(s*.043,.639,.279),Vector3(.012,.128,.039),Basis.IDENTITY,Color.WHITE,.004)
-	# Bevelled surround and small brass latch visible below the stacked papers.
-	for sign_: float in [-1.,1.]:
-		b.bbox(warm_wood,c+Vector3(sign_*.293,.412,.264),Vector3(.02,.724,.012))
-		for y in [.063,.765]:
-			b.bbox(warm_wood,c+Vector3(sign_*.151,y,.264),Vector3(.296,.017,.012))
-	preload("res://scripts/world/den_ornaments.gd").new().build(b)
-	b.xf = Transform3D.IDENTITY
-
-
 func _recliners() -> void:
 	# Stationary plinth and four individually sprung sections. The two outer
 	# seats turn in towards the screen. The fourth is outside the reference.
 	var leather := "res://assets/models/Ottoman_01/textures/Ottoman_01_"
-	hide.albedo_color = Color("ad6138")
 	hide.normal_enabled = true
 	hide.normal_texture = Mats.tex(leather+"nor_gl_1k.jpg")
 	hide.normal_scale = .68
@@ -401,7 +302,8 @@ func _recliners() -> void:
 	hide.vertex_color_use_as_albedo = true
 	skin = Mats.shader_mat("res://shaders/den_upholstery.gdshader",{
 		"leather": Mats.tex(leather+"diff_1k.jpg"),
-		"relief": hide.normal_texture, "arm": hide.roughness_texture
+		"relief": hide.normal_texture, "arm": hide.roughness_texture,
+		"weather": Mats.tex("res://assets/wear/weather.png")
 	})
 	pierced = skin.duplicate() as ShaderMaterial
 	pierced.set_shader_parameter("drinks",true)
@@ -464,10 +366,11 @@ func _recliners() -> void:
 				Basis(UP,side*.426),.015,[Color("215a38")])
 	_pad(plush,Vector3(-.112,.053,.186),Vector3(.097,.082,.066),Basis(Z,.227),.009,[Color("c02a55")])
 	b.xf = near_seat
-	_folded_cover(Vector3(.065,.505,.254),Vector2(.447,.475),-.145,Color("c6d9ee"),Color("8faece"),true)
+	linen.throw_over(b)
 	b.xf = Transform3D.IDENTITY
 
 
+var linen := preload("res://scripts/world/den_linen.gd").new()
 var skin: ShaderMaterial
 var pierced: ShaderMaterial
 
@@ -500,55 +403,8 @@ func _footrest() -> void:
 	_pad(skin,Vector3(0,.198,.81),Vector3(.785,.717,.325),Basis(X,-PI*.5))
 	_pad(skin,Vector3(0,.313,.808),Vector3(.762,.696,.136),Basis(X,-PI*.5))
 	_pad(skin,Vector3(0,.413,.807),Vector3(.789,.722,.234),Basis(X,-PI*.5),.009)
-	# A two-colour folded item in the picture. Avoid reusing the much later
-	# printed magazine jacket, which carries a 2020 publication date.
-	_folded_cover(Vector3(-.022,.534,.737),Vector2(.362,.452),-.072,Color("52a6b8"),Color("6596af"))
-	_folded_cover(Vector3(-.043,.55,.727),Vector2(.355,.441),-.025,Color("e5aba0"),Color("bf8379"))
-
-
-# Curved folded textiles follow the seat crown and turn down at the free
-# edge. The small repeating spray is interpreted from the light dotted print.
-func _folded_cover(at: Vector3, size: Vector2, angle: float, dye: Color, motif: Color, loose := false) -> void:
-	var mat := Mats.pbr("cotton_jersey",.263,Color.WHITE,{"vcol":true,"double":true,"rough":1.28,"spec":.22})
-	var turn := Basis(UP,angle)
-	var grid := []
-	const N := 42
-	for j in N+1:
-		var row := PackedVector3Array()
-		for k in N+1:
-			var u := k/float(N)
-			var v := j/float(N)
-			var p := at+turn*Vector3((u-.5)*size.x,0,(v-.5)*size.y)
-			p.y += .0024*sin(15.*u+.84*sin(8.*v))+.0015*sin(21.*v+8.*u)
-			# Account for the scoop in the cushion and for the falloff at
-			# the rolled edge before laying the cotton on its surface.
-			if loose:
-				var r := maxf(absf(p.x)/.401,absf(p.z-.132)/.4035)
-				p.y += .022*r*r-.059*(p.z-.132)-.051*pow(r,11.)
-			else:
-				var r := maxf(absf(p.x)/.3945,absf(p.z-.807)/.361)
-				p.y += .009*r*r-.041*pow(r,9.)
-			row.append(p)
-		grid.append(row)
-	for j in N:
-		for k in N:
-			var p: Vector3 = grid[j][k]
-			var q: Vector3 = grid[j+1][k]
-			var r: Vector3 = grid[j+1][k+1]
-			var t: Vector3 = grid[j][k+1]
-			var c := dye
-			var dx := (k+3*floori(j/7.))%7-3
-			var dy := j%7-3
-			if absi(dx)+absi(dy)==1 or (dx==2 and dy==2):
-				c=motif
-			if j==0 or k==0 or j==N-1 or k==N-1:
-				c=dye.darkened(.093)
-			b.quad(mat,p,q,r,t,UP,c,PackedVector2Array([Vector2(p.x,p.z),Vector2(q.x,q.z),Vector2(r.x,r.z),Vector2(t.x,t.z)]))
-			var drop := UP*(.013 if loose else .0165)
-			if k==0: b.quad(mat,p,q,q-drop,p-drop,-X,c)
-			if k==N-1: b.quad(mat,t,r,r-drop,t-drop,X,c)
-			if j==0: b.quad(mat,p,t,t-drop,p-drop,-Z,c)
-			if j==N-1: b.quad(mat,q,r,r-drop,q-drop,Z,c)
+	# Flowered cushion lying on the extended section.
+	linen.cushion(b,Transform3D(Basis(UP,.38)*Basis(X,.10)*Basis.from_scale(Vector3(.92,.62,.92)),Vector3(-.035,.592,.705)))
 
 
 # The flatter back, piping, seat crown and centre hollow each get their
@@ -647,8 +503,10 @@ func _pad(mat: Material, at: Vector3, size: Vector3, turn := Basis.IDENTITY, sin
 
 func _laundry() -> void:
 	var shift := 1.52
+	# The flank wall of the stair stands further east than the old washers did.
+	var wash := shift+.17
 	var axis := Basis(X,-PI*.5)
-	for x: float in [1.584+shift,2.369+shift]:
+	for x: float in [1.584+wash,2.369+wash]:
 		var p := Vector3(x,F,13.237)
 		b.collide = true
 		b.bbox(china,p+UP*.474,Vector3(.754,.897,.699),Basis.IDENTITY,Color.WHITE,.019)
@@ -674,7 +532,7 @@ func _laundry() -> void:
 			b.box(chrome,p+Vector3(s*.049,1.473,.102),Vector3(.011,.107,.047))
 	# Soap containers and folded towels on top of the washer.
 	for i in 3:
-		var p := Vector3(1.369+shift+.103*i,F+.953,13.249-.033*i)
+		var p := Vector3(1.369+wash+.103*i,F+.953,13.249-.033*i)
 		var tint: Material = [red,china,gray][i]
 		b.cylinder(tint,p,.046,.203,16)
 		b.cylinder(tint,p+UP*.203,.046,.038,16,Basis.IDENTITY,Color.WHITE,true,true,.017)
@@ -682,7 +540,7 @@ func _laundry() -> void:
 		b.cylinder(china,p+UP*.049,.047,.091,16)
 	for j in 3:
 		var towel := Mats.pbr("cotton_jersey",.52,[Color("a9957a"),Color("ebe4d5"),Color("809b9c")][j])
-		b.bbox(towel,Vector3(2.34+shift,F+.985+.062*j,13.18),Vector3(.49,.065,.38),Basis(UP,.071*j),Color.WHITE,.031)
+		b.bbox(towel,Vector3(2.34+wash,F+.985+.062*j,13.18),Vector3(.49,.065,.38),Basis(UP,.071*j),Color.WHITE,.031)
 	var furnace := Vector3(3.418+shift,F,13.149)
 	var tank := Vector3(4.469+shift,F,13.187)
 	b.collide = true
@@ -721,7 +579,7 @@ func _laundry() -> void:
 		b.cylinder(chrome,joint-UP*.325,.036,.089,12)
 		b.cylinder(red,joint-UP*.279,.052,.026,12,axis)
 	# Heavy-duty shelving, bins and taped cartons.
-	var rack := Vector3(1.269+shift,F,10.371)
+	var rack := Vector3(1.269+shift+.401,F,10.371)
 	b.collide = true
 	for s: float in [-1.,1.]:
 		for t: float in [-1.,1.]:
@@ -772,7 +630,7 @@ func _lights() -> void:
 	bounce_light.area_size = Vector2(1.16,.86)
 	bounce_light.area_range = 4.88
 	bounce_light.light_color = Color("deecff")
-	bounce_light.light_energy = .74
+	bounce_light.light_energy = .30
 	bounce_light.light_specular = .16
 	bounce_light.light_cull_mask = 64
 	bounce_light.light_volumetric_fog_energy = 0.
@@ -780,8 +638,8 @@ func _lights() -> void:
 	bounce_light.distance_fade_begin = 7.5
 	bounce_light.distance_fade_length = 3.
 	home.add_child(bounce_light)
-	for spec in [[3.43,1.22,"fffaf4",.68,5.09],[3.55,5.24,"ffead3",1.33,4.95],
-			[3.418+shift_for_light,11.176,"ffedcf",2.17,4.69],[5.988-2.9*shift_for_light,7.66,"ffce92",.478,2.57]]:
+	for spec in [[3.43,1.22,"ffeccf",.86,5.09],[3.55,5.24,"ffead3",1.33,4.95],
+			[3.418+shift_for_light,11.176,"ffedcf",2.17,4.69],[2.12,7.66,"ffce92",.478,2.57]]:
 		var p := Vector3(spec[0],C-.039,spec[1])
 		if p.z>9.:
 			for dz: float in [-.54,.54]:

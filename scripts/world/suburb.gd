@@ -11,22 +11,23 @@ const X_MAX := 330.0
 const FAR := 900.0
 const HERO_Z := 22.0
 
-const SIDING := [Color(0.93, 0.91, 0.86), Color(0.78, 0.76, 0.7), Color(0.62, 0.66, 0.68), Color(0.7, 0.72, 0.64),
-		Color(0.86, 0.8, 0.68), Color(0.55, 0.6, 0.66), Color(0.9, 0.88, 0.84), Color(0.66, 0.6, 0.52),
-		Color(0.48, 0.52, 0.5), Color(0.74, 0.72, 0.74)]
-const ROOFS := [Color(0.5, 0.5, 0.52), Color(0.42, 0.38, 0.35), Color(0.35, 0.35, 0.37), Color(0.55, 0.5, 0.45), Color(0.3, 0.3, 0.3)]
-const DOORS := [Color(0.35, 0.06, 0.05), Color(0.08, 0.12, 0.2), Color(0.06, 0.06, 0.06), Color(0.85, 0.84, 0.8), Color(0.15, 0.22, 0.15), Color(0.4, 0.28, 0.16)]
 const CAR_COLS := [Color(0.62, 0.63, 0.65), Color(0.9, 0.9, 0.9), Color(0.05, 0.05, 0.06), Color(0.1, 0.14, 0.25), Color(0.4, 0.05, 0.05), Color(0.32, 0.33, 0.35), Color(0.75, 0.73, 0.7)]
+const Houses := preload("res://scripts/world/street_houses.gd")
+const Furniture := preload("res://scripts/world/street_furniture.gd")
+
+## Dodd's Gate runs north from Helen Avenue, east of number 240.
+const GATE := 28.7
+const CORNER := 5.0
 
 var rng := RandomNumberGenerator.new()
 var kit: HouseKit
 var gb: MeshBuilder      # 地面（无碰撞）
-var cb: MeshBuilder      # 车辆
-var distant := false
+var trimb: MeshBuilder   # 门窗线脚等小构件，按距离隐藏
+var houses: RefCounted
+var lots: Array[Dictionary] = []
 var batch_index := 0
 var tb_trunk: MeshBuilder
 var tb_crown: MeshBuilder
-var lamp_spots := []     # [pos, near(bool), facing(Vector3)]
 var tree_spots := []     # [pos, height, radius, color]
 var bush_spots := []     # [pos, scale]
 var no_grass: Array[Rect2] = []
@@ -45,8 +46,9 @@ func build(root: Node3D, kit_: HouseKit) -> void:
 	kit.rng.seed = 99
 	gb = MeshBuilder.new()
 	gb.collide = false
-	cb = MeshBuilder.new()
-	cb.collide = false
+	trimb = MeshBuilder.new()
+	trimb.collide = false
+	houses = Houses.new(kit.b,trimb,kit.g)
 	tb_trunk = MeshBuilder.new()
 	tb_trunk.collide = false
 	tb_crown = MeshBuilder.new()
@@ -75,6 +77,7 @@ func build(root: Node3D, kit_: HouseKit) -> void:
 	lm.backlight = Color(0.35, 0.25, 0.12)
 	lm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	leaves = lm
+	_survey()
 	_ground()
 	await root.get_tree().process_frame
 	await _houses(root)
@@ -82,12 +85,13 @@ func build(root: Node3D, kit_: HouseKit) -> void:
 	_street_trees()
 	_fences()
 	_lamps(root)
+	Furniture.new().build(root)
+	preload("res://scripts/world/street_trees.gd").new().build(root)
 	await root.get_tree().process_frame
 	await _build_trees(root)
 	await _build_bushes(root)
 	await root.get_tree().process_frame
 	gb.commit(root, "Ground", false)
-	if not cb.is_empty(): cb.commit(root, "ParkedCars", true)
 	# 地面碰撞
 	var body := StaticBody3D.new()
 	body.name = "GroundCollision"
@@ -108,6 +112,7 @@ func build(root: Node3D, kit_: HouseKit) -> void:
 const EX_X := 345.0
 const EX_Z0 := -228.0
 const EX_Z1 := 272.0
+const Y_ROAD := -0.13
 
 
 func _lands(xa:float, za:float, xb:float, zb:float) -> Array[Rect2]:
@@ -130,8 +135,7 @@ func _terrain(mat:Material, y:float,xa:float,za:float,xb:float,zb:float) -> void
 
 
 func _ground() -> void:
-	var y_road := -0.13
-	_terrain(asphalt,y_road,-EX_X,EX_Z0,EX_X,EX_Z1)
+	_terrain(asphalt,Y_ROAD,-EX_X,EX_Z0,EX_X,EX_Z1)
 	# 建模区域之外：程序化远景郊区（同一街道网格）
 	var far_m := Mats.shader_mat("res://shaders/far_ground.gdshader", {
 		"grass_alb": Mats.tex("res://assets/textures/leafy_grass/leafy_grass_diff_2k.jpg")})
@@ -149,163 +153,320 @@ func _ground() -> void:
 			var xb: float = xi[1]
 			var za: float = zi[0]
 			var zb: float = zi[1]
-			_terrain(lawn,0.,xa,za,xb,zb)
-			# 路缘立面 + 顶面 + 人行道
-			if zi[2]:
-				_curb_edge(Vector3(xa, 0, za), Vector3(xb, 0, za), Vector3.FORWARD, xi)
-			if zi[3]:
-				_curb_edge(Vector3(xa, 0, zb), Vector3(xb, 0, zb), Vector3.BACK, xi)
+			var ours: bool = xi == x_iv[1] and is_equal_approx(zb,HERO_Z-ROAD_HALF)
+			var facing: bool = xi == x_iv[1] and is_equal_approx(za,HERO_Z+ROAD_HALF)
+			if ours:
+				_gate_block(xa,xb,za,zb)
+				_curb_edge(Vector3(xa, 0, za), Vector3(xb, 0, za), Vector3.FORWARD)
+			else:
+				_terrain(lawn,0.,xa,za+(1.5 if facing else 0.),xb,zb)
+				# 路缘立面 + 顶面 + 人行道
+				if facing: _verge(xa,xb,za,1.)
+				elif zi[2]: _curb_edge(Vector3(xa, 0, za), Vector3(xb, 0, za), Vector3.FORWARD)
+				if zi[3]: _curb_edge(Vector3(xa, 0, zb), Vector3(xb, 0, zb), Vector3.BACK)
 			if xi[2]:
-				_curb_edge(Vector3(xa, 0, za), Vector3(xa, 0, zb), Vector3.LEFT, zi)
+				_curb_edge(Vector3(xa, 0, za), Vector3(xa, 0, zb), Vector3.LEFT)
 			if xi[3]:
-				_curb_edge(Vector3(xb, 0, za), Vector3(xb, 0, zb), Vector3.RIGHT, zi)
+				_curb_edge(Vector3(xb, 0, za), Vector3(xb, 0, zb), Vector3.RIGHT)
 
 
-func _curb_edge(a: Vector3, bb: Vector3, out: Vector3, _iv: Array) -> void:
-	var y_road := -0.13
-	gb.quad(concrete, a + Vector3(0, y_road, 0), bb + Vector3(0, y_road, 0), bb + Vector3(0, 0.0, 0), a + Vector3(0, 0.0, 0), out)
-	var inw := -out
-	# 路缘顶 0.15 m
-	gb.quad(concrete, a + Vector3(0, 0.004, 0), bb + Vector3(0, 0.004, 0), bb + inw * 0.15 + Vector3(0, 0.004, 0), a + inw * 0.15 + Vector3(0, 0.004, 0), Vector3.UP)
+# The block of 238, divided by Dodd's Gate. Its two corners at Helen Avenue are
+# rounded, with the walks carried on to the crossing.
+func _gate_block(xa: float, xb: float, za: float, zb: float) -> void:
+	var left := GATE-ROAD_HALF
+	var right := GATE+ROAD_HALF
+	var low := zb-CORNER
+	_terrain(lawn,0.,xa,za,left,low)
+	_terrain(lawn,0.,xa,low,left-CORNER,zb-1.5)
+	_terrain(lawn,0.,right,za,xb,low)
+	_terrain(lawn,0.,right+CORNER,low,xb,zb-1.5)
+	_verge(xa,left-CORNER,zb,-1.)
+	_verge(right+CORNER,xb,zb,-1.)
+	for s: float in [-1.,1.]:
+		var edge := GATE+s*ROAD_HALF
+		var hub := Vector3(edge+s*CORNER,0,low)
+		var last := Vector3.ZERO
+		for i in 13:
+			var a := i*PI/24.
+			var dir := Vector3(-s*cos(a),0,sin(a))
+			if i:
+				var out := (dir+last).normalized()
+				var p := hub+last*CORNER
+				var q := hub+dir*CORNER
+				gb.tri(lawn,hub,p,q,Vector3.UP)
+				_curb(p,q,out)
+			last = dir
+		_curb_edge(Vector3(edge,0,low),Vector3(edge,0,za),Vector3.RIGHT*-s)
+		# Walks meet at the corner and drop to the kerb.
+		_slab(sidewalk,edge+s*1.5,low,edge+s*3.,zb-3.)
+		var za1 := zb-3.
+		var zb1 := zb-1.5
+		var xc := hub.x-s*sqrt(CORNER*CORNER-pow(za1-low,2.))
+		var xd := hub.x-s*sqrt(CORNER*CORNER-pow(zb1-low,2.))
+		gb.quad(sidewalk,Vector3(xc,.008,za1),Vector3(hub.x,.008,za1),Vector3(hub.x,.008,zb1),Vector3(xd,.008,zb1),Vector3.UP)
+
+
+func _slab(mat: Material, x0: float, z0: float, x1: float, z1: float, y := .008) -> void:
+	gb.quad(mat,Vector3(x0,y,z0),Vector3(x1,y,z0),Vector3(x1,y,z1),Vector3(x0,y,z1),Vector3.UP)
+
+
+# Boulevard strip between the walk and the kerb of Helen Avenue, broken at each
+# driveway by an apron that drops to the gutter. `s` = +1 where the lots lie
+# on the +Z side of the kerb line.
+func _verge(xa: float, xb: float, z: float, s: float) -> void:
+	var out := Vector3(0,0,-s)
+	var spans := []
+	for lot in lots:
+		if lot.has("drive") and lot.curb == s: spans.append(lot.drive)
+	if s < 0.: spans.append([-3.50,1.80,asphalt])
+	spans = spans.filter(func(q): return q[0] > xa and q[1] < xb)
+	spans.sort_custom(func(p,q): return p[0] < q[0])
+	var cur := xa
+	var back := z+s*1.5
+	for q in spans+[[xb,xb,null]]:
+		var x0: float = q[0]
+		var x1: float = q[1]
+		var stop := x0-(.55 if q[2] else 0.)
+		_slab(lawn,cur,minf(z,back),stop,maxf(z,back),0.)
+		_curb(Vector3(cur,0,z),Vector3(stop,0,z),out)
+		if q[2] == null: break
+		for e: float in [-1.,1.]:
+			# Flared wings and tapering kerb beside the apron.
+			var top := Vector3(x0-.55 if e < 0. else x1+.55,0,z)
+			var low := Vector3(x0 if e < 0. else x1,-.100,z)
+			var rear := Vector3(low.x,0,back)
+			gb.tri(lawn,top,rear,Vector3(top.x,0,back),Vector3.UP)
+			gb.tri(q[2],top+Vector3.UP*.002,low+Vector3.UP*.002,rear+Vector3.UP*.002,Vector3.UP)
+			gb.poly(concrete,[Vector3(top.x,Y_ROAD,z),Vector3(low.x,Y_ROAD,z),low,top],out)
+		gb.quad(concrete,Vector3(x0,Y_ROAD,z),Vector3(x1,Y_ROAD,z),Vector3(x1,-.100,z),Vector3(x0,-.100,z),out)
+		gb.quad(concrete,Vector3(x0,-.099,z),Vector3(x1,-.099,z),Vector3(x1,-.090,z+s*.15),Vector3(x0,-.090,z+s*.15),Vector3.UP)
+		gb.quad(q[2],Vector3(x0,-.0885,z+s*.15),Vector3(x1,-.0885,z+s*.15),Vector3(x1,.008,back),Vector3(x0,.008,back),Vector3.UP)
+		cur = x1+.55
+	_slab(sidewalk,xa,minf(back,back+s*1.5),xb,maxf(back,back+s*1.5))
+
+
+func _curb(a: Vector3, bb: Vector3, out: Vector3) -> void:
+	if a.distance_to(bb) < .02: return
+	# Battered face, rounded nose, 150 mm top.
+	var nose := -out*.022
+	var lip := Vector3.UP*-.022
+	gb.quad(concrete, a + Vector3(0, Y_ROAD, 0)+out*.012, bb + Vector3(0, Y_ROAD, 0)+out*.012, bb + lip, a + lip, out)
+	gb.quad(concrete, a + lip, bb + lip, bb + nose + Vector3(0, .004, 0), a + nose + Vector3(0, .004, 0), out+Vector3.UP)
+	gb.quad(concrete, a + nose + Vector3(0, .004, 0), bb + nose + Vector3(0, .004, 0), bb - out * 0.15 + Vector3(0, 0.004, 0), a - out * 0.15 + Vector3(0, 0.004, 0), Vector3.UP)
+
+
+func _curb_edge(a: Vector3, bb: Vector3, out: Vector3) -> void:
+	_curb(a,bb,out)
 	# 人行道：距路缘 1.5 m（草带）后 1.5 m 宽
 	if a.distance_to(bb) > 30.0:
-		var s0 := 1.5
-		var s1 := 3.0
-		gb.quad(sidewalk, a + inw * s0 + Vector3(0, 0.008, 0), bb + inw * s0 + Vector3(0, 0.008, 0),
-				bb + inw * s1 + Vector3(0, 0.008, 0), a + inw * s1 + Vector3(0, 0.008, 0), Vector3.UP)
+		var s0 := -out*1.5+Vector3.UP*.008
+		var s1 := -out*3.0+Vector3.UP*.008
+		gb.quad(sidewalk, a+s0, bb+s0, bb+s1, a+s1, Vector3.UP)
 
 
 # ------------------------------------------------------------------ 房屋
 
+# Lots on Helen Avenue. x is the centre of the front, z the main front wall in
+# district metres. Widths, gaps and depths follow the OSM footprints measured
+# from the corner of 238. Numbers 236 and 240 follow the photographs.
+func _survey() -> void:
+	const PLAN := [
+		# x, w, d, front, garage side, garage width, projection, options
+		[-10.41,10.7,16.0,8.27,-1,6.05,1.62,{"brick":"buff","roof":"weathered","style":"trio","arch":.44,"number":236,"coach":true,"double_door":true,"seed":236,"bare":1.,"door":Color("332018"),"lit":.42}],
+		[12.55,7.7,16.6,7.62,-1,5.10,.62,{"brick":"redbrown","roof":"brown","style":"narrow","single":true,"skirt":true,"piers":true,"long_porch":true,"number":240,"coach":true,"seed":2402,"drive":"interlock","gable_pitch":.92,"lit":.36}],
+		[-22.45,10.5,14.6,8.9,1,5.9,1.1,{"brick":"tan","roof":"charcoal","style":"twin","skirt":true,"gable":false,"quoins":true,"seed":234}],
+		[-34.25,10.6,15.2,9.3,-1,5.9,1.5,{"brick":"rose","roof":"weathered","style":"wide","gable":true,"pediment":true,"seed":232}],
+		[-46.3,10.6,15.0,9.1,1,5.9,.9,{"brick":"brown","roof":"brown","style":"bay","single":true,"seed":230}],
+		[-58.2,10.4,14.5,8.7,-1,5.8,1.4,{"brick":"cream","roof":"charcoal","style":"trio","seed":228,"arch":.36}],
+		[59.1,11.2,16.4,8.4,1,6.0,1.3,{"brick":"orange","roof":"slate","style":"twin","skirt":true,"seed":246}],
+		[71.0,10.6,15.4,8.0,-1,5.8,1.5,{"brick":"buff","roof":"brown","style":"wide","seed":248}],
+	]
+	const OPPOSITE := [
+		[-6.2,10.7,15.0,36.2,1,5.9,1.4,{"brick":"rose","roof":"charcoal","style":"trio","arch":.40,"seed":239,"number":239,"coach":true,"lit":.5}],
+		[6.1,10.6,15.2,36.6,-1,5.9,1.0,{"brick":"grey","roof":"black","style":"bay","single":true,"seed":241,"number":241,"coach":true,"pediment":true}],
+		[18.3,10.4,14.8,36.1,-1,5.8,1.5,{"brick":"tan","roof":"brown","style":"twin","skirt":true,"quoins":true,"seed":243,"piers":true}],
+		[30.4,10.7,15.6,36.4,1,6.0,1.2,{"brick":"redbrown","roof":"weathered","style":"wide","seed":245}],
+		[42.7,10.6,15.0,36.8,-1,5.9,1.6,{"brick":"cream","roof":"charcoal","style":"trio","arch":.38,"seed":247}],
+		[54.9,10.5,15.1,36.1,1,5.9,1.0,{"brick":"brown","roof":"slate","style":"bay","seed":249}],
+		[-18.4,10.6,15.0,36.5,-1,5.9,1.3,{"brick":"orange","roof":"brown","style":"twin","skirt":true,"seed":237,"coach":true,"piers":true}],
+		[-30.6,10.5,15.3,36.0,1,5.9,1.6,{"brick":"buff","roof":"weathered","style":"wide","seed":235,"pediment":true}],
+		[-42.9,10.7,15.0,36.6,-1,6.0,1.1,{"brick":"tan","roof":"black","style":"bay","single":true,"seed":233}],
+		[-55.1,10.4,14.8,36.2,1,5.8,1.5,{"brick":"redbrown","roof":"charcoal","style":"trio","seed":231,"arch":.36}],
+	]
+	for row in PLAN: _lot(row,-1.)
+	for row in OPPOSITE: _lot(row,1.)
+	# Dodd's Gate, houses turned to face west.
+	for row in [[.4,11.2,13.0,40.4,1,6.0,1.3,{"brick":"grey","roof":"charcoal","style":"trio","arch":.38,"seed":901,"coach":true,"lit":.45}],
+			[-12.2,10.8,13.4,40.1,-1,5.9,1.2,{"brick":"rose","roof":"brown","style":"twin","skirt":true,"seed":903}],
+			[-24.3,10.8,13.2,40.5,-1,5.9,1.4,{"brick":"cream","roof":"weathered","style":"wide","seed":905}]]:
+		var p := _options(row)
+		var lot := {"p":p,"curb":0.}
+		p.near = row[0] > -20.
+		lot.xf = Transform3D(Basis(Vector3.UP,-PI*.5),Vector3(row[3],0,row[0]))
+		lots.append(lot)
+
+
+func _options(row: Array) -> Dictionary:
+	var p: Dictionary = row[7].duplicate()
+	p.merge({"w":row[1],"d":row[2],"side":float(row[4]),"garage":row[5],"out":row[6]})
+	return p
+
+
+func _lot(row: Array, side: float) -> void:
+	var p := _options(row)
+	p.near = absf(row[0]) < 66.
+	var xf := Transform3D(Basis.IDENTITY if side < 0. else Basis(Vector3.UP,PI),Vector3(row[0],0,row[3]))
+	var lot := {"p":p,"xf":xf,"curb":side}
+	var half: float = row[5]*.5-.12
+	var mid: float = (-row[1]*.5+row[5]*.5) if row[4] < 0 else (row[1]*.5-row[5]*.5)
+	var a: float = (xf*Vector3(mid-half,0,0)).x
+	var z: float = (xf*Vector3(mid+half,0,0)).x
+	var mat: Material = asphalt
+	if p.get("drive","") == "interlock": mat = Houses.interlock(["7d7468","948876","6b625a","857a72","5f594f"])
+	lot.drive = [minf(a,z),maxf(a,z),mat]
+	lots.append(lot)
+
+
 func _houses(root: Node) -> void:
+	# The mapped part of Helen Avenue, committed one lot at a time so each
+	# lamp and shadow pass only sees the houses it reaches.
+	kit.b.collide = false
+	for lot in lots:
+		await root.get_tree().process_frame
+		houses.raise(lot.xf,lot.p)
+		_grounds(lot)
+		_commit_house(root,lot.p.near)
+	_walls(root)
 	for zs in STREETS_Z:
 		await root.get_tree().process_frame
-		for side in [-1, 1]:
-			var x := X_MIN + 10.0
-			while x <= X_MAX - 10.0:
+		for side: float in [-1.,1.]:
+			var x := X_MIN+8.
+			while x <= X_MAX-8.:
 				var skip := false
 				for cx in CROSS_X:
-					if absf(x - cx) < 16.0:
-						skip = true
-				if zs == HERO_Z and side == -1 and absf(x) < 1.0:
-					skip = true
-				if not skip:
-					var is_far: bool = absf(x) > 69 or zs != HERO_Z
-					if is_far != distant or (int(x+320) % 100 == 0):
-						_finish_block(root)
-					distant = is_far
-					_one_house(zs, side, x)
-				x += 20.0
-			_finish_block(root)
+					if absf(x-cx) < 13.: skip = true
+				if zs == HERO_Z and x > -64. and x < (77. if side < 0. else 61.): skip = true
+				if zs == HERO_Z-100. and side > 0. and absf(x-GATE) < 11.: skip = true
+				if not skip: _far_lot(zs,side,x)
+				x += 12.2
+				if int(x) % 6 == 0: _commit_far(root)
+			_commit_far(root)
 
 
-# 分街段提交，避免每盏近灯和每个阴影级联都处理整座街区。
-func _finish_block(root: Node) -> void:
-	for pair in [[kit.b,"Block"],[kit.g,"Windows"],[cb,"Cars"]]:
+func _commit_house(root: Node, close: bool) -> void:
+	for pair in [[kit.b,"Block",0.],[trimb,"Trim",74.],[kit.g,"Panes",0.]]:
 		var builder: MeshBuilder = pair[0]
 		if builder.is_empty(): continue
-		var mi := builder.commit(root, "%s%d" % [pair[1],batch_index], pair[1] != "Windows" and not distant)
+		var mi := builder.commit(root,"%s%d" % [pair[1],batch_index],pair[1] == "Block" and close)
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		if distant:
-			mi.add_to_group("horizon",true)
+		if pair[2] > 0.:
+			mi.visibility_range_end = pair[2]
+			mi.visibility_range_end_margin = 6.
+	for spec in houses.lamps:
+		var lamp := OmniLight3D.new()
+		lamp.position = spec[0]
+		lamp.light_color = Color("ffbd7a")
+		lamp.light_energy = 1.15
+		lamp.omni_range = spec[1]
+		lamp.omni_attenuation = 1.3
+		lamp.light_size = .05
+		lamp.light_specular = .4
+		lamp.light_volumetric_fog_energy = .3
+		lamp.distance_fade_enabled = true
+		lamp.distance_fade_begin = 34.
+		lamp.distance_fade_length = 10.
+		root.add_child(lamp)
+	houses.lamps.clear()
 	batch_index += 1
 
 
-func _one_house(zs: float, side: int, lot_x: float) -> void:
-	var dist := Vector2(lot_x, zs + side * 20.0 - 3.0).length()
-	var far := dist > 77.0
-	var p := {}
-	var garage := 0
-	if rng.randf() < 0.55:
-		garage = 1 if rng.randf() < 0.5 else -1
-	# 紧邻案发住宅的两户：车库在远离案发住宅的一侧
-	if zs == HERO_Z and side == -1 and absf(lot_x) < 25.0:
-		garage = 1 if lot_x > 0 else -1
-	var w := rng.randf_range(10.5, 13.5)
-	if garage != 0:
-		w = minf(w, 11.0)
-	var d := rng.randf_range(9.0, 11.5)
-	p.w = w
-	p.d = d
-	p.stories = 1 if rng.randf() < 0.55 else 2
-	if zs == HERO_Z and absf(lot_x)<60.: p.stories = 2
-	p.pitch = rng.randf_range(0.4, 0.6)
-	p.siding = SIDING[rng.randi() % SIDING.size()]
-	p.roof = ROOFS[rng.randi() % ROOFS.size()]
-	p.door = DOORS[rng.randi() % DOORS.size()]
-	p.door_x = rng.randf_range(-w * 0.25, w * 0.1)
-	p.garage = garage
-	p.chimney = rng.randf() < 0.3
-	p.lit = 0.12
-	p.far = far
-	if rng.randf() < 0.4:
-		p.shutters = [Color(0.1, 0.12, 0.1), Color(0.08, 0.1, 0.16), Color(0.2, 0.08, 0.06), Color(0.05, 0.05, 0.05)][rng.randi() % 4]
-	var front := zs - 14.0 * (1 if side < 0 else -1)
-	var shift := -garage * 3.2
-	var basis := Basis.IDENTITY if side < 0 else Basis(Vector3.UP, PI)
-	var cz := front - d * 0.5 if side < 0 else front + d * 0.5
-	var origin := Vector3(lot_x + (shift if side < 0 else -shift) + rng.randf_range(-0.8, 0.8), 0, cz)
-	var xf := Transform3D(basis, origin)
-	kit.neighbor_house(xf, p)
-	# 车道 / 步道 / 车 / 树（局部坐标：正面 +Z，z1 = 正面墙）
-	var z1 := d * 0.5
-	var road_z := z1 + 14.0 - ROAD_HALF
-	var dx: float
-	var dwid: float
-	var dz0: float
-	if garage != 0:
-		var gx: float = (w * 0.5 + 3.2) if garage > 0 else (-w * 0.5 - 3.2)
-		dx = gx
-		dwid = 5.0
-		dz0 = z1 + 0.6
-	else:
-		dx = (w * 0.5 + 1.8) * (1.0 if rng.randf() < 0.5 else -1.0)
-		dwid = 3.0
-		dz0 = z1 - 5.0
-	_local_quad(xf, concrete, Vector2(dx - dwid * 0.5, dz0), Vector2(dx + dwid * 0.5, road_z), 0.012)
-	_local_quad(xf, concrete, Vector2(p.door_x - 0.6, z1 + 1.7), Vector2(p.door_x + 0.6, z1 + 7.5), 0.01)
-	if absf(lot_x) < 60.0 and absf(zs - HERO_Z) < 1.0:
-		_nog(xf, -w * 0.5 - 0.4, -d * 0.5 - 0.4, w * 0.5 + 0.4, z1 + 1.6)
-		_nog(xf, dx - dwid * 0.5, dz0, dx + dwid * 0.5, road_z)
-		_nog(xf, p.door_x - 0.7, z1, p.door_x + 0.7, z1 + 7.6)
-		if garage != 0:
-			var gx2: float = (w * 0.5 + 3.2) if garage > 0 else (-w * 0.5 - 3.2)
-			_nog(xf, gx2 - 3.4, z1 - 6.6, gx2 + 3.4, z1 + 1.0)
-	if rng.randf() < 0.65:
-		var kind := "suv" if rng.randf() < 0.5 else "sedan"
-		var cxf := xf * Transform3D(Basis(Vector3.UP, PI * 0.5 * (1.0 if rng.randf() < 0.7 else -1.0)), Vector3(dx + (1.2 if garage != 0 else 0.0), 0, z1 + 4.5))
-		_park(cxf, CAR_COLS[rng.randi() % CAR_COLS.size()], kind)
-	if rng.randf() < 0.18:
-		var cxf2 := xf * Transform3D(Basis(Vector3.UP, PI * (0.5 if rng.randf() < 0.5 else -0.5)), Vector3(rng.randf_range(-4, 4), -0.13, road_z + 1.15))
-		_park(cxf2, CAR_COLS[rng.randi() % CAR_COLS.size()], "sedan")
-	# 地基灌木（近处房屋）
-	if dist < 140.0:
-		var bx := -w * 0.5 + 0.7
-		while bx < w * 0.5 - 0.6:
-			if absf(bx - p.door_x) > 1.1 and rng.randf() < 0.85:
-				bush_spots.append([xf * Vector3(bx, 0, z1 + 0.62), rng.randf_range(0.75, 1.05)])
-			bx += rng.randf_range(1.1, 1.5)
-	# 树
-	if rng.randf() < 0.55:
-		var tx := rng.randf_range(-w * 0.5, w * 0.5)
-		if absf(tx - dx) > 3.0:
-			_add_tree(xf * Vector3(tx, 0, z1 + rng.randf_range(3.0, 5.5)), rng.randf_range(7, 12))
-	for k in rng.randi_range(1, 3):
-		_add_tree(xf * Vector3(rng.randf_range(-w * 0.6, w * 0.6), 0, -d * 0.5 - rng.randf_range(6.0, 22.0)), rng.randf_range(8, 15))
+func _commit_far(root: Node) -> void:
+	for pair in [[kit.b,"Block"],[trimb,"Trim"],[kit.g,"Panes"]]:
+		var builder: MeshBuilder = pair[0]
+		if builder.is_empty(): continue
+		var mi := builder.commit(root,"%s%d" % [pair[1],batch_index],false)
+		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		mi.add_to_group("horizon",true)
+	houses.lamps.clear()
+	batch_index += 1
 
 
-func _park(xf: Transform3D, paint: Color, kind: String) -> void:
-	if not distant:
-		Vehicles.car(cb,xf,paint,kind)
+# Drive, front walk, planting and grass limits of a mapped lot.
+func _grounds(lot: Dictionary) -> void:
+	var p: Dictionary = lot.p
+	var xf: Transform3D = lot.xf
+	var half: float = p.w*.5
+	_nog(xf,-half-.35,-p.d-.4,half+.35,2.4)
+	if not lot.has("drive"):
+		_local_quad(xf,asphalt,Vector2((-half if p.side < 0. else half-p.garage)+.12,p.out),Vector2((-half+p.garage if p.side < 0. else half)-.12,10.4),.012)
 		return
-	# 远景只需车身、座舱玻璃与车顶轮廓。
-	cb.xf = xf
+	var s: float = lot.curb
+	var walk := HERO_Z+s*(ROAD_HALF+3.)
+	var x0: float = lot.drive[0]
+	var x1: float = lot.drive[1]
+	var front: float = (xf*Vector3(0,0,p.out-.12)).z
+	_slab(lot.drive[2],x0,minf(front,walk),x1,maxf(front,walk),.012)
+	var edge := minf(front,HERO_Z+s*ROAD_HALF)
+	no_grass.append(Rect2(x0-.05,edge,x1-x0+.1,absf(front-HERO_Z-s*ROAD_HALF)))
+	# Walk from the drive to the porch steps.
+	var door: float = half-1.3 if p.side < 0. else -half+1.3
+	var inner: float = -half+p.garage-.12 if p.side < 0. else half-p.garage+.12
+	if p.get("style","") == "narrow": door = half-1.25
+	var za: float = maxf(1.35,p.out+.35)+.78
+	_local_quad(xf,houses.slab if int(p.seed)%3 else Houses.interlock(["8b8175","9c907f","73695f","877b70","665f55"]),Vector2(minf(door-.85,inner),za),Vector2(maxf(door+.85,inner),za+1.25),.014)
+	_nog(xf,minf(door-.9,inner),za-.1,maxf(door+.9,inner),za+1.4)
+	var bx: float = minf(inner,door)+.4
+	while bx < maxf(inner,door)+1.2:
+		if absf(bx-door) > 1.15 and absf(bx) < half: bush_spots.append([xf*Vector3(bx,0,.62),rng.randf_range(.55,.95)])
+		bx += rng.randf_range(.8,1.15)
+
+
+# Solid bodies of the two houses beside the walkable lot.
+func _walls(root: Node) -> void:
+	var body := StaticBody3D.new()
+	body.name = "NeighbourWalls"
+	for lot in lots:
+		var p: Dictionary = lot.p
+		if absf(lot.xf.origin.x) > 16. or lot.curb > 0.: continue
+		for spec in [[Vector3(0,3.,-p.d*.5),Vector3(p.w,6.,p.d)],
+				[Vector3(p.side*(p.w-p.garage)*.5,3.,p.out*.5),Vector3(p.garage,6.,p.out)],
+				[Vector3(-p.side*(p.w*.5-1.3),.23,.85),Vector3(2.6,.46,1.7)]]:
+			var cs := CollisionShape3D.new()
+			var shape := BoxShape3D.new()
+			shape.size = spec[1]
+			cs.shape = shape
+			cs.position = lot.xf*spec[0]
+			body.add_child(cs)
+	root.add_child(body)
+
+
+# Remaining streets of the subdivision, only seen from the air.
+func _far_lot(zs: float, side: float, x: float) -> void:
+	var ids := Houses.BLENDS.keys()
+	var tops := Houses.ROOFS.keys()
+	var p := {"near":false,"w":rng.randf_range(10.2,11.0),"d":rng.randf_range(13.6,15.8),"side":1. if rng.randf() < .5 else -1.,
+			"garage":5.9,"out":rng.randf_range(.8,1.7),"brick":ids[rng.randi()%ids.size()],"roof":tops[rng.randi()%tops.size()],
+			"gable":rng.randf() < .65,"pitch":rng.randf_range(.62,.74),"seed":rng.randi()%9999,"lit":.24,"style":"twin"}
+	var front := zs+side*(14.+rng.randf_range(-.5,.6))
+	var xf := Transform3D(Basis.IDENTITY if side < 0. else Basis(Vector3.UP,PI),Vector3(x+rng.randf_range(-.2,.2),0,front))
+	houses.raise(xf,p)
+	var mid: float = p.side*(p.w-p.garage)*.5
+	_local_quad(xf,asphalt,Vector2(mid-2.8,p.out),Vector2(mid+2.8,14.-ROAD_HALF),.012)
+	if rng.randf() < .55:
+		var car: Color = CAR_COLS[rng.randi()%CAR_COLS.size()]
+		_far_car(xf*Transform3D(Basis(Vector3.UP,PI*.5),Vector3(mid+(1.4 if rng.randf() < .5 else -1.4),0,p.out+3.6)),car)
+	if rng.randf() < .5: _add_tree(xf*Vector3(-p.side*rng.randf_range(1.,4.),0,rng.randf_range(4.,6.)),rng.randf_range(4.5,7.5))
+	if rng.randf() < .4: _add_tree(xf*Vector3(rng.randf_range(-5.,5.),0,-p.d-rng.randf_range(5.,16.)),rng.randf_range(6.,11.))
+
+
+func _far_car(xf: Transform3D, paint: Color) -> void:
+	var save := kit.b.xf
+	kit.b.xf = xf
 	var m := Mats.solid(Color.WHITE,0.38,0.36,{"vcol":true})
-	var roof := 1.69 if kind == "suv" else 1.42
-	cb.box(m,Vector3(0,0.58,0),Vector3(4.65,0.88,1.85),Basis.IDENTITY,paint)
-	cb.box(Mats.solid(Color("29333a"),0.21),Vector3(-0.3,(roof+1.0)*0.5,0), Vector3(2.82,roof-1.0,1.72))
-	cb.box(m,Vector3(-0.3,roof,0),Vector3(2.68,0.06,1.65),Basis.IDENTITY,paint)
-	cb.xf = Transform3D.IDENTITY
+	kit.b.box(m,Vector3(0,0.58,0),Vector3(4.65,0.88,1.85),Basis.IDENTITY,paint)
+	kit.b.box(Mats.solid(Color("29333a"),0.21),Vector3(-0.3,1.21,0), Vector3(2.82,.42,1.72))
+	kit.b.box(m,Vector3(-0.3,1.44,0),Vector3(2.68,0.06,1.65),Basis.IDENTITY,paint)
+	kit.b.xf = save
 
 
 func _nog(xf: Transform3D, x0: float, z0: float, x1: float, z1: float) -> void:
@@ -324,16 +485,12 @@ func _local_quad(xf: Transform3D, m: Material, a: Vector2, bb: Vector2, y: float
 # ------------------------------------------------------------------ 案发地块
 
 func _hero_lot() -> void:
-	# 与左侧双车库相接的沥青车道，右侧浅色步道。
-	gb.quad(asphalt,Vector3(-6.66,.012,8.),Vector3(.43,.012,8.),Vector3(.80,.012,18.5),Vector3(-6.90,.012,18.5),Vector3.UP)
-	_terrain(concrete,.016,.35,9.80,3.67,11.89)
-	_terrain(concrete,.013,1.25,11.89,2.67,15.5)
-	_terrain(Mats.pbr("wood_chips",1.5,Color(.8,.72,.65)),.015,4.,9.8,6.9,10.89)
-	bush_spots.append([Vector3(-7.75, 0.0, 6.4), 1.1])
-	bush_spots.append([Vector3(-7.7, 0.0, 4.9), 0.9])
-	# 街对面的树不要太靠近玩家活动区
-	tree_spots.append([Vector3(-24.0, 0, 12.0), 11.0, 4.0, Color(0.85, 0.45, 0.12)])
-	tree_spots.append([Vector3(23.0, 0, -12.0), 13.0, 4.5, Color(0.75, 0.6, 0.2)])
+	# 与左侧两扇单车库门相接的沥青车道，人行道的混凝土连续穿过车道。
+	gb.quad(asphalt,Vector3(-3.26,.012,8.),Vector3(1.50,.012,8.),Vector3(1.72,.012,15.5),Vector3(-3.43,.012,15.5),Vector3.UP)
+	var paving := Houses.interlock(["8f8272","a19381","776b5e","8b7f77","655d52"])
+	_terrain(paving,.016,1.55,9.80,4.67,11.89)
+	_terrain(paving,.013,2.25,11.89,3.67,15.5)
+	_terrain(Mats.pbr("wood_chips",1.5,Color(.62,.54,.47)),.015,4.72,9.8,6.9,10.89)
 
 
 func _street_trees() -> void:
@@ -341,14 +498,12 @@ func _street_trees() -> void:
 		for side in [-1.0, 1.0]:
 			var x := X_MIN + 6.0
 			while x < X_MAX:
-				var ok := rng.randf() < 0.45
+				var ok: bool = zs != HERO_Z and rng.randf() < 0.45
 				for cx in CROSS_X:
 					if absf(x - cx) < 12.0:
 						ok = false
-				if zs == HERO_Z and side < 0 and absf(x) < 14.0:
-					ok = false
 				if ok:
-					_add_tree(Vector3(x + rng.randf_range(-2, 2), 0, zs + side * (ROAD_HALF + 0.75)), rng.randf_range(9, 14))
+					_add_tree(Vector3(x + rng.randf_range(-2, 2), 0, zs + side * (ROAD_HALF + 0.75)), rng.randf_range(4.8, 7.6))
 				x += rng.randf_range(14.0, 22.0)
 
 
@@ -560,84 +715,83 @@ func _build_trees(root: Node3D) -> void:
 # ------------------------------------------------------------------ 围栏（后院木栅栏）
 
 func _fences() -> void:
-	var fence := Mats.pbr("weathered_plank_siding", 1.57, Color(0.95, 0.88, 0.8), {"rough": 1.0})
+	var fence := Mats.pbr("weathered_plank_siding", 1.57, Color(0.80, 0.73, 0.65), {"rough": 1.0, "vcol":true})
 	var fb := kit.b
-	var save_rot := fb.uv_rot
 	var h := 1.8
 	var lines := []
-	for x in [-70.0, -50.0, -30.0, -10.0, 10.0, 30.0, 50.0, 70.0]:
-		lines.append([Vector2(x, -2.6 if absf(x) == 10.0 else -4.5), Vector2(x, -27.0)])
-	lines.append([Vector2(-70.0, -27.0), Vector2(70.0, -27.0)])
+	# Lot lines from the back corner of each house to the common rear fence.
+	for row in [[-5.13,-7.68],[10.,-9.],[-16.5,-7.7],[-28.3,-6.],[-40.3,-6.2],[-52.3,-6.],[-64.4,-6.],[17.3,-9.2],[52.8,-8.],[65.2,-8.],[77.,-7.8]]:
+		lines.append([Vector2(row[0],row[1]),Vector2(row[0],-27.)])
+	lines.append([Vector2(-64.4,-27.),Vector2(20.4,-27.)])
+	lines.append([Vector2(10.,-9.),Vector2(8.74,-9.)])
+	lines.append([Vector2(17.3,-9.2),Vector2(20.4,-9.2)])
+	lines.append([Vector2(20.4,-9.2),Vector2(20.4,-27.)])
+	lines.append([Vector2(52.8,-27.),Vector2(77.,-27.)])
 	for l in lines:
 		var a: Vector2 = l[0]
 		var bb: Vector2 = l[1]
-		var d := (bb - a)
+		var d := bb-a
 		var L := d.length()
-		var dir := Vector3(d.x / L, 0, d.y / L)
-		var perp := Vector3(-dir.z, 0, dir.x)
-		var basis := Basis(dir, Vector3.UP, perp)
-		var mid := Vector3((a.x + bb.x) * 0.5, h * 0.5, (a.y + bb.y) * 0.5)
-		fb.uv_rot = true
-		# 门（案发住宅两侧的侧院门留空 1 m）
-		if absf(a.x) == 10.0:
-			var gate_s := 1.2
-			var seg_a := Vector3(a.x, h * 0.5, a.y) + dir * (gate_s + (L - gate_s) * 0.5)
-			fb.box(fence, seg_a, Vector3(L - gate_s, h, 0.04), basis)
+		var dir := Vector3(d.x/L,0,d.y/L)
+		var perp := Vector3(-dir.z,0,dir.x)
+		var basis := Basis(dir,Vector3.UP,perp)
+		var start := Vector3(a.x,0,a.y)
+		var close := minf(absf(a.x),absf(bb.x)) < 12.
+		if close:
+			# Board on board, each plank slightly out of line.
+			fb.uv_rot = true
+			var count := ceili(L/.142)
+			for i in count:
+				var at := start+dir*((i+.5)*L/count)+perp*(.018 if i%2 else -.004)
+				var top := h+rng.randf_range(-.012,.014)
+				fb.box(fence,at+Vector3.UP*(top*.5+.03),Vector3(.150,top-.03,.019),basis*Basis(Vector3.BACK,rng.randf_range(-.005,.005)),Color.WHITE.darkened(rng.randf_range(0.,.34)),["ny"])
+			fb.uv_rot = false
+			_fence_body(start,start+dir*L,h)
 		else:
-			fb.box(fence, mid, Vector3(L, h, 0.04), basis)
-		fb.uv_rot = false
-		var posts := int(L / 2.4)
-		for i in posts + 1:
-			var pp := Vector3(a.x, 0, a.y) + dir * (L * i / posts)
-			fb.box(fence, pp + Vector3(0, h * 0.5, 0) + perp * 0.05, Vector3(0.09, h + 0.05, 0.09), basis)
-		fb.box(fence, mid + Vector3(0, 0.45 - h * 0.5, 0) + perp * 0.04, Vector3(L, 0.09, 0.04), basis)
-		fb.box(fence, mid + Vector3(0, h * 0.5 - 0.3, 0) + perp * 0.04, Vector3(L, 0.09, 0.04), basis)
-	fb.uv_rot = save_rot
+			fb.uv_rot = true
+			fb.box(fence,start+dir*L*.5+Vector3.UP*h*.5,Vector3(L,h,.04),basis)
+			fb.uv_rot = false
+		var posts := maxi(1,int(L/2.4))
+		for i in posts+1:
+			var pp := start+dir*(L*i/posts)
+			fb.box(fence,pp+Vector3(0,h*.5+.05,0)+perp*.07,Vector3(.09,h+.10,.09),basis,Color(.85,.85,.85))
+			if close: fb.box(fence,pp+Vector3(0,h+.115,0)+perp*.07,Vector3(.125,.03,.125),basis)
+		for y: float in [.42,h-.30]:
+			fb.box(fence,start+dir*L*.5+Vector3.UP*y+perp*.045,Vector3(L,.09,.04),basis,Color(.9,.9,.9))
+	fb.uv_rot = false
+
+
+var _fence_shapes: Array = []
+
+func _fence_body(a: Vector3, z: Vector3, h: float) -> void:
+	_fence_shapes.append([(a+z)*.5+Vector3.UP*h*.5,Vector3(absf(z.x-a.x)+.08,h,absf(z.z-a.z)+.08)])
 
 
 # ------------------------------------------------------------------ 路灯
 
 func _lamps(root: Node3D) -> void:
-	var pole := Mats.solid(Color(0.12, 0.12, 0.12), 0.55, 0.5)
-	var head := Mats.solid(Color(0.75, 0.74, 0.7), 0.4, 0.2)
-	var near_count := 0
+	var body := StaticBody3D.new()
+	body.name = "YardFences"
+	for spec in _fence_shapes:
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = spec[1]
+		cs.position = spec[0]
+		cs.shape = shape
+		body.add_child(cs)
+	root.add_child(body)
+	var street := Furniture.new()
 	for zs in STREETS_Z:
-		var x := X_MIN + 8.0
-		var flip := 1.0
+		var x := X_MIN+10.
+		var flip := 1.
 		while x < X_MAX:
+			if zs == HERO_Z and absf(x) < 128.:
+				x += 38.
+				flip = -flip
+				continue
 			var skip := false
 			for cx in CROSS_X:
-				if absf(x - cx) < 6.0:
-					skip = true
-			if not skip:
-				var z: float = zs + flip * (ROAD_HALF + 0.55)
-				var pos := Vector3(x, 0, z)
-				var dist := Vector2(x, z - 10.0).length()
-				if dist < 60.0 and zs == HERO_Z:
-					var lamp := Props.spawn(root, "street_lamp_01", pos, Vector3(0, 0 if flip < 0 else 180, 0), 1.25)
-					if lamp:
-						var l := OmniLight3D.new()
-						l.position = pos + Vector3(0, 4.45, 0)
-						l.light_color = Color(1.0, 0.78, 0.52)
-						l.light_energy = 0.0
-						l.omni_range = 16.0
-						l.omni_attenuation = 1.1
-						l.shadow_enabled = false
-						l.light_volumetric_fog_energy = 1.2
-						root.add_child(l)
-						near_count += 1
-				else:
-					gb.cylinder(pole, pos, 0.09, 6.5, 8, Basis.IDENTITY, Color.WHITE, false, true, 0.06)
-					gb.beam(pole, pos + Vector3(0, 6.4, 0), pos + Vector3(0, 6.5, -flip * 1.4), 0.08, 0.08)
-					gb.box(head, pos + Vector3(0, 6.42, -flip * 1.45), Vector3(0.3, 0.1, 0.55))
-					if false and dist < 170.0:
-						var l2 := OmniLight3D.new()
-						l2.position = pos + Vector3(0, 6.0, -flip * 1.45)
-						l2.light_color = Color(1.0, 0.75, 0.48)
-						l2.light_energy = 2.5
-						l2.omni_range = 18.0
-						l2.omni_attenuation = 1.2
-						l2.light_volumetric_fog_energy = 0.8
-						root.add_child(l2)
-			x += 44.0
+				if absf(x-cx) < 6.: skip = true
+			if not skip: street.far_lamp(gb,Vector3(x,0,zs+flip*(ROAD_HALF+.75)),-flip)
+			x += 38.
 			flip = -flip

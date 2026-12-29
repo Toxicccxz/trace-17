@@ -20,8 +20,10 @@ void sky() {
 	if (night) {
 		float level = dot(col,vec3(.23,.67,.10));
 		float clouds = smoothstep(.08,.84,level);
-		float glow = exp(-max(0.,d.y)*3.4);
-		col = vec3(.001,.002,.004) + clouds*vec3(.0025,.0035,.006) + vec3(.0049,.0042,.004)*glow;
+		// Two days after a new moon: no moonlight, only sodium street light on
+		// thin haze. It is strongest low down and catches the cloud base.
+		float glow = exp(-max(0.,d.y)*3.1);
+		col = vec3(.0011,.0014,.0021) + clouds*vec3(.0031,.0028,.0029)*(.45+.55*glow) + vec3(.0066,.0047,.0034)*glow;
 	}
 	COLOR = col * tint * energy;
 }

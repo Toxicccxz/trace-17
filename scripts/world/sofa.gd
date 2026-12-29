@@ -8,8 +8,9 @@ const DIR := "res://assets/upholstery/"
 func build(root: Node3D, long_seat := false, opposite := false) -> void:
 	var body := StaticBody3D.new()
 	body.name = "Loveseat"
-	body.position = Vector3(-2.75,.5,5.35)
-	body.rotation_degrees.y = -90.0
+	# Back to the wall of the tiled passage.
+	body.position = Vector3(-.50,.5,6.14)
+	body.rotation_degrees.y = 90.0
 	if long_seat:
 		body.name = "Settee"
 		body.position = Vector3(4.81,.5,4.85)
@@ -40,7 +41,7 @@ func build(root: Node3D, long_seat := false, opposite := false) -> void:
 			"Throw": part.material_override = throw
 			"Fringe": part.material_override = tassels
 			"Pillows": part.material_override = _fabric("rough_linen",id,Vector2(.271,.271))
-			_: part.material_override = _fabric("poly_wool_herringbone",id,Vector2(.27,.276))
+			_: part.material_override = _hide() if long_seat or opposite else _fabric("poly_wool_herringbone",id,Vector2(.27,.276))
 		if (long_seat or opposite) and part.material_override is ShaderMaterial:
 			part.material_override.set_shader_parameter("period",true)
 		if opposite and part.material_override is ShaderMaterial:
@@ -56,6 +57,22 @@ func build(root: Node3D, long_seat := false, opposite := false) -> void:
 	ground.material_override = Mats.shader_mat("res://shaders/sofa_shade.gdshader")
 	body.add_child(ground)
 	root.add_child(body)
+
+
+## Dark leather, as on the large seat visible through the opening.
+func _hide() -> StandardMaterial3D:
+	const SCAN := "res://assets/models/Ottoman_01/textures/Ottoman_01_"
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("2f2521")
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3.ONE*1.55
+	m.normal_enabled = true
+	m.normal_texture = Mats.tex(SCAN+"nor_gl_1k.jpg")
+	m.normal_scale = .62
+	m.roughness_texture = Mats.tex(SCAN+"arm_1k.jpg")
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	m.roughness = .88
+	return m
 
 
 func _fabric(scan: String, id: String, repeat_m: Vector2, drape := false) -> Material:
